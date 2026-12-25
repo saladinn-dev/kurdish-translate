@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ckb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>وەرگێڕی کوردی — Kurdish Translate</title>
+<meta name="description" content="وەرگێڕانی دەق لە نێوان کوردی سۆرانی و ٤١ زمان و زاراوە. هەمان خزمەتگوزاریی بۆتی تێلێگرامی @givara_channel_bot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f6f1e7;
+    --card:#fffdf8;
+    --ink:#1c2420;
+    --muted:#525d55;
+    --accent:#0f5c46;
+    --accent-dark:#0a4636;
+    --accent-soft:#e3efe8;
+    --line:#ddd2bc;
+    --error:#9c2b1e;
+    --error-soft:#f9e9e5;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Vazirmatn",Tahoma,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.8;
+    overflow-x:hidden;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding-inline:20px}
+
+  /* ---------- header ---------- */
+  header{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding-block:18px;border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .mark{
+    flex:0 0 auto;width:46px;height:46px;border-radius:12px;
+    background:var(--accent);color:#fff;
+    display:grid;place-items:center;font-size:24px;font-weight:800;line-height:1;
+  }
+  .brand-name{font-weight:800;font-size:20px;line-height:1.4;white-space:nowrap}
+  .brand-sub{color:var(--muted);font-size:13px;line-height:1.4;white-space:nowrap}
+  .bot-link{
+    flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;
+    min-height:48px;padding:10px 18px;border-radius:999px;
+    border:2px solid var(--accent);color:var(--accent-dark);
+    font-weight:700;text-decoration:none;background:transparent;
+    transition:background .15s ease,color .15s ease;
+  }
+  .bot-link:hover{background:var(--accent);color:#fff}
+  .bot-link svg{width:20px;height:20px;flex:0 0 auto}
+
+  /* ---------- layout ---------- */
+  main{
+    display:grid;gap:28px;padding-block:28px 8px;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"intro" "sheet" "steps";
+  }
+  .intro{grid-area:intro}
+  .sheet{grid-area:sheet}
+  .steps{grid-area:steps}
+  @media (min-width:920px){
+    main{
+      grid-template-columns:minmax(300px,5fr) minmax(0,7fr);
+      grid-template-areas:"intro sheet" "steps sheet";
+      column-gap:56px;row-gap:8px;padding-block:48px 16px;
+      align-items:start;
+    }
+    .sheet{position:sticky;top:24px}
+  }
+
+  /* ---------- intro ---------- */
+  .eyebrow{
+    color:var(--accent-dark);font-weight:700;font-size:14px;margin:0 0 10px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .eyebrow::before{content:"";width:34px;height:3px;background:var(--accent);border-radius:2px}
+  h1{font-size:clamp(30px,6vw,46px);font-weight:800;line-height:1.5;margin:0 0 14px}
+  .lede{color:var(--muted);font-size:17px;margin:0 0 24px;max-width:34em}
+  .lede strong{color:var(--ink)}
+  .cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+  .cta{
+    display:inline-flex;align-items:center;gap:10px;
+    min-height:52px;padding:12px 24px;border-radius:999px;
+    background:var(--accent);color:#fff;font-weight:700;font-size:16px;
+    text-decoration:none;transition:background .15s ease;
+  }
+  .cta:hover{background:var(--accent-dark)}
+  .cta svg{width:21px;height:21px}
+  .handle{color:var(--muted);font-size:15px}
+  .handle bdi{color:var(--accent-dark);font-weight:700}
+
+  /* ---------- steps ---------- */
+  .steps{margin-top:8px}
+  .step{
+    display:flex;gap:16px;align-items:baseline;
+    padding-block:14px;border-top:1px solid var(--line);
+  }
+  .step:last-child{border-bottom:1px solid var(--line)}
+  .step-num{
+    flex:0 0 auto;width:34px;height:34px;border-radius:50%;
+    border:2px solid var(--accent);color:var(--accent-dark);
+    display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1;
+    align-self:center;
+  }
+  .step p{margin:0}
+  .step b{display:block;font-size:16px}
+  .step span{color:var(--muted);font-size:14px}
+
+  /* ---------- translator sheet ---------- */
+  .sheet{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:0 18px 40px rgba(28,36,32,.08);
+    padding:20px;min-width:0;
+  }
+  .lang-bar{
+    display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    gap:10px;align-items:end;margin-bottom:14px;
+  }
+  .lang-field label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
+  select{
+    width:100%;min-width:0;height:52px;padding-inline:12px;
+    font:inherit;font-size:16px;color:var(--ink);
+    background:var(--paper);border:1px solid var(--line);border-radius:12px;
+    appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%230f5c46' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:left 14px center;
+    padding-left:36px;cursor:pointer;
+  }
+  .swap-btn{
+    width:52px;height:52px;border-radius:50%;cursor:pointer;
+    border:2px solid var(--accent);background:var(--card);color:var(--accent-dark);
+    display:grid;place-items:center;transition:background .15s ease,transform .2s ease;
+  }
+  .swap-btn:hover{background:var(--accent-soft)}
+  .swap-btn:active{transform:rotate(180deg)}
+  .swap-btn svg{width:24px;height:24px}
+
+  textarea{
+    width:100%;min-height:132px;resize:vertical;
+    font:inherit;font-size:18px;line-height:1.9;color:var(--ink);
+    background:var(--paper);border:1px solid var(--line);border-radius:14px;
+    padding:14px 16px;
+  }
+  textarea::placeholder{color:var(--muted)}
+  select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{
+    outline:3px solid var(--accent);outline-offset:2px;
+  }
+  .input-meta{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin-top:8px;color:var(--muted);font-size:13px;
+  }
+  .clear-btn{
+    min-height:44px;padding:8px 14px;border:0;border-radius:999px;cursor:pointer;
+    background:transparent;color:var(--accent-dark);font:inherit;font-weight:700;font-size:14px;
+  }
+  .clear-btn:hover{background:var(--accent-soft)}
+
+  .correction{
+    display:none;margin-top:12px;padding:12px 16px;border-radius:12px;
+    background:var(--accent-soft);color:var(--ink);font-size:15px;
+  }
+  .correction.show{display:block}
+  .correction button{
+    border:0;background:none;padding:4px 2px;cursor:pointer;font:inherit;
+    font-weight:800;color:var(--accent-dark);text-decoration:underline;
+    text-underline-offset:4px;min-height:44px;
+  }
+
+  .translate-btn{
+    width:100%;min-height:56px;margin-top:16px;border:0;border-radius:14px;cursor:pointer;
+    background:var(--accent);color:#fff;font:inherit;font-size:18px;font-weight:800;
+    display:flex;align-items:center;justify-content:center;gap:12px;
+    transition:background .15s ease;
+  }
+  .translate-btn:hover:not(:disabled){background:var(--accent-dark)}
+  .translate-btn:disabled{opacity:.65;cursor:wait}
+  .spinner{
+    display:none;width:22px;height:22px;border-radius:50%;flex:0 0 auto;
+    border:3px solid rgba(255,255,255,.35);border-top-color:#fff;
+    animation:spin .8s linear infinite;
+  }
+  .translate-btn.loading .spinner{display:block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){
+    .spinner{animation-duration:2s}
+    .swap-btn:active{transform:none}
+  }
+
+  .output-head{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin-top:22px;padding-top:18px;border-top:1px solid var(--line);
+  }
+  .output-title{font-weight:800;font-size:16px}
+  .detected{color:var(--muted);font-size:13px}
+  .copy-btn{
+    display:inline-flex;align-items:center;gap:8px;
+    min-height:48px;padding:10px 18px;border-radius:999px;cursor:pointer;
+    border:2px solid var(--accent);background:transparent;
+    color:var(--accent-dark);font:inherit;font-weight:700;font-size:15px;
+    transition:background .15s ease,color .15s ease;
+  }
+  .copy-btn:hover:not(:disabled){background:var(--accent);color:#fff}
+  .copy-btn:disabled{opacity:.45;cursor:not-allowed}
+  .copy-btn svg{width:18px;height:18px}
+  .output{
+    min-height:96px;margin-top:10px;padding:16px;border-radius:14px;
+    background:var(--accent-soft);font-size:19px;line-height:1.95;
+    white-space:pre-wrap;word-break:break-word;
+  }
+  .output.empty{color:var(--muted);font-size:16px;display:grid;place-items:center;text-align:center}
+  .error-box{
+    display:none;margin-top:14px;padding:14px 16px;border-radius:12px;
+    background:var(--error-soft);color:var(--error);font-weight:700;font-size:15px;
+  }
+  .error-box.show{display:block}
+
+  /* ---------- examples ---------- */
+  .examples{margin-top:26px}
+  .examples h2{font-size:16px;font-weight:800;margin:0 0 12px}
+  .chips{display:flex;flex-wrap:wrap;gap:10px}
+  .chip{
+    min-height:48px;padding:10px 18px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);
+    font:inherit;font-size:15px;transition:border-color .15s ease,background .15s ease;
+  }
+  .chip:hover{border-color:var(--accent);background:var(--accent-soft)}
+
+  /* ---------- footer ---------- */
+  footer{
+    margin-top:44px;padding-block:24px 34px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:14px;
+    display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;
+  }
+  footer a{color:var(--accent-dark);font-weight:700}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (max-width:480px){
+    .brand-sub{display:none}
+    .bot-link{padding:10px 14px;font-size:14px}
+    .sheet{padding:16px}
+    textarea{font-size:17px}
+    .output{font-size:18px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="mark" aria-hidden="true">و</div>
+      <div>
+        <div class="brand-name">وەرگێڕی کوردی</div>
+        <div class="brand-sub" dir="ltr" lang="en">Kurdish Translate</div>
+      </div>
+    </div>
+    <a class="bot-link" href="https://t.me/givara_channel_bot" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.6 19 19.3c-.2 1-.8 1.2-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6L18.5 7c.4-.3-.1-.5-.6-.2L7.6 13.2 3.1 11.8c-1-.3-1-1 .2-1.4l17.4-6.7c.8-.3 1.5.2 1.2.9Z"/></svg>
+      بۆتی تێلێگرام
+    </a>
+  </header>
+
+  <main>
+    <section class="intro">
+      <p class="eyebrow">کوردی سۆرانی و ٤١ زمان و زاراوە</p>
+      <h1>لە هەر زمانێکەوە،<br>بۆ کوردی سۆرانی</h1>
+      <p class="lede">
+        دەقەکەت بنووسە و وەردەگێڕێت. زمانەکە <strong>خۆکارانە دەناسرێتەوە</strong>:
+        دەقی کوردی دەبێتە ئینگلیزی، و هەر زمانێکی تر دەبێتە کوردی سۆرانی —
+        یان خۆت زمانی ئامانج لە نێوان <strong>٤١ زمان و زاراوە</strong> هەڵبژێرە.
+        ئەم ماڵپەڕە هەمان خزمەتگوزاریی بۆتی تێلێگرامەکەمانە.
+      </p>
+      <div class="cta-row">
+        <a class="cta" href="https://t.me/givara_channel_bot" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.6 19 19.3c-.2 1-.8 1.2-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6L18.5 7c.4-.3-.1-.5-.6-.2L7.6 13.2 3.1 11.8c-1-.3-1-1 .2-1.4l17.4-6.7c.8-.3 1.5.2 1.2.9Z"/></svg>
+          لە تێلێگرام بەکاری بهێنە
+        </a>
+        <span class="handle"><bdi dir="ltr">@givara_channel_bot</bdi></span>
+      </div>
+    </section>
+
+    <section class="sheet" aria-label="وەرگێڕ">
+      <div class="lang-bar">
+        <div class="lang-field">
+          <label for="sourceLang">لە زمانی</label>
+          <select id="sourceLang"></select>
+        </div>
+        <button class="swap-btn" id="swapBtn" type="button" aria-label="ئاڵوگۆڕی زمانەکان">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4"/></svg>
+        </button>
+        <div class="lang-field">
+          <label for="targetLang">بۆ زمانی</label>
+          <select id="targetLang"></select>
+        </div>
+      </div>
+
+      <label class="sr-only" for="inputText">دەق بۆ وەرگێڕان</label>
+      <textarea id="inputText" maxlength="5000" placeholder="دەقەکەت لێرە بنووسە… بۆ نموونە: سڵاو، چۆنیت؟"></textarea>
+      <div class="input-meta">
+        <span id="charCount">٠ / ٥٠٠٠ پیت</span>
+        <button class="clear-btn" id="clearBtn" type="button">پاککردنەوە</button>
+      </div>
+
+      <div class="correction" id="correctionBox" role="status"></div>
+
+      <button class="translate-btn" id="translateBtn" type="button">
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="translateLabel">وەربگێڕە</span>
+      </button>
+
+      <div class="error-box" id="errorBox" role="alert"></div>
+
+      <div class="output-head">
+        <div>
+          <div class="output-title">وەرگێڕان</div>
+          <div class="detected" id="detectedLabel"></div>
+        </div>
+        <button class="copy-btn" id="copyBtn" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span id="copyLabel">کۆپی بکە</span>
+        </button>
+      </div>
+      <div class="output empty" id="outputText">وەرگێڕانەکە لێرە دەردەکەوێت</div>
+
+      <div class="examples">
+        <h2>نموونەکان — کرتە بکە و بیبینە</h2>
+        <div class="chips" id="exampleChips"></div>
+      </div>
+    </section>
+
+    <section class="steps" aria-label="چۆن کار دەکات">
+      <div class="step">
+        <div class="step-num">١</div>
+        <p><b>دەقەکەت بنووسە</b><span>بە کوردی، ئینگلیزی، عەرەبی یان هەر زمانێکی تر.</span></p>
+      </div>
+      <div class="step">
+        <div class="step-num">٢</div>
+        <p><b>زمانەکە خۆکارانە دەناسرێتەوە</b><span>پێویست ناکات پێشتر زمانەکە هەڵبژێریت.</span></p>
+      </div>
+      <div class="step">
+        <div class="step-num">٣</div>
+        <p><b>وەرگێڕانەکە کۆپی بکە</b><span>یان لە تێلێگرام بەردەوام بە لەگەڵ بۆتەکە.</span></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>وەرگێڕی کوردی — <span dir="ltr" lang="en">Kurdish Translate</span></span>
+    <span>هەمان خزمەتگوزاری لە تێلێگرام: <a href="https://t.me/givara_channel_bot" target="_blank" rel="noopener"><bdi dir="ltr">@givara_channel_bot</bdi></a></span>
+  </footer>
+</div>
+
+<script>
+
+"use strict";
+const DATA = {"languages": [["ckb", "کوردی سۆرانی", "ckb"], ["gor", "کوردی گۆرانی (هەورامی)", null], ["en", "ئینگلیزی", "en"], ["ar", "عەرەبی", "ar"], ["fa", "فارسی", "fa"], ["tr", "تورکی", "tr"], ["ku", "کوردی کرمانجی", "ku"], ["ur", "ئوردوو", "ur"], ["ps", "پەشتوو", "ps"], ["az", "ئازەربایجانی", "az"], ["ru", "ڕووسی", "ru"], ["de", "ئەڵمانی", "de"], ["fr", "فەڕەنسی", "fr"], ["es", "ئیسپانی", "es"], ["it", "ئیتاڵی", "it"], ["pt", "پورتوگالی", "pt"], ["nl", "هۆڵەندی", "nl"], ["sv", "سویدی", "sv"], ["da", "دانیمارکی", "da"], ["no", "نەرویجی", "no"], ["fi", "فینلاندی", "fi"], ["pl", "پۆڵەندی", "pl"], ["uk", "ئۆکرانی", "uk"], ["cs", "چێکی", "cs"], ["el", "یۆنانی", "el"], ["he", "عیبری", "iw"], ["hi", "هیندی", "hi"], ["bn", "بەنگالی", "bn"], ["ta", "تامیل", "ta"], ["te", "تێلوگوو", "te"], ["zh", "چینی", "zh-CN"], ["ja", "ژاپۆنی", "ja"], ["ko", "کۆری", "ko"], ["id", "ئیندۆنیزی", "id"], ["ms", "مالیزی", "ms"], ["th", "تایلەندی", "th"], ["vi", "ڤێتنامی", "vi"], ["tl", "تاگالۆگ", "tl"], ["sw", "سواحیلی", "sw"], ["am", "ئەمهەری", "am"], ["hy", "ئەرمەنی", "hy"]], "phrases": [["سڵاو", "hello|hi|hey", "مرحبا|السلام عليكم|أهلا", "سلام|درود", "merhaba|selam"], ["سڵاو، چۆنیت؟|سڵاو چۆنیت", "hello, how are you|hi, how are you", "مرحبا، كيف حالك", "سلام، چطوری", "merhaba, nasılsın"], ["سڵاو، ئەمڕۆ چۆنیت؟", "hello, how are you today|hi, how are you today", "مرحبا، كيف حالك اليوم", "سلام، امروز چطوری", "merhaba, bugün nasılsın"], ["چۆنیت؟|چۆنیت", "how are you", "كيف حالك|كيفك", "چطوری|چطور هستی|حالت چطور است", "nasılsın|nasılsınız"], ["باشم، سوپاس|باشم سوپاس", "i'm fine, thank you|i am fine, thank you|fine, thanks", "أنا بخير، شكرا", "خوبم، ممنون", "iyiyim, teşekkür ederim"], ["باشم", "i'm fine|i am fine|i'm good", "أنا بخير", "خوبم", "iyiyim"], ["بەیانی باش", "good morning", "صباح الخير", "صبح بخیر", "günaydın"], ["ڕۆژباش", "good day", "نهارك سعيد|طاب يومك", "روز بخیر", "iyi günler"], ["ئێوارە باش", "good evening|good afternoon", "مساء الخير", "عصر بخیر|عصرانه بخیر", "iyi akşamlar"], ["شەوباش", "good night", "تصبح على خير|ليلة سعيدة", "شب بخیر", "iyi geceler"], ["سوپاس", "thank you|thanks", "شكرا|شكراً", "ممنون|مرسی|تشکر", "teşekkür ederim|teşekkürler|sağ ol"], ["زۆر سوپاس", "thank you very much|thanks a lot", "شكرا جزيلا|شكراً جزيلاً", "خیلی ممنون", "çok teşekkür ederim"], ["سوپاست دەکەم", "i thank you|thank you so much", "أشكرك", "از تو ممنونم|از شما ممنونم", "sana teşekkür ederim|size teşekkür ederim"], ["بەخێربێیت|بەخێربێن", "welcome|you are welcome", "أهلا وسهلا|مرحبا بك", "خوش آمدی|خوش آمدید", "hoş geldin|hoş geldiniz"], ["شایانی نییە", "you're welcome|you are welcome|don't mention it", "عفوا|على الرحب والسعة", "خواهش می‌کنم|قابل نداشت", "rica ederim|bir şey değil"], ["تکایە", "please", "من فضلك|رجاء", "لطفا|لطفاً", "lütfen"], ["ببوورە|ببورە", "sorry|i'm sorry|excuse me", "آسف|عذرا|عفوا", "ببخشید|معذرت می‌خواهم", "özür dilerim|pardon|affedersin"], ["بەڵێ", "yes", "نعم", "بله|آره", "evet"], ["نا|نەخێر", "no", "لا", "نه|خیر", "hayır"], ["خواحافیز|خوات لەگەڵ", "goodbye|bye", "إلى اللقاء|مع السلامة", "خداحافظ", "hoşça kal|güle güle"], ["دوایی دەتبینمەوە|بە هیوای بینینەوە", "see you later|see you soon", "أراك لاحقا|إلى اللقاء قريبا", "بعدا می‌بینمت|به زودی می‌بینمت", "sonra görüşürüz|görüşmek üzere"], ["پیرۆزە", "congratulations", "مبروك|تهانينا", "تبریک", "tebrikler|tebrik ederim"], ["ڕۆژی لەدایکبوونت پیرۆز بێت", "happy birthday", "عيد ميلاد سعيد", "تولدت مبارک", "doğum günün kutlu olsun|iyi ki doğdun"], ["ساڵی نوێت پیرۆز بێت", "happy new year", "سنة جديدة سعيدة|كل عام وأنت بخير", "سال نو مبارک", "mutlu yıllar|yeni yılın kutlu olsun"], ["جەژنت پیرۆز بێت", "eid mubarak|happy eid", "عيد مبارك", "عید مبارک", "bayramın kutlu olsun|iyi bayramlar"], ["بەختی باش|بە هیوای سەرکەوتن", "good luck", "حظا سعيدا|بالتوفيق", "موفق باشی", "bol şans|başarılar"], ["خۆشم دەوێیت", "i love you", "أحبك", "دوستت دارم|عاشقتم", "seni seviyorum"], ["بیرت دەکەم", "i miss you", "اشتقت إليك|أفتقدك", "دلم برایت تنگ شده", "seni özledim|seni özlüyorum"], ["ناوت چییە؟|ناوت چییە", "what is your name|what's your name", "ما اسمك", "اسمت چیست|اسم شما چیست", "adın ne|ismin ne"], ["لە کوێیت؟|لە کوێیت", "where are you", "أين أنت", "کجایی|کجا هستی", "neredesin"], ["خەڵکی کوێیت؟|خەڵکی کوێیت", "where are you from", "من أين أنت", "اهل کجایی", "nerelisin"], ["تەمەنت چەندە؟|تەمەنت چەندە", "how old are you", "كم عمرك", "چند سالته|چند سال داری", "kaç yaşındasın"], ["کاتژمێر چەندە؟|کاتژمێر چەندە", "what time is it", "كم الساعة", "ساعت چنده|ساعت چند است", "saat kaç"], ["ئەمە چییە؟|ئەمە چییە", "what is this|what's this", "ما هذا", "این چیست|این چیه", "bu ne|bu nedir"], ["نرخەکەی چەندە؟|نرخەکەی چەندە|ئەمە چەندە", "how much is it|how much does it cost|how much", "كم ثمنه|بكم هذا", "قیمتش چنده|چند است", "bu ne kadar|ne kadar"], ["تێناگەم", "i don't understand|i do not understand", "لا أفهم", "نمی‌فهمم|متوجه نمی‌شوم", "anlamıyorum|anlamadım"], ["تێدەگەم", "i understand", "أفهم", "می‌فهمم|متوجه می‌شوم", "anlıyorum|anladım"], ["دەتوانیت یارمەتیم بدەیت؟|دەتوانیت یارمەتیم بدەیت", "can you help me|could you help me", "هل يمكنك مساعدتي", "می‌توانی کمکم کنی|می‌توانید کمکم کنید", "bana yardım edebilir misin"], ["یارمەتیم بدە|یارمەتی", "help me|help", "ساعدني|النجدة", "کمکم کن|کمک", "bana yardım et|yardım et|imdat"], ["پێویستم بە یارمەتییە", "i need help", "أحتاج إلى مساعدة", "به کمک نیاز دارم", "yardıma ihtiyacım var"], ["دەستشۆرەکە لە کوێیە؟|دەستشۆرەکە لە کوێیە", "where is the bathroom|where is the toilet", "أين الحمام", "دستشویی کجاست", "tuvalet nerede"], ["نەخۆشخانەکە لە کوێیە؟|نەخۆشخانەکە لە کوێیە", "where is the hospital", "أين المستشفى", "بیمارستان کجاست", "hastane nerede"], ["برسیمە", "i'm hungry|i am hungry", "أنا جائع", "گرسنه‌ام|گرسنمه", "açım"], ["تینوومە", "i'm thirsty|i am thirsty", "أنا عطشان", "تشنه‌ام|تشنمه", "susadım"], ["ماندووم", "i'm tired|i am tired", "أنا متعب", "خسته‌ام", "yorgunum"], ["دڵخۆشم", "i'm happy|i am happy", "أنا سعيد", "خوشحالم", "mutluyum"], ["دڵتەنگم", "i'm sad|i am sad", "أنا حزين", "ناراحتم|غمگینم", "üzgünüm"], ["نەخۆشم", "i'm sick|i am sick|i'm ill", "أنا مريض", "مریضم|بیمارم", "hastayım"], ["ئەمڕۆ", "today", "اليوم", "امروز", "bugün"], ["سبەی", "tomorrow", "غدا|غداً", "فردا", "yarın"], ["دوێنێ", "yesterday", "أمس", "دیروز", "dün"], ["ئێستا", "now", "الآن", "الان|حالا", "şimdi"], ["دواتر", "later", "لاحقا|بعدا", "بعدا|بعداً", "sonra"], ["لەوانەیە", "maybe|perhaps", "ربما", "شاید", "belki"], ["بە دڵنیاییەوە|هەڵبەتە", "of course|certainly", "بالطبع|طبعا", "البته|حتماً", "tabii ki|elbette"], ["کەمێک چاوەڕێ بکە|چاوەڕێ بکە", "wait a moment|wait", "انتظر لحظة|انتظر", "یک لحظه صبر کن|صبر کن", "bir dakika bekle|bekle"], ["وەرە ئێرە", "come here", "تعال إلى هنا|تعال هنا", "بیا اینجا", "buraya gel"], ["دانیشە", "sit down", "اجلس", "بنشین", "otur"], ["هەستە", "stand up|get up", "قف|انهض", "بلند شو|برخیز", "kalk|ayağa kalk"], ["با بڕۆین", "let's go|lets go", "هيا نذهب|لنذهب", "بریم|بیا بریم", "hadi gidelim|gidelim"], ["ئاگادار بە", "be careful", "انتبه|كن حذرا", "مراقب باش", "dikkatli ol|dikkat et"], ["خەم مەخۆ", "don't worry|do not worry", "لا تقلق", "نگران نباش", "endişelenme|merak etme"], ["کێشە نییە", "no problem", "لا مشكلة|ليس هناك مشكلة", "مشکلی نیست|اشکالی ندارد", "sorun değil|problem yok"], ["باشە", "it's okay|it is okay|okay|ok|alright", "لا بأس|حسنا", "باشه|خوب است", "tamam|olur"], ["زۆر باشە", "very good", "جيد جدا", "خیلی خوبه|خیلی خوب است", "çok iyi"], ["نایابە", "excellent|wonderful|great", "ممتاز|رائع", "عالیه|فوق‌العاده است", "mükemmel|harika"], ["جوانە", "beautiful|it's beautiful", "جميل|إنها جميلة", "زیباست|قشنگه", "güzel"], ["نازانم", "i don't know|i do not know", "لا أعرف|لا أدري", "نمی‌دانم|نمی‌دونم", "bilmiyorum"], ["دەزانم", "i know", "أعرف", "می‌دانم|می‌دونم", "biliyorum"], ["خۆشحاڵم بە ناسینت", "nice to meet you|pleased to meet you", "سعيد بلقائك|تشرفت بمعرفتك", "از آشنایی با تو خوشحالم|خوشبختم", "tanıştığımıza memnun oldum|memnun oldum"], ["ئاگاداری خۆت بە", "take care", "اعتن بنفسك", "مراقب خودت باش", "kendine iyi bak"], ["خوا بتپارێزێت", "god bless you|may god protect you", "بارك الله فيك|حفظك الله", "خدا حفظت کند", "allah korusun|tanrı seni korusun"], ["نۆشی گیانت بێت", "bon appetit|enjoy your meal", "بالهناء والشفاء|شهية طيبة", "نوش جان", "afiyet olsun"], ["بە هیوای چاکبوونەوەت|بە هیوای چاکبوونەوە", "get well soon", "أتمنى لك الشفاء العاجل|سلامتك", "امیدوارم زود خوب شوی", "geçmiş olsun"], ["پۆلیس بانگ بکە", "call the police", "اتصل بالشرطة", "به پلیس زنگ بزن", "polisi ara"], ["بوەستە", "stop", "قف|توقف", "بایست|ایست", "dur"], ["دەرگاکە بکەرەوە", "open the door", "افتح الباب", "در را باز کن", "kapıyı aç"], ["دەرگاکە دابخە", "close the door", "أغلق الباب", "در را ببند", "kapıyı kapat"], ["چەپ", "left", "يسار|اليسار", "چپ", "sol"], ["ڕاست", "right", "يمين|اليمين", "راست", "sağ"], ["نزیکە", "it's near|near|close", "قريب|إنه قريب", "نزدیک است|نزدیکه", "yakın"], ["دوورە", "it's far|far", "بعيد|إنه بعيد", "دور است|دوره", "uzak"], ["گەورە", "big|large", "كبير", "بزرگ", "büyük"], ["بچووک", "small|little", "صغير", "کوچک", "küçük"], ["گەرم", "hot|warm", "حار|ساخن", "گرم", "sıcak"], ["سارد", "cold", "بارد", "سرد", "soğuk"], ["ئاو", "water", "ماء", "آب", "su"], ["خواردن", "food", "طعام|أكل", "غذا|خوراک", "yemek"], ["چا", "tea", "شاي", "چای", "çay"], ["قاوە", "coffee", "قهوة", "قهوه", "kahve"], ["نان", "bread", "خبز", "نان", "ekmek"], ["ماڵ", "house|home", "بيت|منزل", "خانه", "ev"], ["قوتابخانە", "school", "مدرسة", "مدرسه", "okul"], ["نەخۆشخانە", "hospital", "مستشفى", "بیمارستان", "hastane"], ["بازاڕ", "market|bazaar", "سوق", "بازار", "pazar|çarşı"], ["شار", "city", "مدينة", "شهر", "şehir"], ["گوند", "village", "قرية", "روستا", "köy"], ["هاوڕێ", "friend", "صديق", "دوست|رفیق", "arkadaş|dost"], ["خێزان", "family", "عائلة|أسرة", "خانواده", "aile"], ["دایک", "mother|mom", "أم|والدة", "مادر", "anne"], ["باوک", "father|dad", "أب|والد", "پدر", "baba"], ["برا", "brother", "أخ", "برادر", "kardeş|erkek kardeş"], ["خوشک", "sister", "أخت", "خواهر", "kız kardeş"], ["منداڵ", "child|kid", "طفل", "کودک|بچه", "çocuk"], ["پیاو", "man", "رجل", "مرد", "adam|erkek"], ["ژن", "woman", "امرأة", "زن", "kadın"], ["خۆشەویستی", "love", "حب", "عشق|دوست داشتن", "aşk|sevgi"], ["ئاشتی", "peace", "سلام", "صلح|آشتی", "barış"], ["ئازادی", "freedom|liberty", "حرية", "آزادی", "özgürlük"], ["کوردستان", "kurdistan", "كردستان", "کردستان", "kürdistan"], ["کوردی", "kurdish", "كردي|الكردية", "کردی", "kürtçe"], ["ئینگلیزی", "english", "إنجليزي|الإنجليزية", "انگلیسی", "ingilizce"], ["زمان", "language|tongue", "لغة", "زبان", "dil"], ["کتێب", "book", "كتاب", "کتاب", "kitap"], ["مۆبایل", "phone|mobile phone", "هاتف|جوال", "تلفن|موبایل", "telefon"], ["ئۆتۆمبێل", "car", "سيارة", "ماشین|خودرو", "araba"], ["پارە", "money", "مال|نقود", "پول", "para"], ["کات", "time", "وقت|زمن", "وقت|زمان", "zaman|vakit"], ["ڕۆژ", "day", "يوم", "روز", "gün"], ["شەو", "night", "ليل", "شب", "gece"], ["هەفتە", "week", "أسبوع", "هفته", "hafta"], ["مانگ", "month|moon", "شهر|قمر", "ماه", "ay"], ["ساڵ", "year", "سنة|عام", "سال", "yıl|sene"], ["یەک", "one", "واحد", "یک", "bir"], ["دوو", "two", "اثنان", "دو", "iki"], ["سێ", "three", "ثلاثة", "سه", "üç"], ["چوار", "four", "أربعة", "چهار", "dört"], ["پێنج", "five", "خمسة", "پنج", "beş"], ["شەش", "six", "ستة", "شش", "altı"], ["حەوت", "seven", "سبعة", "هفت", "yedi"], ["هەشت", "eight", "ثمانية", "هشت", "sekiz"], ["نۆ", "nine", "تسعة", "نه", "dokuz"], ["دە", "ten", "عشرة", "ده", "on"], ["هێواشتر قسە بکە", "speak slowly|please speak slowly", "تحدث ببطء", "آهسته‌تر صحبت کن", "daha yavaş konuş"], ["دووبارە بیڵێوە|دووبارەی بکەرەوە", "say it again|repeat please|please repeat", "قل ذلك مرة أخرى|كرر من فضلك", "دوباره بگو|لطفا تکرار کن", "tekrar söyle|lütfen tekrar et"], ["ئینگلیزی دەزانیت؟|ئینگلیزی دەزانیت", "do you speak english", "هل تتحدث الإنجليزية", "انگلیسی بلدی|انگلیسی صحبت می‌کنی", "ingilizce biliyor musun"], ["کوردی دەزانیت؟|کوردی دەزانیت", "do you speak kurdish", "هل تتحدث الكردية", "کردی بلدی|کردی صحبت می‌کنی", "kürtçe biliyor musun"], ["پارەم نییە", "i have no money|i don't have money", "ليس لدي مال", "پول ندارم", "param yok"], ["دەمەوێت بچم", "i want to go", "أريد أن أذهب", "می‌خواهم بروم", "gitmek istiyorum"], ["ناتوانم", "i can't|i cannot", "لا أستطيع", "نمی‌توانم", "yapamam|edemem"], ["دەتوانم", "i can", "أستطيع", "می‌توانم", "yapabilirim|edebilirim"], ["هەواڵەکە چییە؟|هەواڵ چییە", "what's the news|what is the news", "ما هي الأخبار", "چه خبر", "haberler ne|ne haber"], ["زۆر جوانە", "very beautiful", "جميل جدا", "خیلی زیباست", "çok güzel"], ["ئەمە زۆر گرانە", "this is very expensive|it's too expensive", "هذا غال جدا", "این خیلی گران است", "bu çok pahalı"], ["هەرزانە", "it's cheap|cheap", "رخيص|إنه رخيص", "ارزان است", "ucuz"], ["گرانە", "it's expensive|expensive", "غال|إنه غال", "گران است", "pahalı"], ["بەیانیت باش", "good morning", "صباح الخير", "صبح بخیر", "günaydın"], ["ئێوارەت باش", "good evening", "مساء الخير", "عصر بخیر", "iyi akşamlar"], ["شەوت شاد", "good night", "تصبح على خير", "شب بخیر", "iyi geceler"], ["شایەنی نییە", "you're welcome|you are welcome", "عفواً", "خواهش می‌کنم", "rica ederim"], ["ببوورە", "excuse me|sorry", "عذراً|آسف", "ببخشید", "özür dilerim"], ["دەستت خۆش بێت", "well done", "تسلم يدك", "دستت درد نکنه", "eline sağlık"], ["ئەم شوێنە لە کوێیە؟", "where is this place", "أين هذا المكان", "این مکان کجاست", "bu yer nerede"], ["دەستشۆرەکە لە کوێیە؟", "where is the restroom|where is the toilet", "أين دورة المياه", "دستشویی کجاست", "tuvalet nerede"], ["چۆن بچم بۆ بازاڕ؟", "how do i get to the market", "كيف أذهب إلى السوق", "چطور به بازار بروم", "pazara nasıl gidebilirim"], ["ڕاستەوخۆ بڕۆ", "go straight ahead|go straight", "اذهب مباشرة", "مستقیم برو", "düz git"], ["بپێچەرەوە بە دەستی ڕاستدا", "turn right", "انعطف يميناً", "به راست بپیچ", "sağa dön"], ["ئایا لێرەوە دوورە؟", "is it far from here", "هل هو بعيد من هنا", "آیا از اینجا دور است", "buradan uzak mı"], ["ئەمە بە چەندە؟", "how much is this", "بكم هذا", "این چند است", "bu ne kadar"], ["زۆر گرانە", "it is too expensive|it's too expensive", "إنه غالٍ جداً", "خیلی گران است", "çok pahalı"], ["دەتوانیت داشکاندنی بۆ بکەیت؟", "can you give a discount", "هل يمكنك عمل خصم", "می‌توانید تخفیف بدهید", "indirim yapabilir misiniz"], ["ئەمەم دەوێت", "i want this", "أريد هذا", "این را می‌خواهم", "bunu istiyorum"], ["ئایا قەبارەی گەورەترتان هەیە؟", "do you have a larger size", "هل لديكم مقاس أكبر", "آیا سایز بزرگ‌تر دارید", "daha büyük bedeni var mı"], ["دەتوانم بە کارت پارە بدەم؟", "can i pay by card", "هل يمكنني الدفع بالبطاقة", "می‌توانم با کارت پرداخت کنم", "kartla ödeyebilir miyim"], ["فڕۆکەخانە لە کوێیە؟", "where is the airport", "أين المطار", "فرودگاه کجاست", "havalimanı nerede"], ["بلیتێکم دەوێت", "i want a ticket", "أريد تذكرة", "یک بلیط می‌خواهم", "bir bilet istiyorum"], ["پاسپۆرتەکەم ون بووە", "i lost my passport", "فقدت جواز سفري", "گذرنامه‌ام گم شده است", "pasaportumu kaybettim"], ["شەمەندەفەرەکە کەی دەڕوات؟", "when does the train leave", "متى يغادر القطار", "قطار کی حرکت می‌کند", "tren ne zaman kalkıyor"], ["ژوورێکم بۆ یەک شەو دەوێت", "i want a room for one night", "أريد غرفة لليلة واحدة", "یک اتاق برای یک شب می‌خواهم", "bir gecelik oda istiyorum"], ["دەتوانیت تاکسییەکم بۆ بانگ بکەیت؟", "can you call a taxi for me", "هل يمكنك طلب سيارة أجرة لي", "می‌توانید برایم تاکسی بگیرید", "benim için bir taksi çağırabilir misiniz"], ["دەرمان", "medicine", "دواء", "دارو", "ilaç"], ["پزیشک", "doctor", "طبيب", "پزشک", "doktor"], ["سەرم دێشێت", "i have a headache", "لدي صداع", "سرم درد می‌کند", "başım ağrıyor"], ["تاقیکردنەوە", "exam", "امتحان", "امتحان", "sınav"], ["کار", "work|job", "عمل", "کار", "iş"], ["کۆبوونەوە", "meeting", "اجتماع", "جلسه", "toplantı"], ["مووچە", "salary", "راتب", "حقوق", "maaş"], ["فەرمانبەر", "employee", "موظف", "کارمند", "çalışan"], ["کەشوهەوا", "weather", "الطقس", "آب‌وهوا", "hava durumu"], ["باران دەبارێت", "it is raining", "إنها تمطر", "باران می‌بارد", "yağmur yağıyor"], ["ئەمڕۆ گەرمە", "today is hot", "اليوم حار", "امروز گرم است", "bugün sıcak"], ["ساردە", "it is cold", "الجو بارد", "هوا سرد است", "hava soğuk"], ["خواردنەکە خۆشە", "the food is delicious", "الطعام لذيذ", "غذا خوشمزه است", "yemek lezzetli"], ["برسیمە|برسمە", "i am hungry|i'm hungry", "أنا جائع", "گرسنه‌ام", "açım"], ["سەرم دەئێشێت", "My head hurts", "رأسي يؤلمني", "سرم درد می‌کند", "Başım ağrıyor"], ["گەدەم دەئێشێت", "My stomach hurts", "معدتي تؤلمني", "معده‌ام درد می‌کند", "Midem ağrıyor"], ["تام هەیە", "I have a fever", "لديّ حمّى", "تب دارم", "Ateşim var"], ["کۆکەم هەیە", "I have a cough", "لديّ سعال", "سرفه می‌کنم", "Öksürüyorum"], ["پێویستم بە پزیشکە", "I need a doctor", "أحتاج إلى طبيب", "به پزشک نیاز دارم", "Bir doktora ihtiyacım var"], ["دەرمانەکەم لە کوێ بکڕم؟", "Where can I buy my medicine?", "أين أشتري دوائي؟", "دارویم را از کجا بخرم؟", "İlacımı nereden alabilirim?"], ["ئەم دەرمانە چۆن بەکاربهێنم؟", "How should I take this medicine?", "كيف أستعمل هذا الدواء؟", "این دارو را چطور مصرف کنم؟", "Bu ilacı nasıl kullanmalıyım?"], ["هەستیاریم بە تۆز هەیە", "I am allergic to dust", "لديّ حساسية من الغبار", "به گرد و غبار حساسیت دارم", "Toza alerjim var"], ["پشتم دەئێشێت", "My back hurts", "ظهري يؤلمني", "کمرم درد می‌کند", "Sırtım ağrıyor"], ["ددانم دەئێشێت", "My tooth hurts", "سنّي يؤلمني", "دندانم درد می‌کند", "Dişim ağrıyor"], ["هەست بە باشی ناکەم", "I don't feel well", "لا أشعر أنني بخير", "حالم خوب نیست", "Kendimi iyi hissetmiyorum"], ["ئێستا باشترم", "I feel better now", "أشعر بتحسّن الآن", "الان بهترم", "Şimdi daha iyiyim"], ["چاوم باش نابینێت", "I can't see well", "لا أرى جيدًا", "خوب نمی‌بینم", "İyi göremiyorum"], ["فشاری خوێنم بەرزە", "My blood pressure is high", "ضغط دمي مرتفع", "فشار خونم بالاست", "Tansiyonum yüksek"], ["دەمەوێت کاتێک بۆ پشکنین بگرم", "I want to make an appointment for a check-up", "أريد حجز موعد للفحص", "می‌خواهم برای معاینه وقت بگیرم", "Muayene için randevu almak istiyorum"], ["قوتابخانەکەم خۆش دەوێت", "I love my school", "أحبّ مدرستي", "مدرسه‌ام را دوست دارم", "Okulumu seviyorum"], ["وانەکەم تەواو کرد", "I finished my lesson", "أنهيت درسي", "درسم را تمام کردم", "Dersimi bitirdim"], ["ئەرکی ماڵەوەم هەیە", "I have homework", "لديّ واجب منزلي", "تکلیف دارم", "Ödevim var"], ["تاقیکردنەوەمان سبەیە", "Our exam is tomorrow", "امتحاننا غدًا", "امتحانمان فرداست", "Sınavımız yarın"], ["مامۆستا، دەتوانم پرسیار بکەم؟", "Teacher, can I ask a question?", "أستاذ، هل يمكنني أن أسأل؟", "معلم، می‌توانم سؤال بپرسم؟", "Öğretmenim, soru sorabilir miyim?"], ["لە وانەکە تێنەگەیشتم", "I didn't understand the lesson", "لم أفهم الدرس", "درس را نفهمیدم", "Dersi anlamadım"], ["کتێبەکەم لە ماڵەوە لەبیر کرد", "I forgot my book at home", "نسيت كتابي في البيت", "کتابم را در خانه جا گذاشتم", "Kitabımı evde unuttum"], ["پۆلەکەمان گەورەیە", "Our classroom is big", "صفّنا كبير", "کلاس ما بزرگ است", "Sınıfımız büyük"], ["ئەمڕۆ وەرزشمان هەیە", "We have sports today", "لدينا رياضة اليوم", "امروز ورزش داریم", "Bugün spor dersimiz var"], ["هاوپۆلەکەم یارمەتیی دام", "My classmate helped me", "ساعدني زميلي في الصف", "هم‌کلاسی‌ام به من کمک کرد", "Sınıf arkadaşım bana yardım etti"], ["دەمەوێت بە باشی فێری ئینگلیزی ببم", "I want to learn English well", "أريد أن أتعلّم الإنجليزية جيدًا", "می‌خواهم انگلیسی را خوب یاد بگیرم", "İngilizceyi iyi öğrenmek istiyorum"], ["خوێندن داهاتوو دەگۆڕێت", "Education changes the future", "التعليم يغيّر المستقبل", "تحصیل آینده را تغییر می‌دهد", "Eğitim geleceği değiştirir"], ["کارەکەم لە کاتژمێر هەشت دەست پێ دەکات", "My work starts at eight o'clock", "يبدأ عملي في الساعة الثامنة", "کارم ساعت هشت شروع می‌شود", "İşim saat sekizde başlıyor"], ["کۆبوونەوەمان هەیە", "We have a meeting", "لدينا اجتماع", "جلسه داریم", "Toplantımız var"], ["ڕاپۆرتەکە ئامادەیە", "The report is ready", "التقرير جاهز", "گزارش آماده است", "Rapor hazır"], ["مووچەکەم ئەم مانگە وەرگرت", "I received my salary this month", "استلمت راتبي هذا الشهر", "حقوقم را این ماه گرفتم", "Bu ay maaşımı aldım"], ["پێویستم بە پشووە", "I need a break", "أحتاج إلى استراحة", "به استراحت نیاز دارم", "Dinlenmeye ihtiyacım var"], ["هاوکارەکەم زۆر یارمەتیدەرە", "My colleague is very helpful", "زميلي في العمل متعاون جدًا", "همکارم خیلی کمک می‌کند", "İş arkadaşım çok yardımsever"], ["ئەم کارە دەبێت ئەمڕۆ تەواو بکرێت", "This work must be finished today", "يجب إنهاء هذا العمل اليوم", "این کار باید امروز تمام شود", "Bu iş bugün bitirilmeli"], ["بەڕێوەبەرەکە داوای کرد", "The manager asked for it", "طلب المدير ذلك", "مدیر آن را خواست", "Müdür bunu istedi"], ["دەتوانم لە ماڵەوە کار بکەم؟", "Can I work from home?", "هل يمكنني العمل من البيت؟", "می‌توانم از خانه کار کنم؟", "Evden çalışabilir miyim?"], ["کاتێکی زیاترم دەوێت بۆ تەواوکردنی", "I need more time to finish it", "أحتاج إلى وقت أكثر لإنهائه", "برای تمام کردنش وقت بیشتری می‌خواهم", "Bitirmek için daha fazla zamana ihtiyacım var"], ["کارێکی نوێم دۆزیوەتەوە", "I found a new job", "وجدت عملًا جديدًا", "کار جدیدی پیدا کرده‌ام", "Yeni bir iş buldum"], ["لە کارەکەم ڕازیم", "I am happy with my job", "أنا راضٍ عن عملي", "از کارم راضی‌ام", "İşimden memnunum"], ["ئەمڕۆ هەوا زۆر گەرمە", "The weather is very hot today", "الجو حار جدًا اليوم", "امروز هوا خیلی گرم است", "Bugün hava çok sıcak"], ["بەفر دەبارێت لە شاخەکان", "It is snowing in the mountains", "يتساقط الثلج في الجبال", "در کوه‌ها برف می‌بارد", "Dağlarda kar yağıyor"], ["هەوا ساردە، چاکەتەکەت لەبەر بکە", "It is cold, wear your jacket", "الجو بارد، البس سترتك", "هوا سرد است، کتت را بپوش", "Hava soğuk, ceketini giy"], ["ئاسمان ساماڵە", "The sky is clear", "السماء صافية", "آسمان صاف است", "Gökyüzü açık"], ["با زۆرە ئەمڕۆ", "It is very windy today", "الرياح قوية اليوم", "امروز باد زیادی می‌وزد", "Bugün çok rüzgar var"], ["سبەی هەوا خۆش دەبێت", "The weather will be nice tomorrow", "سيكون الجو جميلًا غدًا", "فردا هوا خوب می‌شود", "Yarın hava güzel olacak"], ["تەم هەیە لە ڕێگاکەدا", "There is fog on the road", "يوجد ضباب على الطريق", "در جاده مه هست", "Yolda sis var"], ["بروسکە دەدات", "There is lightning", "يوجد برق", "رعد و برق می‌زند", "Şimşek çakıyor"], ["بەهارە و گوڵەکان دەپشکوێن", "It is spring and the flowers are blooming", "إنه الربيع والزهور تتفتّح", "بهار است و گل‌ها شکوفه می‌دهند", "Bahar geldi, çiçekler açıyor"], ["کاتژمێر حەوت و نیوە", "It is half past seven", "الساعة السابعة والنصف", "ساعت هفت و نیم است", "Saat yedi buçuk"], ["سبەی بەیانی دەتبینم", "I will see you tomorrow morning", "أراك غدًا صباحًا", "فردا صبح می‌بینمت", "Yarın sabah görüşürüz"], ["دوێنێ شەو درەنگ خەوتم", "I slept late last night", "نمت متأخرًا الليلة الماضية", "دیشب دیر خوابیدم", "Dün gece geç uyudum"], ["هەفتەی داهاتوو دەگەڕێمەوە", "I will return next week", "سأعود الأسبوع المقبل", "هفته آینده برمی‌گردم", "Gelecek hafta döneceğim"], ["مانگێکە لێرەم", "I have been here for a month", "أنا هنا منذ شهر", "یک ماه است که اینجام", "Bir aydır buradayım"], ["یەکەم جارمە دێمە ئێرە", "This is my first time coming here", "هذه أول مرة آتي فيها إلى هنا", "اولین بارم است که به اینجا می‌آیم", "Buraya ilk kez geliyorum"], ["دوو سەعات چاوەڕێم کرد", "I waited for two hours", "انتظرت ساعتين", "دو ساعت منتظر ماندم", "İki saat bekledim"], ["نیوەڕۆ نان دەخۆین", "We eat lunch at noon", "نتناول الغداء ظهرًا", "ظهر ناهار می‌خوریم", "Öğlen yemek yiyoruz"], ["ئێوارە دەچینە دەرەوە", "We go out in the evening", "نخرج في المساء", "عصر بیرون می‌رویم", "Akşam dışarı çıkıyoruz"], ["لە کاتژمێر نۆدا لێرە بە", "Be here at nine o'clock", "كن هنا في الساعة التاسعة", "ساعت نه اینجا باش", "Saat dokuzda burada ol"], ["دایکم لە ماڵەوەیە", "My mother is at home", "أمي في البيت", "مادرم در خانه است", "Annem evde"], ["باوکم لە کارە", "My father is at work", "أبي في العمل", "پدرم سر کار است", "Babam işte"], ["خوشکەکەم لە من گەورەترە", "My sister is older than me", "أختي أكبر مني", "خواهرم از من بزرگ‌تر است", "Kız kardeşim benden büyük"], ["براکەم لە هەولێر دەژی", "My brother lives in Erbil", "أخي يعيش في أربيل", "برادرم در اربیل زندگی می‌کند", "Erkek kardeşim Erbil'de yaşıyor"], ["منداڵەکان لە باخچە یاری دەکەن", "The children are playing in the garden", "الأطفال يلعبون في الحديقة", "بچه‌ها در باغ بازی می‌کنند", "Çocuklar bahçede oynuyor"], ["داپیرەم چیرۆک دەگێڕێتەوە", "My grandmother tells stories", "جدّتي تروي القصص", "مادربزرگم قصه می‌گوید", "Büyükannem hikayeler anlatıyor"], ["خێزانەکەمان گەورەیە", "Our family is big", "عائلتنا كبيرة", "خانواده ما بزرگ است", "Ailemiz büyük"], ["هاوسەرەکەم یارمەتیی دام", "My spouse helped me", "ساعدني زوجي", "همسرم به من کمک کرد", "Eşim bana yardım etti"], ["کچەکەم دەچێتە قوتابخانە", "My daughter goes to school", "ابنتي تذهب إلى المدرسة", "دخترم به مدرسه می‌رود", "Kızım okula gidiyor"], ["کوڕەکەم حەزی لە تۆپی پێیە", "My son loves football", "ابني يحب كرة القدم", "پسرم فوتبال دوست دارد", "Oğlum futbolu seviyor"], ["برنج و مریشکم دەوێت", "I want rice and chicken", "أريد أرزًا ودجاجًا", "برنج و مرغ می‌خواهم", "Pilav ve tavuk istiyorum"], ["چایەکە زۆر گەرمە", "The tea is very hot", "الشاي حار جدًا", "چای خیلی داغ است", "Çay çok sıcak"], ["نانەکە تازەیە", "The bread is fresh", "الخبز طازج", "نان تازه است", "Ekmek taze"], ["ئەم خواردنە زۆر بەتامە", "This food is very delicious", "هذا الطعام لذيذ جدًا", "این غذا خیلی خوشمزه است", "Bu yemek çok lezzetli"], ["کەمێک خوێی تێبکە", "Add a little salt", "أضف قليلًا من الملح", "کمی نمک اضافه کن", "Biraz tuz ekle"], ["حەزم لە شیرینییە", "I like sweets", "أحبّ الحلويات", "شیرینی دوست دارم", "Tatlıları severim"], ["قاوەکە بێ شەکر بخۆرەوە", "Drink the coffee without sugar", "اشرب القهوة دون سكر", "قهوه را بدون شکر بنوش", "Kahveyi şekersiz iç"], ["میوەکە شیرینە", "The fruit is sweet", "الفاكهة حلوة", "میوه شیرین است", "Meyve tatlı"], ["ئاوەکە ساردە", "The water is cold", "الماء بارد", "آب سرد است", "Su soğuk"], ["دۆڵمە خواردنێکی کوردییە", "Dolma is a Kurdish dish", "الدولمة طبق كردي", "دلمه یک غذای کردی است", "Dolma bir Kürt yemeğidir"], ["هێشتا برسیمە", "I am still hungry", "ما زلت جائعًا", "هنوز گرسنه‌ام", "Hâlâ açım"], ["تێر بووم، سوپاس", "I am full, thank you", "شبعت، شكرًا", "سیر شدم، ممنون", "Doydum, teşekkür ederim"], ["بازاڕەکە لە کوێیە؟", "Where is the market?", "أين السوق؟", "بازار کجاست؟", "Pazar nerede?"], ["ڕاست بڕۆ، دواتر بپیچەرەوە بۆ چەپ", "Go straight, then turn left", "امضِ مباشرة ثم انعطف يسارًا", "مستقیم برو، بعد به چپ بپیچ", "Düz git, sonra sola dön"], ["وێستگەی پاسەکە نزیکە", "The bus station is nearby", "محطة الحافلات قريبة", "ایستگاه اتوبوس نزدیک است", "Otobüs durağı yakın"], ["ئەم شەقامە دەچێتە کوێ؟", "Where does this street go?", "إلى أين يؤدي هذا الشارع؟", "این خیابان به کجا می‌رود؟", "Bu cadde nereye gidiyor?"], ["مزگەوتەکە لە پشت ئەم بینایەیە", "The mosque is behind this building", "المسجد خلف هذا المبنى", "مسجد پشت این ساختمان است", "Cami bu binanın arkasında"], ["پارکەکە لە تەنیشت قوتابخانەکەیە", "The park is next to the school", "الحديقة بجانب المدرسة", "پارک کنار مدرسه است", "Park okulun yanında"], ["چۆن دەگەمە فڕۆکەخانە؟", "How do I get to the airport?", "كيف أصل إلى المطار؟", "چطور به فرودگاه برسم؟", "Havaalanına nasıl giderim?"], ["ئەم شوێنە دوورە لە ئێرە؟", "Is this place far from here?", "هل هذا المكان بعيد عن هنا؟", "این مکان از اینجا دور است؟", "Bu yer buradan uzak mı?"], ["لەسەر پردەکە بپەڕەوە", "Cross the bridge", "اعبر الجسر", "از روی پل رد شو", "Köprüden geç"], ["هۆتێلەکە لە ناوەڕاستی شارە", "The hotel is in the city centre", "الفندق في وسط المدينة", "هتل در مرکز شهر است", "Otel şehir merkezinde"], ["دوکانەکە لە گۆشەکەدایە", "The shop is on the corner", "المتجر عند الزاوية", "مغازه سر نبش است", "Dükkan köşede"], ["ڕێگاکە داخراوە", "The road is closed", "الطريق مغلق", "جاده بسته است", "Yol kapalı"], ["یارمەتی بدە، تکایە!", "Help me, please!", "ساعدني من فضلك!", "لطفاً کمک کن!", "Yardım et, lütfen!"], ["ئاگر کەوتووەتەوە!", "There is a fire!", "هناك حريق!", "آتش‌سوزی شده است!", "Yangın var!"], ["ئەمبوڵانسێک بانگ بکە", "Call an ambulance", "اتصل بسيارة إسعاف", "آمبولانس خبر کن", "Ambulans çağır"], ["کەسێک بریندار بووە", "Someone is injured", "شخص ما مصاب", "کسی زخمی شده است", "Birisi yaralandı"], ["منداڵەکە ون بووە", "The child is lost", "الطفل مفقود", "بچه گم شده است", "Çocuk kayboldu"], ["جزدانەکەم دزرا", "My wallet was stolen", "سُرقت محفظتي", "کیف پولم دزدیده شد", "Cüzdanım çalındı"], ["ئۆتۆمبێلەکە لە ڕێگادا وەستا", "The car broke down on the road", "تعطّلت السيارة في الطريق", "ماشین در جاده خراب شد", "Araba yolda bozuldu"], ["مەترسی هەیە، مەچۆ نزیک", "There is danger, don't go near", "يوجد خطر، لا تقترب", "خطر هست، نزدیک نشو", "Tehlike var, yaklaşma"], ["بە خێرایی وەرە ئێرە", "Come here quickly", "تعال إلى هنا بسرعة", "سریع بیا اینجا", "Çabuk buraya gel"], ["بەیانی باش، چۆن خەوتیت؟", "Good morning, how did you sleep?", "صباح الخير، كيف نمت؟", "صبح بخیر، چطور خوابیدی؟", "Günaydın, nasıl uyudun?"], ["دەچم دەموچاوم دەشۆم", "I am going to wash my face", "سأذهب لغسل وجهي", "می‌روم صورتم را بشویم", "Yüzümü yıkamaya gidiyorum"], ["جلەکانم دەگۆڕم", "I am changing my clothes", "أغيّر ملابسي", "لباس‌هایم را عوض می‌کنم", "Kıyafetlerimi değiştiriyorum"], ["بازاڕی دەکەم بۆ ماڵەوە", "I am shopping for the house", "أتسوّق للبيت", "برای خانه خرید می‌کنم", "Ev için alışveriş yapıyorum"], ["مۆبایلەکەم شەحنەکەی تەواو بووە", "My phone battery is dead", "بطارية هاتفي نفدت", "شارژ گوشی‌ام تمام شده است", "Telefonumun şarjı bitti"], ["ئینتەرنێتەکە خاوە", "The internet is slow", "الإنترنت بطيء", "اینترنت کند است", "İnternet yavaş"], ["کلیلەکەم لەبیر کرد", "I forgot my key", "نسيت مفتاحي", "کلیدم را فراموش کردم", "Anahtarımı unuttum"], ["دەرگاکە دابخە، تکایە", "Close the door, please", "أغلق الباب من فضلك", "لطفاً در را ببند", "Kapıyı kapat, lütfen"], ["پەنجەرەکە بکەرەوە", "Open the window", "افتح النافذة", "پنجره را باز کن", "Pencereyi aç"], ["هەستام لە خەو و قاوەم خواردەوە", "I woke up and drank coffee", "استيقظت وشربت القهوة", "بیدار شدم و قهوه خوردم", "Uyandım ve kahve içtim"], ["ئەمڕۆ زۆر سەرقاڵم", "I am very busy today", "أنا مشغول جدًا اليوم", "امروز خیلی سرم شلوغ است", "Bugün çok meşgulüm"], ["نیوەڕۆ کەمێک دەخەوم", "I sleep a little at noon", "أنام قليلًا ظهرًا", "ظهر کمی می‌خوابم", "Öğlen biraz uyurum"], ["ماڵەکە پاک دەکەمەوە", "I am cleaning the house", "أنظّف البيت", "خانه را تمیز می‌کنم", "Evi temizliyorum"], ["جلەکان دەشۆم", "I am washing the clothes", "أغسل الملابس", "لباس‌ها را می‌شویم", "Çamaşırları yıkıyorum"], ["سبەی پشوومە و دەچمە گەشت", "Tomorrow is my day off and I am going on a trip", "غدًا عطلتي وسأذهب في رحلة", "فردا تعطیلم است و به سفر می‌روم", "Yarın izin günüm, geziye gidiyorum"]], "misspellings": {"سلەو": "سڵاو", "سلاو": "سڵاو", "سەلاو": "سڵاو", "سلاوو": "سڵاو", "سڵاوو": "سڵاو", "سەڵاو": "سڵاو", "جۆنی": "چۆنیت", "جۆنئ": "چۆنیت", "جۆنیت": "چۆنیت", "چۆنی": "چۆنیت", "چۆنئ": "چۆنیت", "چۆنیتە": "چۆنیت", "چونی": "چۆنیت", "چونیت": "چۆنیت", "چۆنيت": "چۆنیت", "باشي": "باشی", "زور": "زۆر", "زۆرر": "زۆر", "خوش": "خۆش", "ئەمرو": "ئەمڕۆ", "ئەمرۆ": "ئەمڕۆ", "ئەمڕو": "ئەمڕۆ", "مال": "ماڵ", "مالەکە": "ماڵەکە", "مالم": "ماڵم", "بچوک": "بچووک", "هەولير": "هەولێر", "هەولێرر": "هەولێر", "سليمانی": "سلێمانی", "سلێماني": "سلێمانی", "کەرکوک": "کەرکووک", "دهوک": "دهۆک", "بو": "بۆ", "بازار": "بازاڕ", "چيە": "چییە", "چیە": "چییە", "کویە": "کوێیە", "کوێيە": "کوێیە", "لەکوێیە": "لە کوێیە", "لەکوێ": "لە کوێ", "بۆکوێ": "بۆ کوێ", "يارمەتي": "یارمەتی", "یارمەتي": "یارمەتی", "تکایه": "تکایە", "تکایەە": "تکایە", "سوپاسس": "سوپاس", "ماموستا": "مامۆستا", "قوتابخانه": "قوتابخانە", "نەخوشخانە": "نەخۆشخانە", "نەخۆشخانه": "نەخۆشخانە", "هاورێ": "هاوڕێ", "هاورێکەم": "هاوڕێکەم", "هاوري": "هاوڕێ", "خوشەویست": "خۆشەویست", "خوشەویستم": "خۆشەویستم", "دەمەويت": "دەمەوێت", "روژباش": "ڕۆژباش", "شەوباشش": "شەوباش", "بەيانی": "بەیانی", "بەیاني": "بەیانی", "ئێوارەە": "ئێوارە", "ئیوارە": "ئێوارە", "خواتلەگەڵ": "خوات لەگەڵ", "خواحافيز": "خواحافیز", "پيرۆزە": "پیرۆزە", "پیرۆزەە": "پیرۆزە", "كوردستان": "کوردستان", "حكومەت": "حکومەت", "ئاوو": "ئاو", "نانن": "نان", "چاي": "چا", "قاوەە": "قاوە", "برسيەم": "برسیمە", "برسیەم": "برسیمە", "تينوومە": "تینوومە", "دڵخوشم": "دڵخۆشم", "دلخۆشم": "دڵخۆشم", "تیناگەم": "تێناگەم", "کەي": "کەی", "چەندەە": "چەندە", "نرخەکەي": "نرخەکەی", "نييە": "نییە", "نیە": "نییە", "هەيە": "هەیە", "ئەگەرر": "ئەگەر", "بەڵامم": "بەڵام", "يان": "یان", "ئێستاا": "ئێستا", "ئيستا": "ئێستا", "سبەي": "سبەی", "دوێنێێ": "دوێنێ", "دوينێ": "دوێنێ", "هەفتەە": "هەفتە", "مانگگ": "مانگ", "ساڵڵ": "ساڵ", "ڕۆژژ": "ڕۆژ", "شەوو": "شەو", "کاتژمێرر": "کاتژمێر", "کاتژمير": "کاتژمێر", "ناووم": "ناوم", "ناوتت": "ناوت", "تەمەننت": "تەمەنت", "خەڵکي": "خەڵکی", "خەڵکیی": "خەڵکی", "وڵاتت": "وڵات", "شارر": "شار", "گوندد": "گوند", "خێزانن": "خێزان", "دايک": "دایک", "باوکک": "باوک", "براا": "برا", "خوشکک": "خوشک", "منداڵڵ": "منداڵ", "پياو": "پیاو", "ژنن": "ژن", "ئاشتي": "ئاشتی", "ئازادي": "ئازادی", "زمانن": "زمان", "کتێبب": "کتێب", "مۆبايل": "مۆبایل", "ئۆتۆمبێلل": "ئۆتۆمبێل", "دەرگاکەە": "دەرگاکە", "چەپپ": "چەپ", "ڕاستت": "ڕاست", "نزيکە": "نزیکە", "دوورەە": "دوورە", "گەرمم": "گەرم", "ساردد": "سارد", "جوانن": "جوان", "نايابە": "نایابە", "باشش": "باش", "خراپپ": "خراپ", "هێواشش": "هێواش", "خێراا": "خێرا", "ئاسانن": "ئاسان", "قورسس": "قورس", "گرانن": "گران", "هەرزانن": "هەرزان", "نوێێ": "نوێ", "کۆنن": "کۆن", "تازەە": "تازە", "روژ": "ڕۆژ", "بەرێز": "بەڕێز", "كورد": "کورد", "راستی": "ڕاستی", "دوارۆژ": "دواڕۆژ", "دڵخوش": "دڵخۆش", "یەكەم": "یەکەم", "قسه": "قسە", "ببورە": "ببوورە", "سليمانى": "سلێمانی", "دهوك": "دهۆک", "كەركوك": "کەرکووک", "رێگا": "ڕێگا", "رۆژ": "ڕۆژ", "رووناكى": "ڕووناکی", "رەش": "ڕەش", "ريز": "ڕیز", "راوێژ": "ڕاوێژ", "ليرە": "لێرە", "باشى": "باشی", "تكايە": "تکایە", "خۆشەويستى": "خۆشەویستی", "سبەينێ": "سبەینێ", "خواردنن": "خواردن", "خوێندكار": "خوێندکار", "كتيب": "کتێب", "دەفتەرر": "دەفتەر", "پينووس": "پێنووس", "كومپيوتەر": "کۆمپیوتەر", "ئينتەرنێت": "ئینتەرنێت", "تەلەفون": "تەلەفۆن", "مالەوە": "ماڵەوە", "مندال": "منداڵ", "هەلەبجە": "هەڵەبجە", "گەرميان": "گەرمیان", "ڕانيە": "ڕانیە", "چەمچەمال": "چەمچەماڵ", "كۆيە": "کۆیە", "شەقلاوە": "شەقڵاوە", "سوران": "سۆران", "زاخو": "زاخۆ", "ئاكرێ": "ئاکرێ", "خانەقين": "خانەقین", "پيشمەرگە": "پێشمەرگە", "كوردى": "کوردی", "سۆرانى": "سۆرانی", "هەورامى": "هەورامی", "ئازادى": "ئازادی", "يەكسانی": "یەکسانی", "ديموكراسى": "دیموکراسی", "هەلبژاردن": "هەڵبژاردن", "وەزير": "وەزیر", "سەرۆك": "سەرۆک", "بەرپرسس": "بەرپرس", "هاولاتى": "هاووڵاتی", "خەڵك": "خەڵک", "بەيانى": "بەیانی", "ئيوارە": "ئێوارە", "چۆنى": "چۆنیت", "باشيت": "باشیت", "كەمێك": "کەمێک", "هيشتا": "هێشتا", "ئيتر": "ئیتر", "لەگەل": "لەگەڵ", "بۆچى": "بۆچی", "چونكە": "چونکە", "بەلى": "بەڵێ", "نەخير": "نەخێر", "دەمەوێتت": "دەمەوێت", "ناتوانمم": "ناتوانم", "يارمەتى": "یارمەتی", "ببوررە": "ببوورە", "دەستخوش": "دەستخۆش", "نەوروز": "نەورۆز", "ئاگرر": "ئاگر", "شيرينى": "شیرینی", "برنجج": "برنج", "گوشت": "گۆشت", "مريشك": "مریشک", "هێلكە": "هێلکە", "پەنير": "پەنیر", "ماستت": "ماست", "سەوزەە": "سەوزە", "ميوە": "میوە"}, "gorani": [["سڵام", "سڵاو", "hello"], ["وەشەنی؟", "چۆنیت؟", "how are you"], ["چەنی؟", "چۆنیت؟", "how are you"], ["باشەنی؟", "باشیت؟", "are you well"], ["خاسەنا", "باشم", "i am fine"], ["سپاس", "سوپاس", "thank you"], ["دەستت وەش بۆ", "دەستت خۆش بێت", "thank you"], ["سەباحەت وەش", "بەیانیت باش", "good morning"], ["شەوەت وەشە بۆ", "شەوت شاد", "good night"], ["نامێت چێشەنە؟", "ناوت چییە؟", "what is your name"], ["کۆگەنەنی؟", "لە کوێیت؟", "where are you"], ["خەڵکوو کۆگەینی؟", "خەڵکی کوێیت؟", "where are you from"], ["خوات چەنی بۆ", "خواحافیز", "goodbye"], ["وەشم گەرەکەنی", "خۆشم دەوێیت", "i love you"], ["بەڵێ", "بەڵێ", "yes"], ["نەخێر", "نەخێر", "no"], ["ببەخشە", "ببوورە", "sorry"], ["بەخێر ئامای", "بەخێربێیت", "welcome"], ["چێش مەکەری؟", "چی دەکەیت؟", "what are you doing"], ["خاسەن", "باشە", "good"], ["ئارۆ", "ئەمڕۆ", "today"], ["سبەی", "سبەی", "tomorrow"], ["هێزی", "دوێنێ", "yesterday"], ["ئاوێم گەرەکەنە", "ئاوم دەوێت", "i want water"], ["نەمەزانوو", "نازانم", "i don't know"], ["یاریدەم بدە", "یارمەتیم بدە", "help me"], ["وەشەنا، سپاس", "باشم، سوپاس", "I am well, thank you"], ["فرە وەشەنا", "زۆر باشم", "I am very well"], ["نەوەشەنا", "نەخۆشم / باش نیم", "I am not well / I am ill"], ["وەش ئامای", "بەخێر بێیت", "Welcome"], ["فرە سپاس", "زۆر سوپاس", "Thank you very much"], ["دەس وەش", "دەست خۆش", "Well done / thank you (lit. good hand)"], ["خواحافیز", "خواحافیز", "Goodbye"], ["نا", "نەخێر", "No"], ["نامێت چێشا؟", "ناوت چییە؟", "What is your name?"], ["چێش؟", "چی؟", "What?"], ["کێ؟", "کێ؟", "Who?"], ["کەی؟", "کەی؟", "When?"], ["پەی چێشی؟", "بۆچی؟", "Why?"], ["چەندێ؟", "چەندە؟", "How much?"], ["من", "من", "I / me"], ["تۆ", "تۆ", "You (singular)"], ["ئێمە", "ئێمە", "We"], ["شما", "ئێوە", "You (plural)"], ["تاتە", "باوک", "Father"], ["ئەدا", "دایک", "Mother"], ["براڵە", "برا", "Brother"], ["واڵە", "خوشک", "Sister"], ["کناچێ", "کچ", "Girl / daughter"], ["کورە", "کوڕ", "Boy / son"], ["زاوڵە", "منداڵ", "Child"], ["ژەنێ", "ژن", "Woman / wife"], ["مێردە", "پیاو / هاوسەر", "Man / husband"], ["یانە", "ماڵ", "House / home"], ["ئاوێ", "ئاو", "Water"], ["نان", "نان", "Bread"], ["چایێ", "چا", "Tea"], ["وەرە", "خۆر", "Sun"], ["مانگێ", "مانگ", "Moon"], ["شەوێ", "شەو", "Night"], ["ئێشەو", "ئەمشەو", "Tonight"], ["سەبای", "سبەی", "Tomorrow"], ["دوێکە", "دوێنێ", "Yesterday"], ["ئیسە", "ئێستا", "Now"], ["ئێگە", "ئێرە", "Here"], ["بەهار", "بەهار", "Spring"], ["هامن", "هاوین", "Summer"], ["پاییز", "پاییز", "Autumn"], ["زمسان", "زستان", "Winter"], ["واران", "باران", "Rain"], ["وەروە", "بەفر", "Snow"], ["هەوا وەشا", "هەوا خۆشە", "The weather is nice"], ["گەرمەن", "گەرمە", "It is hot"], ["سەردەن", "ساردە", "It is cold"], ["فرە", "زۆر", "Very / a lot"], ["کەمێ", "کەمێک", "A little"], ["وەش", "باش / خۆش", "Good"], ["خراپ", "خراپ", "Bad"], ["جوانە", "جوانە", "It is beautiful"], ["گولانە", "بچووک", "Small"], ["تازە", "تازە", "New / fresh"], ["کۆن", "کۆن", "Old"], ["ڕاس", "ڕاست", "True / right"], ["درۆ", "درۆ", "Lie / false"]]};
+const LANGUAGES = DATA.languages.map(([code,name,api])=>[code,name]);
+const API_CODES = {}; DATA.languages.forEach(([c,n,a])=>API_CODES[c]=a);
+const RTL_LANGS = new Set(["ckb","gor","ar","fa","ur","ps","he"]);
+const MAX_CHARS = 5000;
+const PHRASE_LANGS = ["ckb","en","ar","fa","tr"];
+const normChars = s => s.replace(/ي/g,"ی").replace(/ى/g,"ی").replace(/ك/g,"ک")
+  .replace(/ة/g,"ە").replace(/ؤ/g,"ۆ").replace(/[ً-ٰٟ]/g,"");
+const keyOf = s => normChars(s.toLowerCase())
+  .replace(/[؟?!.،,؛;:«»"'()\[\]…\-–—]/g," ").replace(/\s+/g," ").trim();
+const PHRASES = {};
+for (const row of DATA.phrases) {
+  const cells = PHRASE_LANGS.map((l,i)=>row[i].split("|").map(x=>x.trim()).filter(Boolean));
+  PHRASE_LANGS.forEach((src,si)=>cells[si].forEach(alias=>{
+    PHRASE_LANGS.forEach((tgt,ti)=>{ if(tgt!==src){
+      const k=src+"|"+tgt+"|"+keyOf(alias);
+      if(!(k in PHRASES)) PHRASES[k]=cells[ti][0];
+    }});
+  }));
+}
+const GORANI = {};
+for (const [gor,ckb,en] of DATA.gorani) {
+  const pairs=[[ "gor","ckb",gor,ckb],["ckb","gor",ckb,gor],
+               ["gor","en",gor,en],["en","gor",en,gor]];
+  for (const [s,t,a,v] of pairs){const k=s+"|"+t+"|"+keyOf(a);
+    if(!(k in GORANI)) GORANI[k]=v;}
+  // pivot through Sorani phrase rows for ar/fa/tr
+  for (const tgt of ["ar","fa","tr"]) {
+    const v=PHRASES["ckb|"+tgt+"|"+keyOf(ckb)];
+    if(v) GORANI["gor|"+tgt+"|"+keyOf(gor)]=v;
+    const back=PHRASES[tgt+"|ckb|"+keyOf(v||"")];
+  }
+  for (const src of ["ar","fa","tr"]) {
+    // find an alias in src that maps to this Sorani phrase
+    for (const row of DATA.phrases) {
+      const si=PHRASE_LANGS.indexOf(src);
+      if (keyOf(row[0].split("|")[0])===keyOf(ckb)) {
+        GORANI[src+"|gor|"+keyOf(row[si].split("|")[0])]=gor;
+      }
+    }
+  }
+}
+function phraseLookup(text,src,tgt){
+  const k=src+"|"+tgt+"|"+keyOf(text);
+  let hit=PHRASES[k]||GORANI[k];
+  if(hit && (tgt==="en"||tgt==="tr")) hit=hit.charAt(0).toUpperCase()+hit.slice(1);
+  return hit||null;
+}
+function correctSorani(text){
+  let changed=false;
+  const out=text.split(/(\s+)/).map(tok=>{
+    const m=tok.match(/^([؟?!.،,؛:]*)(.*?)([؟?!.،,؛:]*)$/);
+    if(!m||!m[2]) return tok;
+    const fix=DATA.misspellings[m[2]]||DATA.misspellings[normChars(m[2])];
+    if(fix && fix!==m[2]){changed=true;return m[1]+fix+m[3];}
+    return tok;
+  }).join("");
+  return changed?out:null;
+}
+const SORANI_WORDS=new Set("سڵاو چۆنیت باشم سوپاس کوردستان ئەمڕۆ سبەی دوێنێ زۆر باشە دەبێت هەیە نییە من تۆ ئێمە لە بۆ کە".split(" "));
+const PERSIAN_WORDS=new Set("سلام ممنون امروز فردا دیروز چطور است نیست برای این آن من تو ما شما خیلی خوب".split(" "));
+const ARABIC_WORDS=new Set("مرحبا شكرا اليوم غدا أمس كيف ماذا في من إلى على هذا هذه قال".split(" "));
+const GORANI_WORDS=new Set("وەشەنی چەنی باشەنی مەنی تۆنی ئێمەنی سپاس".split(" "));
+function detect(text){
+  const k=keyOf(text);
+  for(const [gor] of DATA.gorani) if(keyOf(gor)===k) return "gor";
+  const words=new Set(text.toLowerCase().match(/[^\s؟?!.،,؛:]+/g)||[]);
+  const has=re=>re.test(text);
+  if(has(/[\u0590-\u05FF]/))return "he";
+  if(has(/[\u0530-\u058F]/))return "hy";
+  if(has(/[\u1200-\u137F]/))return "am";
+  if(has(/[\u0E00-\u0E7F]/))return "th";
+  if(has(/[\uAC00-\uD7AF]/))return "ko";
+  if(has(/[\u3040-\u30FF]/))return "ja";
+  if(has(/[\u4E00-\u9FFF]/))return "zh";
+  if(has(/[\u0900-\u097F]/))return "hi";
+  if(has(/[\u0980-\u09FF]/))return "bn";
+  if(has(/[\u0B80-\u0BFF]/))return "ta";
+  if(has(/[\u0C00-\u0C7F]/))return "te";
+  if(has(/[\u0370-\u03FF]/))return "el";
+  if(has(/[\u0400-\u04FF]/))return has(/[іїєґ]/i)?"uk":"ru";
+  if(has(/[\u0600-\u06FF]/)){
+    if([...words].some(w=>GORANI_WORDS.has(w)))return "gor";
+    let sor=[...text].filter(c=>"ڕڵێەۆڤ".includes(c)).length*3
+      +[...words].filter(w=>SORANI_WORDS.has(w)||DATA.misspellings[w]).length*3;
+    let fa=[...words].filter(w=>PERSIAN_WORDS.has(w)).length+(has(/[یک]/)?2:0);
+    let ar=[...words].filter(w=>ARABIC_WORDS.has(w)).length+(has(/[يك]/)?2:0);
+    if(sor===0&&fa===0&&ar===0)return "ar";
+    return sor>=fa&&sor>=ar?"ckb":(fa>=ar?"fa":"ar");
+  }
+  const stop={en:"the and is are to of in for on with this it i you he she we they my your not hello thank".split(" "),
+    tr:"ve bir bu ne için çok ben sen biz siz nasıl merhaba teşekkür bugün".split(" "),
+    ku:"û ev ew ez tu em ji bo li ser çi çawa spas silav îro".split(" "),
+    de:"der die das und ist zu von in für mit ich du wir nicht danke hallo".split(" "),
+    fr:"le la les et est à de dans pour avec je tu nous merci bonjour".split(" "),
+    es:"el la los y es a de en para con yo tú gracias hola".split(" ")};
+  let best="en",bs=0;
+  for(const [c,ws] of Object.entries(stop)){
+    const s=ws.filter(w=>words.has(w)).length;
+    if(s>bs){bs=s;best=c;}
+  }
+  if(has(/[şğ]/i)&&best==="en")best="tr";
+  return best;
+}
+async function webTranslate(text,src,tgt){
+  const chunks=[];let cur="";
+  for(const part of text.split(/(?<=[.!؟?\n])\s+/)){
+    if((cur+" "+part).length>450&&cur){chunks.push(cur);cur=part;}
+    else cur=(cur+" "+part).trim();
+  }
+  if(cur)chunks.push(cur);
+  const out=[];
+  for(const chunk of chunks){
+    const url="https://api.mymemory.translated.net/get?q="+encodeURIComponent(chunk)
+      +"&langpair="+encodeURIComponent(API_CODES[src]+"|"+API_CODES[tgt]);
+    const res=await fetch(url);
+    const data=await res.json().catch(()=>({}));
+    const t=data&&data.responseData&&data.responseData.translatedText;
+    if(!res.ok||!t||/QUERY LENGTH LIMIT|INVALID|NO QUERY/i.test(t))
+      throw new Error("خزمەتگوزاریی وەرگێڕانەکە ئێستا وەڵام ناداتەوە. دوای کەمێک دووبارە هەوڵ بدەرەوە، یان لە تێلێگرام بۆتەکە بەکاربهێنە.");
+    out.push(t.trim());
+  }
+  return out.join(" ");
+}
+const sourceSel=document.getElementById("sourceLang"),targetSel=document.getElementById("targetLang"),
+input=document.getElementById("inputText"),output=document.getElementById("outputText"),
+detectedLabel=document.getElementById("detectedLabel"),correctionBox=document.getElementById("correctionBox"),
+errorBox=document.getElementById("errorBox"),translateBtn=document.getElementById("translateBtn"),
+translateLabel=document.getElementById("translateLabel"),copyBtn=document.getElementById("copyBtn"),
+copyLabel=document.getElementById("copyLabel"),charCount=document.getElementById("charCount");
+let lastDetected=null,lastTranslation="";
+function fillSelect(sel,withAuto){
+  if(withAuto){const o=document.createElement("option");o.value="auto";o.textContent="خۆکارانە ناسینەوە";sel.appendChild(o);}
+  for(const [code,name] of LANGUAGES){const o=document.createElement("option");o.value=code;o.textContent=name;sel.appendChild(o);}
+}
+fillSelect(sourceSel,true);fillSelect(targetSel,false);
+sourceSel.value="auto";targetSel.value="ckb";
+const langName=c=>(LANGUAGES.find(l=>l[0]===c)||[])[1]||c;
+const toSoraniDigits=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+function syncInputDir(){
+  const code=sourceSel.value;
+  input.dir=code!=="auto"?(RTL_LANGS.has(code)?"rtl":"ltr")
+    :(/[\u0600-\u06FF\u0590-\u05FF]/.test(input.value)||!input.value?"rtl":"ltr");
+  input.style.textAlign=input.dir==="rtl"?"right":"left";
+}
+function updateCount(){charCount.textContent=toSoraniDigits(input.value.length)+" / "+toSoraniDigits(MAX_CHARS)+" پیت";}
+input.addEventListener("input",()=>{updateCount();syncInputDir();});
+sourceSel.addEventListener("change",syncInputDir);
+updateCount();syncInputDir();
+function setLoading(on){translateBtn.disabled=on;translateBtn.classList.toggle("loading",on);
+  translateLabel.textContent=on?"خەریکی وەرگێڕانە…":"وەربگێڕە";}
+function showError(m){errorBox.textContent=m;errorBox.classList.add("show");}
+async function translate(){
+  const text=input.value.trim();
+  errorBox.classList.remove("show");
+  correctionBox.classList.remove("show");correctionBox.textContent="";
+  if(!text){showError("تکایە سەرەتا دەقێک بنووسە بۆ وەرگێڕان.");input.focus();return;}
+  setLoading(true);
+  try{
+    const detected=detect(text);
+    const src=sourceSel.value==="auto"?detected:sourceSel.value;
+    let tgt=targetSel.value;
+    if(tgt===src)tgt=src==="ckb"?"en":"ckb";
+    let correction=null,toTranslate=text;
+    if(src==="ckb"){correction=correctSorani(text);if(correction)toTranslate=correction;}
+    let result=phraseLookup(toTranslate,src,tgt);
+    if(!result){
+      if(src==="gor"||tgt==="gor"){
+        result="ببوورە، هێشتا ئەم دەقە لە فەرهەنگی گۆرانی (هەورامی)دا نییە. دەستەواژەیەکی باو تاقی بکەرەوە، وەک «وەشەنی؟» یان «سپاس».";
+      }else{
+        result=await webTranslate(toTranslate,src,tgt);
+        if(tgt==="ckb")result=normChars(result).replace(/سلاو/g,"سڵاو");
+      }
+    }
+    lastDetected=detected;lastTranslation=result;
+    output.textContent=result;output.classList.remove("empty");
+    output.dir=RTL_LANGS.has(tgt)?"rtl":"ltr";
+    output.style.textAlign=output.dir==="rtl"?"right":"left";
+    detectedLabel.textContent="زمانی ناسراوە: "+langName(detected)+" ← "+langName(tgt);
+    copyBtn.disabled=!result;copyLabel.textContent="کۆپی بکە";
+    if(correction){
+      correctionBox.textContent="مەبەستت ئەوە بوو؟ ";
+      const btn=document.createElement("button");btn.type="button";
+      btn.textContent="«"+correction+"»";
+      btn.addEventListener("click",()=>{input.value=correction;updateCount();syncInputDir();translate();});
+      correctionBox.appendChild(btn);correctionBox.classList.add("show");
+    }
+  }catch(err){showError(err.message||"پەیوەندی نەکرا. دووبارە هەوڵ بدەرەوە.");}
+  finally{setLoading(false);}
+}
+translateBtn.addEventListener("click",translate);
+input.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter")translate();});
+document.getElementById("swapBtn").addEventListener("click",()=>{
+  const src=sourceSel.value==="auto"?(lastDetected||"ckb"):sourceSel.value;
+  const tgt=targetSel.value;sourceSel.value=tgt;targetSel.value=src;
+  if(lastTranslation){input.value=lastTranslation;
+    output.textContent="وەرگێڕانەکە لێرە دەردەکەوێت";output.classList.add("empty");
+    output.dir="rtl";output.style.textAlign="center";lastTranslation="";
+    copyBtn.disabled=true;detectedLabel.textContent="";correctionBox.classList.remove("show");}
+  updateCount();syncInputDir();
+});
+document.getElementById("clearBtn").addEventListener("click",()=>{
+  input.value="";lastTranslation="";lastDetected=null;
+  output.textContent="وەرگێڕانەکە لێرە دەردەکەوێت";output.classList.add("empty");
+  output.dir="rtl";output.style.textAlign="center";detectedLabel.textContent="";
+  correctionBox.classList.remove("show");errorBox.classList.remove("show");
+  copyBtn.disabled=true;updateCount();syncInputDir();input.focus();
+});
+copyBtn.addEventListener("click",async()=>{
+  if(!lastTranslation)return;
+  try{await navigator.clipboard.writeText(lastTranslation);}
+  catch(_){const ta=document.createElement("textarea");ta.value=lastTranslation;
+    document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();}
+  copyLabel.textContent="کۆپی کرا";
+  setTimeout(()=>{copyLabel.textContent="کۆپی بکە";},2000);
+});
+const EXAMPLES=[
+  {label:"سلەو جۆنی",text:"سلەو جۆنی",target:"en"},
+  {label:"Hello, how are you today?",text:"Hello, how are you today?",target:"ckb"},
+  {label:"وەشەنی؟",text:"وەشەنی؟",target:"ckb"},
+  {label:"مرحبا، كيف حالك اليوم؟",text:"مرحبا، كيف حالك اليوم؟",target:"ckb"}
+];
+const chipsBox=document.getElementById("exampleChips");
+for(const ex of EXAMPLES){
+  const chip=document.createElement("button");chip.type="button";chip.className="chip";
+  chip.textContent=ex.label;
+  chip.addEventListener("click",()=>{input.value=ex.text;sourceSel.value="auto";
+    targetSel.value=ex.target;updateCount();syncInputDir();translate();});
+  chipsBox.appendChild(chip);
+}
+</script>
+</body>
+</html>

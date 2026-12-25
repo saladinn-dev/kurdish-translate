@@ -3,7 +3,7 @@
 
 People message the bot privately; it auto-detects the language and replies
 with a translation. Default: Kurdish Sorani -> English, anything else ->
-Kurdish Sorani. /lang lets the user pick a target language (40 languages).
+Kurdish Sorani. /lang lets the user pick a target language (41 languages incl. Gorani/Hawrami).
 
 Translation engine: local offline NLLB-200 distilled 600M (CTranslate2 int8)
 in ./model, with free web endpoints (Google translate_a, MyMemory) only as
@@ -53,6 +53,7 @@ from kurdish_core import (  # noqa: E402
     correct_sorani,
     detect_language,
     did_you_mean_line,
+    GORANI_NOT_FOUND_NOTE,
     phrase_translate,
     post_edit_sorani,
 )
@@ -198,6 +199,8 @@ def translate_text(text, src, tgt):
     phrase = phrase_translate(text, src, tgt)
     if phrase:
         return phrase
+    if src == "gor" or tgt == "gor":
+        return GORANI_NOT_FOUND_NOTE
     engine = get_engine()
     out_chunks = []
     for chunk in split_sentences(text):
@@ -277,7 +280,7 @@ WELCOME = (
     "• دەقی ئینگلیزی بنێرە ← وەڵامەکە بە کوردی سۆرانی دەبێت\n"
     "• دەقی کوردی بنێرە ← وەڵامەکە بە ئینگلیزی دەبێت\n"
     "• هەر زمانێکی تر بنێرە (عەرەبی، فارسی، تورکی...) ← بە کوردی وەڵام دەدەمەوە\n\n"
-    "40 زمانم هەیە. بۆ هەڵبژاردنی زمانی وەرگێڕان: /lang\n"
+    "41 زمان و زاراوەم هەیە، لەگەڵ کوردی گۆرانی (هەورامی). بۆ هەڵبژاردنی زمانی وەرگێڕان: /lang\n"
     "بۆ یارمەتی: /help\n\n"
     "نموونە: بنووسە «Hello, how are you?»"
 )
@@ -286,7 +289,7 @@ HELP = (
     "چۆن کار دەکەم؟\n\n"
     "1. دەقێک بنێرە بە هەر زمانێک، خۆم زمانەکە دەناسمەوە و وەردەگێڕم.\n"
     "2. بە شێوەی ئاسایی: کوردی ← ئینگلیزی، هەر زمانێکی تر ← کوردی سۆرانی.\n"
-    "3. /lang — زمانی وەرگێڕان هەڵبژێرە (40 زمان).\n"
+    "3. /lang — زمانی وەرگێڕان هەڵبژێرە (41 زمان و زاراوە).\n"
     "4. /auto — بگەڕێوە بۆ شێوەی ئاسایی.\n"
     "5. /to en دەق — دەقەکە ڕاستەوخۆ بۆ ئەو زمانە وەربگێڕە "
     "(بۆ نموونە /to ar سڵاو).\n\n"
@@ -494,20 +497,20 @@ def run_bot():
 def setup_bot_profile():
     commands = [
         {"command": "start", "description": "دەستپێکردن و ڕوونکردنەوە"},
-        {"command": "lang", "description": "هەڵبژاردنی زمانی وەرگێڕان (40 زمان)"},
+        {"command": "lang", "description": "هەڵبژاردنی زمانی وەرگێڕان (41 زمان و زاراوە)"},
         {"command": "auto", "description": "گەڕانەوە بۆ شێوەی ئاسایی"},
         {"command": "help", "description": "یارمەتی و نموونە"},
     ]
     print("setMyCommands:", tg_call("setMyCommands", {"commands": commands}))
     print("setMyDescription:", tg_call("setMyDescription", {
         "description": (
-            "بۆتی وەرگێڕان بە کوردی سۆرانی و 40 زمانی تر. دەقێک بنێرە، "
+            "بۆتی وەرگێڕان بە کوردی سۆرانی، گۆرانی (هەورامی) و زمانەکانی تر. دەقێک بنێرە، "
             "وەردەگێڕم: ئینگلیزی ← کوردی، کوردی ← ئینگلیزی، و هەر زمانێکی "
             "تر ← کوردی. بۆ هەڵبژاردنی زمان /lang بنووسە."
         )
     }))
     print("setMyShortDescription:", tg_call("setMyShortDescription", {
-        "short_description": "بۆتی وەرگێڕان: کوردی سۆرانی و 40 زمان 🌐"
+        "short_description": "بۆتی وەرگێڕان: کوردی سۆرانی، گۆرانی و 41 زمان و زاراوە 🌐"
     }))
 
 

@@ -22,6 +22,9 @@ import re
 # ---------------------------------------------------------------------------
 LANGUAGES = {
     "ckb": ("کوردی سۆرانی", "Kurdish (Sorani)", "ckb_Arab", "ckb"),
+    # Gorani/Hawrami: no NLLB/web code; phrase dictionary only (see
+    # GORANI_ROWS). None codes must never reach an engine.
+    "gor": ("کوردی گۆرانی (هەورامی)", "Kurdish (Gorani/Hawrami)", None, None),
     "en": ("ئینگلیزی", "English", "eng_Latn", "en"),
     "ar": ("عەرەبی", "Arabic", "arb_Arab", "ar"),
     "fa": ("فارسی", "Persian", "pes_Arab", "fa"),
@@ -62,7 +65,7 @@ LANGUAGES = {
     "am": ("ئەمهەری", "Amharic", "amh_Ethi", "am"),
     "hy": ("ئەرمەنی", "Armenian", "hye_Armn", "hy"),
 }
-assert len(LANGUAGES) == 40
+assert len(LANGUAGES) == 41  # 40 model languages + Gorani (phrase-only)
 
 # ---------------------------------------------------------------------------
 # Sorani character normalisation
@@ -159,6 +162,82 @@ MISSPELLINGS = {
     "روژ": "ڕۆژ", "بەرێز": "بەڕێز", "كورد": "کورد", "راستی": "ڕاستی",
     "دوارۆژ": "دواڕۆژ", "دڵخوش": "دڵخۆش", "یەكەم": "یەکەم", "قسه": "قسە",
     "ببورە": "ببوورە",
+    # Expanded misspellings 2026-12-25
+    'سليمانى': 'سلێمانی',
+    'دهوك': 'دهۆک',
+    'كەركوك': 'کەرکووک',
+    'رێگا': 'ڕێگا',
+    'رۆژ': 'ڕۆژ',
+    'رووناكى': 'ڕووناکی',
+    'رەش': 'ڕەش',
+    'ريز': 'ڕیز',
+    'راوێژ': 'ڕاوێژ',
+    'ليرە': 'لێرە',
+    'باشى': 'باشی',
+    'تكايە': 'تکایە',
+    'خۆشەويستى': 'خۆشەویستی',
+    'سبەينێ': 'سبەینێ',
+    'خواردنن': 'خواردن',
+    'خوێندكار': 'خوێندکار',
+    'كتيب': 'کتێب',
+    'دەفتەرر': 'دەفتەر',
+    'پينووس': 'پێنووس',
+    'كومپيوتەر': 'کۆمپیوتەر',
+    'ئينتەرنێت': 'ئینتەرنێت',
+    'تەلەفون': 'تەلەفۆن',
+    'مالەوە': 'ماڵەوە',
+    'مندال': 'منداڵ',
+    'هەلەبجە': 'هەڵەبجە',
+    'گەرميان': 'گەرمیان',
+    'ڕانيە': 'ڕانیە',
+    'چەمچەمال': 'چەمچەماڵ',
+    'كۆيە': 'کۆیە',
+    'شەقلاوە': 'شەقڵاوە',
+    'سوران': 'سۆران',
+    'زاخو': 'زاخۆ',
+    'ئاكرێ': 'ئاکرێ',
+    'خانەقين': 'خانەقین',
+    'پيشمەرگە': 'پێشمەرگە',
+    'كوردى': 'کوردی',
+    'سۆرانى': 'سۆرانی',
+    'هەورامى': 'هەورامی',
+    'ئازادى': 'ئازادی',
+    'يەكسانی': 'یەکسانی',
+    'ديموكراسى': 'دیموکراسی',
+    'هەلبژاردن': 'هەڵبژاردن',
+    'وەزير': 'وەزیر',
+    'سەرۆك': 'سەرۆک',
+    'بەرپرسس': 'بەرپرس',
+    'هاولاتى': 'هاووڵاتی',
+    'خەڵك': 'خەڵک',
+    'بەيانى': 'بەیانی',
+    'ئيوارە': 'ئێوارە',
+    'چۆنى': 'چۆنیت',
+    'باشيت': 'باشیت',
+    'كەمێك': 'کەمێک',
+    'هيشتا': 'هێشتا',
+    'ئيتر': 'ئیتر',
+    'لەگەل': 'لەگەڵ',
+    'بۆچى': 'بۆچی',
+    'چونكە': 'چونکە',
+    'بەلى': 'بەڵێ',
+    'نەخير': 'نەخێر',
+    'دەمەوێتت': 'دەمەوێت',
+    'ناتوانمم': 'ناتوانم',
+    'يارمەتى': 'یارمەتی',
+    'ببوررە': 'ببوورە',
+    'دەستخوش': 'دەستخۆش',
+    'نەوروز': 'نەورۆز',
+    'ئاگرر': 'ئاگر',
+    'شيرينى': 'شیرینی',
+    'برنجج': 'برنج',
+    'گوشت': 'گۆشت',
+    'مريشك': 'مریشک',
+    'هێلكە': 'هێلکە',
+    'پەنير': 'پەنیر',
+    'ماستت': 'ماست',
+    'سەوزەە': 'سەوزە',
+    'ميوە': 'میوە',
 }
 # Identity entries above are documentation/no-ops; drop them so that
 # "changed" detection stays honest.
@@ -700,6 +779,138 @@ _PHRASE_ROWS = [
     ("شەمەندەفەرەکە کەی دەڕوات؟", "when does the train leave", "متى يغادر القطار", "قطار کی حرکت می‌کند", "tren ne zaman kalkıyor"),
     ("ژوورێکم بۆ یەک شەو دەوێت", "i want a room for one night", "أريد غرفة لليلة واحدة", "یک اتاق برای یک شب می‌خواهم", "bir gecelik oda istiyorum"),
     ("دەتوانیت تاکسییەکم بۆ بانگ بکەیت؟", "can you call a taxi for me", "هل يمكنك طلب سيارة أجرة لي", "می‌توانید برایم تاکسی بگیرید", "benim için bir taksi çağırabilir misiniz"),
+    # Gemini Pro daily words (2026-12-25, second list)
+    ("دەرمان", "medicine", "دواء", "دارو", "ilaç"),
+    ("پزیشک", "doctor", "طبيب", "پزشک", "doktor"),
+    ("سەرم دێشێت", "i have a headache", "لدي صداع", "سرم درد می‌کند", "başım ağrıyor"),
+    ("تاقیکردنەوە", "exam", "امتحان", "امتحان", "sınav"),
+    ("کار", "work|job", "عمل", "کار", "iş"),
+    ("کۆبوونەوە", "meeting", "اجتماع", "جلسه", "toplantı"),
+    ("مووچە", "salary", "راتب", "حقوق", "maaş"),
+    ("فەرمانبەر", "employee", "موظف", "کارمند", "çalışan"),
+    ("کەشوهەوا", "weather", "الطقس", "آب‌وهوا", "hava durumu"),
+    ("باران دەبارێت", "it is raining", "إنها تمطر", "باران می‌بارد", "yağmur yağıyor"),
+    ("ئەمڕۆ گەرمە", "today is hot", "اليوم حار", "امروز گرم است", "bugün sıcak"),
+    ("ساردە", "it is cold", "الجو بارد", "هوا سرد است", "hava soğuk"),
+    ("خواردنەکە خۆشە", "the food is delicious", "الطعام لذيذ", "غذا خوشمزه است", "yemek lezzetli"),
+    ("برسیمە|برسمە", "i am hungry|i'm hungry", "أنا جائع", "گرسنه‌ام", "açım"),
+    # Expanded wordlist 2026-12-25 (health/school/work/weather/family/food/emergencies)
+    ('سەرم دەئێشێت', 'My head hurts', 'رأسي يؤلمني', 'سرم درد می\u200cکند', 'Başım ağrıyor'),
+    ('گەدەم دەئێشێت', 'My stomach hurts', 'معدتي تؤلمني', 'معده\u200cام درد می\u200cکند', 'Midem ağrıyor'),
+    ('تام هەیە', 'I have a fever', 'لديّ حمّى', 'تب دارم', 'Ateşim var'),
+    ('کۆکەم هەیە', 'I have a cough', 'لديّ سعال', 'سرفه می\u200cکنم', 'Öksürüyorum'),
+    ('پێویستم بە پزیشکە', 'I need a doctor', 'أحتاج إلى طبيب', 'به پزشک نیاز دارم', 'Bir doktora ihtiyacım var'),
+    ('دەرمانەکەم لە کوێ بکڕم؟', 'Where can I buy my medicine?', 'أين أشتري دوائي؟', 'دارویم را از کجا بخرم؟', 'İlacımı nereden alabilirim?'),
+    ('ئەم دەرمانە چۆن بەکاربهێنم؟', 'How should I take this medicine?', 'كيف أستعمل هذا الدواء؟', 'این دارو را چطور مصرف کنم؟', 'Bu ilacı nasıl kullanmalıyım?'),
+    ('هەستیاریم بە تۆز هەیە', 'I am allergic to dust', 'لديّ حساسية من الغبار', 'به گرد و غبار حساسیت دارم', 'Toza alerjim var'),
+    ('پشتم دەئێشێت', 'My back hurts', 'ظهري يؤلمني', 'کمرم درد می\u200cکند', 'Sırtım ağrıyor'),
+    ('ددانم دەئێشێت', 'My tooth hurts', 'سنّي يؤلمني', 'دندانم درد می\u200cکند', 'Dişim ağrıyor'),
+    ('هەست بە باشی ناکەم', "I don't feel well", 'لا أشعر أنني بخير', 'حالم خوب نیست', 'Kendimi iyi hissetmiyorum'),
+    ('ئێستا باشترم', 'I feel better now', 'أشعر بتحسّن الآن', 'الان بهترم', 'Şimdi daha iyiyim'),
+    ('چاوم باش نابینێت', "I can't see well", 'لا أرى جيدًا', 'خوب نمی\u200cبینم', 'İyi göremiyorum'),
+    ('فشاری خوێنم بەرزە', 'My blood pressure is high', 'ضغط دمي مرتفع', 'فشار خونم بالاست', 'Tansiyonum yüksek'),
+    ('دەمەوێت کاتێک بۆ پشکنین بگرم', 'I want to make an appointment for a check-up', 'أريد حجز موعد للفحص', 'می\u200cخواهم برای معاینه وقت بگیرم', 'Muayene için randevu almak istiyorum'),
+    ('قوتابخانەکەم خۆش دەوێت', 'I love my school', 'أحبّ مدرستي', 'مدرسه\u200cام را دوست دارم', 'Okulumu seviyorum'),
+    ('وانەکەم تەواو کرد', 'I finished my lesson', 'أنهيت درسي', 'درسم را تمام کردم', 'Dersimi bitirdim'),
+    ('ئەرکی ماڵەوەم هەیە', 'I have homework', 'لديّ واجب منزلي', 'تکلیف دارم', 'Ödevim var'),
+    ('تاقیکردنەوەمان سبەیە', 'Our exam is tomorrow', 'امتحاننا غدًا', 'امتحانمان فرداست', 'Sınavımız yarın'),
+    ('مامۆستا، دەتوانم پرسیار بکەم؟', 'Teacher, can I ask a question?', 'أستاذ، هل يمكنني أن أسأل؟', 'معلم، می\u200cتوانم سؤال بپرسم؟', 'Öğretmenim, soru sorabilir miyim?'),
+    ('لە وانەکە تێنەگەیشتم', "I didn't understand the lesson", 'لم أفهم الدرس', 'درس را نفهمیدم', 'Dersi anlamadım'),
+    ('کتێبەکەم لە ماڵەوە لەبیر کرد', 'I forgot my book at home', 'نسيت كتابي في البيت', 'کتابم را در خانه جا گذاشتم', 'Kitabımı evde unuttum'),
+    ('پۆلەکەمان گەورەیە', 'Our classroom is big', 'صفّنا كبير', 'کلاس ما بزرگ است', 'Sınıfımız büyük'),
+    ('ئەمڕۆ وەرزشمان هەیە', 'We have sports today', 'لدينا رياضة اليوم', 'امروز ورزش داریم', 'Bugün spor dersimiz var'),
+    ('هاوپۆلەکەم یارمەتیی دام', 'My classmate helped me', 'ساعدني زميلي في الصف', 'هم\u200cکلاسی\u200cام به من کمک کرد', 'Sınıf arkadaşım bana yardım etti'),
+    ('دەمەوێت بە باشی فێری ئینگلیزی ببم', 'I want to learn English well', 'أريد أن أتعلّم الإنجليزية جيدًا', 'می\u200cخواهم انگلیسی را خوب یاد بگیرم', 'İngilizceyi iyi öğrenmek istiyorum'),
+    ('خوێندن داهاتوو دەگۆڕێت', 'Education changes the future', 'التعليم يغيّر المستقبل', 'تحصیل آینده را تغییر می\u200cدهد', 'Eğitim geleceği değiştirir'),
+    ('کارەکەم لە کاتژمێر هەشت دەست پێ دەکات', "My work starts at eight o'clock", 'يبدأ عملي في الساعة الثامنة', 'کارم ساعت هشت شروع می\u200cشود', 'İşim saat sekizde başlıyor'),
+    ('کۆبوونەوەمان هەیە', 'We have a meeting', 'لدينا اجتماع', 'جلسه داریم', 'Toplantımız var'),
+    ('ڕاپۆرتەکە ئامادەیە', 'The report is ready', 'التقرير جاهز', 'گزارش آماده است', 'Rapor hazır'),
+    ('مووچەکەم ئەم مانگە وەرگرت', 'I received my salary this month', 'استلمت راتبي هذا الشهر', 'حقوقم را این ماه گرفتم', 'Bu ay maaşımı aldım'),
+    ('پێویستم بە پشووە', 'I need a break', 'أحتاج إلى استراحة', 'به استراحت نیاز دارم', 'Dinlenmeye ihtiyacım var'),
+    ('هاوکارەکەم زۆر یارمەتیدەرە', 'My colleague is very helpful', 'زميلي في العمل متعاون جدًا', 'همکارم خیلی کمک می\u200cکند', 'İş arkadaşım çok yardımsever'),
+    ('ئەم کارە دەبێت ئەمڕۆ تەواو بکرێت', 'This work must be finished today', 'يجب إنهاء هذا العمل اليوم', 'این کار باید امروز تمام شود', 'Bu iş bugün bitirilmeli'),
+    ('بەڕێوەبەرەکە داوای کرد', 'The manager asked for it', 'طلب المدير ذلك', 'مدیر آن را خواست', 'Müdür bunu istedi'),
+    ('دەتوانم لە ماڵەوە کار بکەم؟', 'Can I work from home?', 'هل يمكنني العمل من البيت؟', 'می\u200cتوانم از خانه کار کنم؟', 'Evden çalışabilir miyim?'),
+    ('کاتێکی زیاترم دەوێت بۆ تەواوکردنی', 'I need more time to finish it', 'أحتاج إلى وقت أكثر لإنهائه', 'برای تمام کردنش وقت بیشتری می\u200cخواهم', 'Bitirmek için daha fazla zamana ihtiyacım var'),
+    ('کارێکی نوێم دۆزیوەتەوە', 'I found a new job', 'وجدت عملًا جديدًا', 'کار جدیدی پیدا کرده\u200cام', 'Yeni bir iş buldum'),
+    ('لە کارەکەم ڕازیم', 'I am happy with my job', 'أنا راضٍ عن عملي', 'از کارم راضی\u200cام', 'İşimden memnunum'),
+    ('ئەمڕۆ هەوا زۆر گەرمە', 'The weather is very hot today', 'الجو حار جدًا اليوم', 'امروز هوا خیلی گرم است', 'Bugün hava çok sıcak'),
+    ('بەفر دەبارێت لە شاخەکان', 'It is snowing in the mountains', 'يتساقط الثلج في الجبال', 'در کوه\u200cها برف می\u200cبارد', 'Dağlarda kar yağıyor'),
+    ('هەوا ساردە، چاکەتەکەت لەبەر بکە', 'It is cold, wear your jacket', 'الجو بارد، البس سترتك', 'هوا سرد است، کتت را بپوش', 'Hava soğuk, ceketini giy'),
+    ('ئاسمان ساماڵە', 'The sky is clear', 'السماء صافية', 'آسمان صاف است', 'Gökyüzü açık'),
+    ('با زۆرە ئەمڕۆ', 'It is very windy today', 'الرياح قوية اليوم', 'امروز باد زیادی می\u200cوزد', 'Bugün çok rüzgar var'),
+    ('سبەی هەوا خۆش دەبێت', 'The weather will be nice tomorrow', 'سيكون الجو جميلًا غدًا', 'فردا هوا خوب می\u200cشود', 'Yarın hava güzel olacak'),
+    ('تەم هەیە لە ڕێگاکەدا', 'There is fog on the road', 'يوجد ضباب على الطريق', 'در جاده مه هست', 'Yolda sis var'),
+    ('بروسکە دەدات', 'There is lightning', 'يوجد برق', 'رعد و برق می\u200cزند', 'Şimşek çakıyor'),
+    ('بەهارە و گوڵەکان دەپشکوێن', 'It is spring and the flowers are blooming', 'إنه الربيع والزهور تتفتّح', 'بهار است و گل\u200cها شکوفه می\u200cدهند', 'Bahar geldi, çiçekler açıyor'),
+    ('کاتژمێر حەوت و نیوە', 'It is half past seven', 'الساعة السابعة والنصف', 'ساعت هفت و نیم است', 'Saat yedi buçuk'),
+    ('سبەی بەیانی دەتبینم', 'I will see you tomorrow morning', 'أراك غدًا صباحًا', 'فردا صبح می\u200cبینمت', 'Yarın sabah görüşürüz'),
+    ('دوێنێ شەو درەنگ خەوتم', 'I slept late last night', 'نمت متأخرًا الليلة الماضية', 'دیشب دیر خوابیدم', 'Dün gece geç uyudum'),
+    ('هەفتەی داهاتوو دەگەڕێمەوە', 'I will return next week', 'سأعود الأسبوع المقبل', 'هفته آینده برمی\u200cگردم', 'Gelecek hafta döneceğim'),
+    ('مانگێکە لێرەم', 'I have been here for a month', 'أنا هنا منذ شهر', 'یک ماه است که اینجام', 'Bir aydır buradayım'),
+    ('یەکەم جارمە دێمە ئێرە', 'This is my first time coming here', 'هذه أول مرة آتي فيها إلى هنا', 'اولین بارم است که به اینجا می\u200cآیم', 'Buraya ilk kez geliyorum'),
+    ('دوو سەعات چاوەڕێم کرد', 'I waited for two hours', 'انتظرت ساعتين', 'دو ساعت منتظر ماندم', 'İki saat bekledim'),
+    ('نیوەڕۆ نان دەخۆین', 'We eat lunch at noon', 'نتناول الغداء ظهرًا', 'ظهر ناهار می\u200cخوریم', 'Öğlen yemek yiyoruz'),
+    ('ئێوارە دەچینە دەرەوە', 'We go out in the evening', 'نخرج في المساء', 'عصر بیرون می\u200cرویم', 'Akşam dışarı çıkıyoruz'),
+    ('لە کاتژمێر نۆدا لێرە بە', "Be here at nine o'clock", 'كن هنا في الساعة التاسعة', 'ساعت نه اینجا باش', 'Saat dokuzda burada ol'),
+    ('دایکم لە ماڵەوەیە', 'My mother is at home', 'أمي في البيت', 'مادرم در خانه است', 'Annem evde'),
+    ('باوکم لە کارە', 'My father is at work', 'أبي في العمل', 'پدرم سر کار است', 'Babam işte'),
+    ('خوشکەکەم لە من گەورەترە', 'My sister is older than me', 'أختي أكبر مني', 'خواهرم از من بزرگ\u200cتر است', 'Kız kardeşim benden büyük'),
+    ('براکەم لە هەولێر دەژی', 'My brother lives in Erbil', 'أخي يعيش في أربيل', 'برادرم در اربیل زندگی می\u200cکند', "Erkek kardeşim Erbil'de yaşıyor"),
+    ('منداڵەکان لە باخچە یاری دەکەن', 'The children are playing in the garden', 'الأطفال يلعبون في الحديقة', 'بچه\u200cها در باغ بازی می\u200cکنند', 'Çocuklar bahçede oynuyor'),
+    ('داپیرەم چیرۆک دەگێڕێتەوە', 'My grandmother tells stories', 'جدّتي تروي القصص', 'مادربزرگم قصه می\u200cگوید', 'Büyükannem hikayeler anlatıyor'),
+    ('خێزانەکەمان گەورەیە', 'Our family is big', 'عائلتنا كبيرة', 'خانواده ما بزرگ است', 'Ailemiz büyük'),
+    ('هاوسەرەکەم یارمەتیی دام', 'My spouse helped me', 'ساعدني زوجي', 'همسرم به من کمک کرد', 'Eşim bana yardım etti'),
+    ('کچەکەم دەچێتە قوتابخانە', 'My daughter goes to school', 'ابنتي تذهب إلى المدرسة', 'دخترم به مدرسه می\u200cرود', 'Kızım okula gidiyor'),
+    ('کوڕەکەم حەزی لە تۆپی پێیە', 'My son loves football', 'ابني يحب كرة القدم', 'پسرم فوتبال دوست دارد', 'Oğlum futbolu seviyor'),
+    ('برنج و مریشکم دەوێت', 'I want rice and chicken', 'أريد أرزًا ودجاجًا', 'برنج و مرغ می\u200cخواهم', 'Pilav ve tavuk istiyorum'),
+    ('چایەکە زۆر گەرمە', 'The tea is very hot', 'الشاي حار جدًا', 'چای خیلی داغ است', 'Çay çok sıcak'),
+    ('نانەکە تازەیە', 'The bread is fresh', 'الخبز طازج', 'نان تازه است', 'Ekmek taze'),
+    ('ئەم خواردنە زۆر بەتامە', 'This food is very delicious', 'هذا الطعام لذيذ جدًا', 'این غذا خیلی خوشمزه است', 'Bu yemek çok lezzetli'),
+    ('کەمێک خوێی تێبکە', 'Add a little salt', 'أضف قليلًا من الملح', 'کمی نمک اضافه کن', 'Biraz tuz ekle'),
+    ('حەزم لە شیرینییە', 'I like sweets', 'أحبّ الحلويات', 'شیرینی دوست دارم', 'Tatlıları severim'),
+    ('قاوەکە بێ شەکر بخۆرەوە', 'Drink the coffee without sugar', 'اشرب القهوة دون سكر', 'قهوه را بدون شکر بنوش', 'Kahveyi şekersiz iç'),
+    ('میوەکە شیرینە', 'The fruit is sweet', 'الفاكهة حلوة', 'میوه شیرین است', 'Meyve tatlı'),
+    ('ئاوەکە ساردە', 'The water is cold', 'الماء بارد', 'آب سرد است', 'Su soğuk'),
+    ('دۆڵمە خواردنێکی کوردییە', 'Dolma is a Kurdish dish', 'الدولمة طبق كردي', 'دلمه یک غذای کردی است', 'Dolma bir Kürt yemeğidir'),
+    ('هێشتا برسیمە', 'I am still hungry', 'ما زلت جائعًا', 'هنوز گرسنه\u200cام', 'Hâlâ açım'),
+    ('تێر بووم، سوپاس', 'I am full, thank you', 'شبعت، شكرًا', 'سیر شدم، ممنون', 'Doydum, teşekkür ederim'),
+    ('بازاڕەکە لە کوێیە؟', 'Where is the market?', 'أين السوق؟', 'بازار کجاست؟', 'Pazar nerede?'),
+    ('ڕاست بڕۆ، دواتر بپیچەرەوە بۆ چەپ', 'Go straight, then turn left', 'امضِ مباشرة ثم انعطف يسارًا', 'مستقیم برو، بعد به چپ بپیچ', 'Düz git, sonra sola dön'),
+    ('وێستگەی پاسەکە نزیکە', 'The bus station is nearby', 'محطة الحافلات قريبة', 'ایستگاه اتوبوس نزدیک است', 'Otobüs durağı yakın'),
+    ('ئەم شەقامە دەچێتە کوێ؟', 'Where does this street go?', 'إلى أين يؤدي هذا الشارع؟', 'این خیابان به کجا می\u200cرود؟', 'Bu cadde nereye gidiyor?'),
+    ('مزگەوتەکە لە پشت ئەم بینایەیە', 'The mosque is behind this building', 'المسجد خلف هذا المبنى', 'مسجد پشت این ساختمان است', 'Cami bu binanın arkasında'),
+    ('پارکەکە لە تەنیشت قوتابخانەکەیە', 'The park is next to the school', 'الحديقة بجانب المدرسة', 'پارک کنار مدرسه است', 'Park okulun yanında'),
+    ('چۆن دەگەمە فڕۆکەخانە؟', 'How do I get to the airport?', 'كيف أصل إلى المطار؟', 'چطور به فرودگاه برسم؟', 'Havaalanına nasıl giderim?'),
+    ('ئەم شوێنە دوورە لە ئێرە؟', 'Is this place far from here?', 'هل هذا المكان بعيد عن هنا؟', 'این مکان از اینجا دور است؟', 'Bu yer buradan uzak mı?'),
+    ('لەسەر پردەکە بپەڕەوە', 'Cross the bridge', 'اعبر الجسر', 'از روی پل رد شو', 'Köprüden geç'),
+    ('هۆتێلەکە لە ناوەڕاستی شارە', 'The hotel is in the city centre', 'الفندق في وسط المدينة', 'هتل در مرکز شهر است', 'Otel şehir merkezinde'),
+    ('دوکانەکە لە گۆشەکەدایە', 'The shop is on the corner', 'المتجر عند الزاوية', 'مغازه سر نبش است', 'Dükkan köşede'),
+    ('ڕێگاکە داخراوە', 'The road is closed', 'الطريق مغلق', 'جاده بسته است', 'Yol kapalı'),
+    ('یارمەتی بدە، تکایە!', 'Help me, please!', 'ساعدني من فضلك!', 'لطفاً کمک کن!', 'Yardım et, lütfen!'),
+    ('ئاگر کەوتووەتەوە!', 'There is a fire!', 'هناك حريق!', 'آتش\u200cسوزی شده است!', 'Yangın var!'),
+    ('ئەمبوڵانسێک بانگ بکە', 'Call an ambulance', 'اتصل بسيارة إسعاف', 'آمبولانس خبر کن', 'Ambulans çağır'),
+    ('کەسێک بریندار بووە', 'Someone is injured', 'شخص ما مصاب', 'کسی زخمی شده است', 'Birisi yaralandı'),
+    ('منداڵەکە ون بووە', 'The child is lost', 'الطفل مفقود', 'بچه گم شده است', 'Çocuk kayboldu'),
+    ('جزدانەکەم دزرا', 'My wallet was stolen', 'سُرقت محفظتي', 'کیف پولم دزدیده شد', 'Cüzdanım çalındı'),
+    ('ئۆتۆمبێلەکە لە ڕێگادا وەستا', 'The car broke down on the road', 'تعطّلت السيارة في الطريق', 'ماشین در جاده خراب شد', 'Araba yolda bozuldu'),
+    ('مەترسی هەیە، مەچۆ نزیک', "There is danger, don't go near", 'يوجد خطر، لا تقترب', 'خطر هست، نزدیک نشو', 'Tehlike var, yaklaşma'),
+    ('بە خێرایی وەرە ئێرە', 'Come here quickly', 'تعال إلى هنا بسرعة', 'سریع بیا اینجا', 'Çabuk buraya gel'),
+    ('بەیانی باش، چۆن خەوتیت؟', 'Good morning, how did you sleep?', 'صباح الخير، كيف نمت؟', 'صبح بخیر، چطور خوابیدی؟', 'Günaydın, nasıl uyudun?'),
+    ('دەچم دەموچاوم دەشۆم', 'I am going to wash my face', 'سأذهب لغسل وجهي', 'می\u200cروم صورتم را بشویم', 'Yüzümü yıkamaya gidiyorum'),
+    ('جلەکانم دەگۆڕم', 'I am changing my clothes', 'أغيّر ملابسي', 'لباس\u200cهایم را عوض می\u200cکنم', 'Kıyafetlerimi değiştiriyorum'),
+    ('بازاڕی دەکەم بۆ ماڵەوە', 'I am shopping for the house', 'أتسوّق للبيت', 'برای خانه خرید می\u200cکنم', 'Ev için alışveriş yapıyorum'),
+    ('مۆبایلەکەم شەحنەکەی تەواو بووە', 'My phone battery is dead', 'بطارية هاتفي نفدت', 'شارژ گوشی\u200cام تمام شده است', 'Telefonumun şarjı bitti'),
+    ('ئینتەرنێتەکە خاوە', 'The internet is slow', 'الإنترنت بطيء', 'اینترنت کند است', 'İnternet yavaş'),
+    ('کلیلەکەم لەبیر کرد', 'I forgot my key', 'نسيت مفتاحي', 'کلیدم را فراموش کردم', 'Anahtarımı unuttum'),
+    ('دەرگاکە دابخە، تکایە', 'Close the door, please', 'أغلق الباب من فضلك', 'لطفاً در را ببند', 'Kapıyı kapat, lütfen'),
+    ('پەنجەرەکە بکەرەوە', 'Open the window', 'افتح النافذة', 'پنجره را باز کن', 'Pencereyi aç'),
+    ('هەستام لە خەو و قاوەم خواردەوە', 'I woke up and drank coffee', 'استيقظت وشربت القهوة', 'بیدار شدم و قهوه خوردم', 'Uyandım ve kahve içtim'),
+    ('ئەمڕۆ زۆر سەرقاڵم', 'I am very busy today', 'أنا مشغول جدًا اليوم', 'امروز خیلی سرم شلوغ است', 'Bugün çok meşgulüm'),
+    ('نیوەڕۆ کەمێک دەخەوم', 'I sleep a little at noon', 'أنام قليلًا ظهرًا', 'ظهر کمی می\u200cخوابم', 'Öğlen biraz uyurum'),
+    ('ماڵەکە پاک دەکەمەوە', 'I am cleaning the house', 'أنظّف البيت', 'خانه را تمیز می\u200cکنم', 'Evi temizliyorum'),
+    ('جلەکان دەشۆم', 'I am washing the clothes', 'أغسل الملابس', 'لباس\u200cها را می\u200cشویم', 'Çamaşırları yıkıyorum'),
+    ('سبەی پشوومە و دەچمە گەشت', 'Tomorrow is my day off and I am going on a trip', 'غدًا عطلتي وسأذهب في رحلة', 'فردا تعطیلم است و به سفر می\u200cروم', 'Yarın izin günüm, geziye gidiyorum'),
 ]
 _PHRASE_LANGS = ("ckb", "en", "ar", "fa", "tr")
 
@@ -736,6 +947,122 @@ for _row in _PHRASE_ROWS:
             _BY_LENGTH[(len(_word), _word[0])].append(_word)
 
 
+# --- Gorani / Hawrami (هەورامی) phrase dictionary -------------------------
+# (gorani, sorani, english). NLLB has no Gorani, so this layer is the whole
+# Gorani support; unknown sentences get an honest Sorani note in bot/web.
+# Rows verified with Gemini Pro 2026-12-25 plus well-known Hawrami.
+GORANI_ROWS = [
+    ("سڵام", "سڵاو", "hello"),
+    ("وەشەنی؟", "چۆنیت؟", "how are you"),
+    ("چەنی؟", "چۆنیت؟", "how are you"),
+    ("باشەنی؟", "باشیت؟", "are you well"),
+    ("خاسەنا", "باشم", "i am fine"),
+    ("سپاس", "سوپاس", "thank you"),
+    ("دەستت وەش بۆ", "دەستت خۆش بێت", "thank you"),
+    ("سەباحەت وەش", "بەیانیت باش", "good morning"),
+    ("شەوەت وەشە بۆ", "شەوت شاد", "good night"),
+    ("نامێت چێشەنە؟", "ناوت چییە؟", "what is your name"),
+    ("کۆگەنەنی؟", "لە کوێیت؟", "where are you"),
+    ("خەڵکوو کۆگەینی؟", "خەڵکی کوێیت؟", "where are you from"),
+    ("خوات چەنی بۆ", "خواحافیز", "goodbye"),
+    ("وەشم گەرەکەنی", "خۆشم دەوێیت", "i love you"),
+    ("بەڵێ", "بەڵێ", "yes"),
+    ("نەخێر", "نەخێر", "no"),
+    ("ببەخشە", "ببوورە", "sorry"),
+    ("بەخێر ئامای", "بەخێربێیت", "welcome"),
+    ("چێش مەکەری؟", "چی دەکەیت؟", "what are you doing"),
+    ("خاسەن", "باشە", "good"),
+    ("ئارۆ", "ئەمڕۆ", "today"),
+    ("سبەی", "سبەی", "tomorrow"),
+    ("هێزی", "دوێنێ", "yesterday"),
+    ("ئاوێم گەرەکەنە", "ئاوم دەوێت", "i want water"),
+    ("نەمەزانوو", "نازانم", "i don't know"),
+    ("یاریدەم بدە", "یارمەتیم بدە", "help me"),
+    # Expanded Hawrami wordlist 2026-12-25 (uncertain rows excluded)
+    ('وەشەنا، سپاس', 'باشم، سوپاس', 'I am well, thank you'),
+    ('فرە وەشەنا', 'زۆر باشم', 'I am very well'),
+    ('نەوەشەنا', 'نەخۆشم / باش نیم', 'I am not well / I am ill'),
+    ('وەش ئامای', 'بەخێر بێیت', 'Welcome'),
+    ('فرە سپاس', 'زۆر سوپاس', 'Thank you very much'),
+    ('دەس وەش', 'دەست خۆش', 'Well done / thank you (lit. good hand)'),
+    ('خواحافیز', 'خواحافیز', 'Goodbye'),
+    ('نا', 'نەخێر', 'No'),
+    ('نامێت چێشا؟', 'ناوت چییە؟', 'What is your name?'),
+    ('چێش؟', 'چی؟', 'What?'),
+    ('کێ؟', 'کێ؟', 'Who?'),
+    ('کەی؟', 'کەی؟', 'When?'),
+    ('پەی چێشی؟', 'بۆچی؟', 'Why?'),
+    ('چەندێ؟', 'چەندە؟', 'How much?'),
+    ('من', 'من', 'I / me'),
+    ('تۆ', 'تۆ', 'You (singular)'),
+    ('ئێمە', 'ئێمە', 'We'),
+    ('شما', 'ئێوە', 'You (plural)'),
+    ('تاتە', 'باوک', 'Father'),
+    ('ئەدا', 'دایک', 'Mother'),
+    ('براڵە', 'برا', 'Brother'),
+    ('واڵە', 'خوشک', 'Sister'),
+    ('کناچێ', 'کچ', 'Girl / daughter'),
+    ('کورە', 'کوڕ', 'Boy / son'),
+    ('زاوڵە', 'منداڵ', 'Child'),
+    ('ژەنێ', 'ژن', 'Woman / wife'),
+    ('مێردە', 'پیاو / هاوسەر', 'Man / husband'),
+    ('یانە', 'ماڵ', 'House / home'),
+    ('ئاوێ', 'ئاو', 'Water'),
+    ('نان', 'نان', 'Bread'),
+    ('چایێ', 'چا', 'Tea'),
+    ('وەرە', 'خۆر', 'Sun'),
+    ('مانگێ', 'مانگ', 'Moon'),
+    ('شەوێ', 'شەو', 'Night'),
+    ('ئێشەو', 'ئەمشەو', 'Tonight'),
+    ('سەبای', 'سبەی', 'Tomorrow'),
+    ('دوێکە', 'دوێنێ', 'Yesterday'),
+    ('ئیسە', 'ئێستا', 'Now'),
+    ('ئێگە', 'ئێرە', 'Here'),
+    ('بەهار', 'بەهار', 'Spring'),
+    ('هامن', 'هاوین', 'Summer'),
+    ('پاییز', 'پاییز', 'Autumn'),
+    ('زمسان', 'زستان', 'Winter'),
+    ('واران', 'باران', 'Rain'),
+    ('وەروە', 'بەفر', 'Snow'),
+    ('هەوا وەشا', 'هەوا خۆشە', 'The weather is nice'),
+    ('گەرمەن', 'گەرمە', 'It is hot'),
+    ('سەردەن', 'ساردە', 'It is cold'),
+    ('فرە', 'زۆر', 'Very / a lot'),
+    ('کەمێ', 'کەمێک', 'A little'),
+    ('وەش', 'باش / خۆش', 'Good'),
+    ('خراپ', 'خراپ', 'Bad'),
+    ('جوانە', 'جوانە', 'It is beautiful'),
+    ('گولانە', 'بچووک', 'Small'),
+    ('تازە', 'تازە', 'New / fresh'),
+    ('کۆن', 'کۆن', 'Old'),
+    ('ڕاس', 'ڕاست', 'True / right'),
+    ('درۆ', 'درۆ', 'Lie / false'),
+]
+
+_GORANI_INDEX = {}
+for _gor, _ckb, _en in GORANI_ROWS:
+    for _src, _tgt, _alias, _val in (
+            ("gor", "ckb", _gor, _ckb), ("ckb", "gor", _ckb, _gor),
+            ("gor", "en", _gor, _en), ("en", "gor", _en, _gor)):
+        _GORANI_INDEX.setdefault((_src, _tgt, _phrase_key(_alias)), _val)
+    # Pivot through the Sorani phrase rows for ar/fa/tr.
+    for _tgt in ("ar", "fa", "tr"):
+        _hit = _PHRASES.get(("ckb", _tgt, _phrase_key(_ckb)))
+        if _hit:
+            _GORANI_INDEX.setdefault(("gor", _tgt, _phrase_key(_gor)), _hit)
+    for _row in _PHRASE_ROWS:
+        if _phrase_key(_row[0].split("|")[0]) == _phrase_key(_ckb):
+            for _i, _src in enumerate(_PHRASE_LANGS):
+                if _src in ("ar", "fa", "tr"):
+                    _GORANI_INDEX.setdefault(
+                        (_src, "gor", _phrase_key(_row[_i].split("|")[0])),
+                        _gor)
+
+GORANI_NOT_FOUND_NOTE = (
+    "ببوورە، هێشتا ئەم دەقە لە فەرهەنگی گۆرانی (هەورامی)دا نییە. "
+    "دەستەواژەیەکی باو تاقی بکەرەوە، وەک «وەشەنی؟» یان «سپاس»."
+)
+
 # --- Phrase templates with a variable part --------------------------------
 _TEMPLATE_PATTERNS = [
     # (src, tgt, regex with one group, format with {x})
@@ -769,9 +1096,14 @@ def phrase_translate(text, src, tgt):
     punctuation/case-insensitive; a few templates handle a variable part
     ("where is X", "my name is X", …).
     """
-    if src == tgt or src not in _PHRASE_LANGS or tgt not in _PHRASE_LANGS:
+    if src == tgt:
         return None
     key = _phrase_key(text)
+    if src == "gor" or tgt == "gor":
+        hit = _GORANI_INDEX.get((src, tgt, key))
+        return _capitalise(hit, tgt) if hit else None
+    if src not in _PHRASE_LANGS or tgt not in _PHRASE_LANGS:
+        return None
     hit = _PHRASES.get((src, tgt, key))
     if hit:
         return _capitalise(hit, tgt)
@@ -933,7 +1265,7 @@ def _script_counts(text):
 
 
 def detect_language(text):
-    """Return one of the 40 language codes (best-effort heuristic)."""
+    """Return one of the 41 language codes (best-effort heuristic)."""
     counts = _script_counts(text)
     if not counts:
         return "en"
@@ -967,6 +1299,12 @@ def detect_language(text):
     if script == "cyrillic":
         return "uk" if set(text) & set("іїєґІЇЄҐ") else "ru"
     if script == "arabic":
+        # Gorani/Hawrami: exact phrase or distinctive words.
+        if _phrase_key(text) in {_phrase_key(g) for g, _, _ in GORANI_ROWS}:
+            return "gor"
+        if words & {"وەشەنی", "چەنی", "باشەنی", "خاسەنا", "سپاس",
+                    "نەمەزانوو", "ئارۆ", "هێزی", "گەرەکەنی", "گەرەکەنە"}:
+            return "gor"
         chars = set(text)
         if chars & _URDU_CHARS and not (chars & _SORANI_CHARS):
             return "ur"

@@ -239,8 +239,9 @@ class TestBotWiring(unittest.TestCase):
         self.assertIn("چۆن کار دەکەم؟", self.sent[1][1])
         self.assertIn("مرحبا", self.sent[2][1])
 
-    def test_languages_40(self):
-        self.assertEqual(len(bot.LANGUAGES), 40)
+    def test_languages_41(self):
+        self.assertEqual(len(bot.LANGUAGES), 41)
+        self.assertIn("gor", bot.LANGUAGES)
         self.assertIs(bot.LANGUAGES, core.LANGUAGES)
 
 
@@ -292,6 +293,44 @@ class GeminiProReview(unittest.TestCase):
         for text in ("ناوم گیڤارەیە", "ئەم کتێبە چۆنە؟", "سڵاو چۆنیت"):
             with self.subTest(text=text):
                 self.assertFalse(core.correct_sorani(text).meaningful)
+
+
+class TestGorani(unittest.TestCase):
+    def test_gorani_phrases(self):
+        cases = [
+            ("وەشەنی؟", "gor", "ckb", "چۆنیت؟"),
+            ("چەنی؟", "gor", "en", "How are you"),
+            ("چۆنیت؟", "ckb", "gor", "وەشەنی؟"),
+            ("سپاس", "gor", "ckb", "سوپاس"),
+            ("سوپاس", "ckb", "gor", "سپاس"),
+            ("thank you", "en", "gor", "سپاس"),
+            ("سەباحەت وەش", "gor", "ckb", "بەیانیت باش"),
+            ("بەیانیت باش", "ckb", "gor", "سەباحەت وەش"),
+            ("وەشم گەرەکەنی", "gor", "en", "I love you"),
+            ("نەمەزانوو", "gor", "ckb", "نازانم"),
+            ("ئارۆ", "gor", "ckb", "ئەمڕۆ"),
+        ]
+        for text, src, tgt, expected in cases:
+            with self.subTest(text=text, src=src, tgt=tgt):
+                self.assertEqual(core.phrase_translate(text, src, tgt),
+                                 expected)
+
+    def test_gorani_detect(self):
+        self.assertEqual(core.detect_language("وەشەنی؟"), "gor")
+        self.assertEqual(core.detect_language("سپاس"), "gor")
+        self.assertEqual(core.detect_language("سڵاو چۆنیت"), "ckb")
+
+    def test_gorani_unknown_note(self):
+        out = bot.translate_text("ڕستەیەکی نەناسراو لێرە", "ckb", "gor")
+        self.assertIn("فەرهەنگی گۆرانی", out)
+
+    def test_gemini_daily_words(self):
+        self.assertEqual(core.phrase_translate("پزیشک", "ckb", "en"),
+                         "Doctor")
+        self.assertEqual(core.phrase_translate("باران دەبارێت", "ckb", "ar"),
+                         "إنها تمطر")
+        self.assertEqual(core.phrase_translate("برسمە", "ckb", "en"),
+                         "I am hungry")
 
 
 if __name__ == "__main__":
