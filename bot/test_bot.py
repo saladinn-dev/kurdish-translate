@@ -451,7 +451,7 @@ class TestBatch3(unittest.TestCase):
         self.assertGreaterEqual(len(core._PHRASE_ROWS), 500)
         self.assertGreaterEqual(len(core.MISSPELLINGS), 340)
         self.assertGreaterEqual(len(core.GORANI_ROWS), 130)
-        self.assertEqual(len(core.CORE_CONCEPTS), 60)
+        self.assertGreaterEqual(len(core.CORE_CONCEPTS), 120)
 
     def test_gemini_travel(self):
         cases = [
@@ -488,8 +488,8 @@ class TestBatch4(unittest.TestCase):
         self.assertGreaterEqual(len(core._PHRASE_ROWS), 655)
         self.assertGreaterEqual(len(core.MISSPELLINGS), 381)
         self.assertGreaterEqual(len(core.GORANI_ROWS), 154)
-        self.assertEqual(len(core.CORE_CONCEPTS), 60)
-        self.assertTrue(all(len(v) == 60 for v in core.CORE_PHRASES.values()))
+        self.assertGreaterEqual(len(core.CORE_CONCEPTS), 120)
+        self.assertTrue(all(len(v) == len(core.CORE_CONCEPTS) for v in core.CORE_PHRASES.values()))
         self.assertEqual(len(core.CORE_PHRASES), 41)
 
     def test_batch4_phrases(self):
@@ -524,6 +524,175 @@ class TestBatch4(unittest.TestCase):
         self.assertEqual(core.phrase_translate("مەڵا", "gor", "ckb"), "مامۆستا")
         self.assertEqual(core.phrase_translate("چایێ وەشا", "gor", "en"), "The tea is good")
         self.assertEqual(core.correct_sorani("كتێبخانە گەورەیە").text, "کتێبخانە گەورەیە")
+
+
+class TestBatch5(unittest.TestCase):
+    def test_counts(self):
+        self.assertGreaterEqual(len(core._PHRASE_ROWS), 775)
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 421)
+        self.assertGreaterEqual(len(core.GORANI_ROWS), 174)
+        self.assertGreaterEqual(len(core.CORE_CONCEPTS), 120)
+        self.assertTrue(all(len(v) == len(core.CORE_CONCEPTS) for v in core.CORE_PHRASES.values()))
+        self.assertEqual(len(core.CORE_PHRASES), 41)
+
+    def test_batch5_core(self):
+        self.assertEqual(core.phrase_translate("خۆر", "ckb", "ja"), "太陽")
+        self.assertEqual(core.phrase_translate("Sun", "en", "ckb"), "خۆر")
+        self.assertEqual(core.phrase_translate("دایک", "ckb", "ru"), "Мать")
+
+
+class TestBatch6(unittest.TestCase):
+    def test_counts(self):
+        self.assertGreaterEqual(len(core._PHRASE_ROWS), 839)
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 478)
+        self.assertGreaterEqual(len(core.GORANI_ROWS), 186)
+        self.assertGreaterEqual(len(core.CORE_CONCEPTS), 120)
+        self.assertTrue(all(len(v) == len(core.CORE_CONCEPTS) for v in core.CORE_PHRASES.values()))
+        self.assertEqual(len(core.CORE_PHRASES), 41)
+
+    def test_batch6_core_all_languages(self):
+        cases = [
+            ("نان", "ckb", "ja", "パン"),
+            ("Bread", "en", "ckb", "نان"),
+            ("باران", "ckb", "de", "Regen"),
+            ("星星", "zh", "ckb", "ئەستێرە"),
+            ("ئەستێرە", "ckb", "ko", "별"),
+            ("دەرگا", "ckb", "ru", "Дверь"),
+            ("مێز", "ckb", "fr", "Table"),
+        ]
+        for text, src, tgt, expected in cases:
+            with self.subTest(text=text, src=src, tgt=tgt):
+                self.assertEqual(core.phrase_translate(text, src, tgt), expected)
+
+    def test_batch6_phrases_and_correction(self):
+        self.assertEqual(core.phrase_translate("گوڵ", "ckb", "en"), "Flower")
+        self.assertEqual(core.phrase_translate("the rain has stopped", "en", "ckb"),
+                         "بارانەکە وەستا")
+        self.assertEqual(core.phrase_translate("قاوێ", "gor", "en"), "Coffee")
+        self.assertEqual(core.phrase_translate("باران", "ckb", "gor"), "واران")
+        result = core.correct_sorani("گوڵەکەە جوانە")
+        self.assertEqual(result.text, "گوڵەکە جوانە")
+        self.assertTrue(result.meaningful)
+
+
+class TestBatch7(unittest.TestCase):
+    def test_counts(self):
+        self.assertGreaterEqual(len(core._PHRASE_ROWS), 874)
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 506)
+        self.assertGreaterEqual(len(core.GORANI_ROWS), 187)
+        self.assertGreaterEqual(len(core.CORE_CONCEPTS), 120)
+        self.assertTrue(all(len(v) == len(core.CORE_CONCEPTS) for v in core.CORE_PHRASES.values()))
+        self.assertEqual(len(core.CORE_PHRASES), 41)
+
+    def test_batch7_core_all_languages(self):
+        cases = [
+            ("سێو", "ckb", "ja", "りんご"),
+            ("Apple", "en", "ckb", "سێو"),
+            ("زانکۆ", "ckb", "ru", "Университет"),
+            ("大学", "zh", "ckb", "زانکۆ"),
+            ("فڕۆکەخانە", "ckb", "de", "Flughafen"),
+            ("پاسکیل", "ckb", "ko", "자전거"),
+            ("کتێبخانە", "ckb", "fr", "Bibliothèque"),
+        ]
+        for text, src, tgt, expected in cases:
+            with self.subTest(text=text, src=src, tgt=tgt):
+                self.assertEqual(core.phrase_translate(text, src, tgt), expected)
+
+    def test_batch7_phrases_and_correction(self):
+        self.assertEqual(core.phrase_translate("the bus has stopped", "en", "ckb"),
+                         "پاسەکە وەستا")
+        self.assertEqual(core.phrase_translate("نانێم گەرەکەنە", "gor", "ckb"),
+                         "نانم دەوێت")
+        result = core.correct_sorani("سيو و شيرەكە")
+        self.assertEqual(result.text, "سێو و شیرەکە")
+        self.assertTrue(result.meaningful)
+
+
+class TestBatch8(unittest.TestCase):
+    def test_counts(self):
+        self.assertGreaterEqual(len(core._PHRASE_ROWS), 884)
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 528)
+        self.assertGreaterEqual(len(core.GORANI_ROWS), 189)
+        self.assertGreaterEqual(len(core.CORE_CONCEPTS), 140)
+        self.assertTrue(all(len(v) == len(core.CORE_CONCEPTS) for v in core.CORE_PHRASES.values()))
+        self.assertEqual(len(core.CORE_PHRASES), 41)
+
+    def test_batch8_core_all_languages(self):
+        cases = [
+            ("دەست", "ckb", "ja", "手"),
+            ("国家", "zh", "ckb", "وڵات"),
+            ("گۆرانی", "ckb", "de", "Lied"),
+            ("ڕەنگ", "ckb", "ko", "색"),
+            ("Heart", "en", "ckb", "دڵ"),
+            ("سەوز", "ckb", "fr", "vert"),
+        ]
+        for text, src, tgt, expected in cases:
+            with self.subTest(text=text, src=src, tgt=tgt):
+                self.assertEqual(core.phrase_translate(text, src, tgt), expected)
+
+    def test_batch8_phrases_and_correction(self):
+        self.assertEqual(core.phrase_translate("my hand hurts", "en", "ckb"),
+                         "دەستم دەئێشێت")
+        self.assertEqual(core.phrase_translate("ئیسە مەشوو بازاڕ", "gor", "ckb"),
+                         "ئێستا دەچمە بازاڕ")
+        result = core.correct_sorani("چیرۆك و وێنەە")
+        self.assertEqual(result.text, "چیرۆک و وێنە")
+        self.assertTrue(result.meaningful)
+
+
+
+class TestBatch9(unittest.TestCase):
+    def test_counts(self):
+        self.assertGreaterEqual(len(core._PHRASE_ROWS), 895)
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 549)
+        self.assertGreaterEqual(len(core.GORANI_ROWS), 191)
+        self.assertGreaterEqual(len(core.CORE_CONCEPTS), 160)
+        self.assertTrue(all(len(v) == len(core.CORE_CONCEPTS) for v in core.CORE_PHRASES.values()))
+        self.assertEqual(len(core.CORE_PHRASES), 41)
+
+    def test_batch9_core_all_languages(self):
+        cases = [
+            ("شین", "ckb", "ja", "青"),
+            ("青", "ja", "ckb", "شین"),
+            ("کراس", "ckb", "de", "Hemd"),
+            ("چاویلکە", "ckb", "ko", "안경"),
+            ("Blue", "en", "ckb", "شین"),
+            ("زەرد", "ckb", "fr", "jaune"),
+        ]
+        for text, src, tgt, expected in cases:
+            with self.subTest(text=text, src=src, tgt=tgt):
+                self.assertEqual(core.phrase_translate(text, src, tgt), expected)
+
+    def test_batch9_phrases_and_correction(self):
+        self.assertEqual(core.phrase_translate("i want the blue shirt", "en", "ckb"),
+                         "کراسە شینەکەم دەوێت")
+        self.assertEqual(core.phrase_translate("سبەی مەشوو بازاڕ", "gor", "ckb"),
+                         "سبەی دەچمە بازاڕ")
+        result = core.correct_sorani("شینن و جانتە")
+        self.assertEqual(result.text, "شین و جانتا")
+        self.assertTrue(result.meaningful)
+
+class TestBatch10(unittest.TestCase):
+    def test_counts(self):
+        self.assertGreaterEqual(len(core._PHRASE_ROWS), 907)
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 570)
+        self.assertGreaterEqual(len(core.GORANI_ROWS), 193)
+        self.assertEqual(len(core.CORE_CONCEPTS), 180)
+        self.assertTrue(all(len(v) == 180 for v in core.CORE_PHRASES.values()))
+        self.assertEqual(len(core.CORE_PHRASES), 41)
+    def test_batch10_core_all_languages(self):
+        cases = [("ژوور","ckb","ja","部屋"),("部屋","ja","ckb","ژوور"),
+                 ("کورسی","ckb","de","Stuhl"),("پەنیر","ckb","ko","치즈"),
+                 ("Breakfast","en","ckb","نانی بەیانی"),("هەنگوین","ckb","fr","miel")]
+        for text, src, tgt, expected in cases:
+            with self.subTest(text=text, src=src, tgt=tgt):
+                self.assertEqual(core.phrase_translate(text, src, tgt), expected)
+    def test_batch10_phrases_and_correction(self):
+        self.assertEqual(core.phrase_translate("breakfast is ready","en","ckb"), "نانی بەیانی ئامادەیە")
+        self.assertEqual(core.phrase_translate("ئیسە نان مەخۆ","gor","ckb"), "ئێستا نان دەخۆم")
+        result = core.correct_sorani("ژوورر و جێگە")
+        self.assertEqual(result.text, "ژوور و جێگا")
+        self.assertTrue(result.meaningful)
 
 
 if __name__ == "__main__":

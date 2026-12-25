@@ -965,3 +965,248 @@ Concepts: hello, how_are_you, thank_you, yes, no, please, sorry, good_morning, g
 - sw: Mwanaume|Mwanamke|Mtoto|Kitabu|Shule|Kazi|Pesa|Wakati|Siku|Usiku|Nzuri|Mzuri|Kubwa|Ndogo|Mpya|Zamani|Sasa|Jana|Wiki|Mwaka
 - am: ወንድ|ሴት|ልጅ|መጽሐፍ|ትምህርት ቤት|ሥራ|ገንዘብ|ጊዜ|ቀን|ሌሊት|ጥሩ|ቆንጆ|ትልቅ|ትንሽ|አዲስ|አሮጌ|አሁን|ትናንት|ሳምንት|ዓመት
 - hy: Տղամարդ|Կին|Երեխա|Գիրք|Դպրոց|Աշխատանք|Փող|Ժամանակ|Օր|Գիշեր|Լավ|Գեղեցիկ|Մեծ|Փոքր|Նոր|Հին|Հիմա|Երեկ|Շաբաթ|Տարի
+
+## Batch 5 (local only, push at 10:00)
+Phrases +128, corrections +59, Gorani +26, CORE concepts +20: sun, moon, city, village, road, car, phone, computer, doctor, teacher, mother, father, brother, sister, cat, dog, tree, river, mountain, sea
+- ڕادەکەم لە باخچەکەدا | i run in the park | أركض في الحديقة | در پارک می‌دوم | parkta koşuyorum
+- دەنووسم بە قەڵەمەکە | i write with the pen | أكتب بالقلم | با قلم می‌نویسم | kalemle yazıyorum
+- دەخوێنمەوە هەموو ڕۆژێک | i read every day | أقرأ كل يوم | هر روز می‌خوانم | her gün okuyorum
+- گوێ دەگرم لە مامۆستاکە | i listen to the teacher | أستمع إلى المعلم | به معلم گوش می‌دهم | öğretmeni dinliyorum
+- قسە دەکەم بە کوردی | i speak kurdish | أتحدث الكردية | کردی صحبت می‌کنم | kürtçe konuşuyorum
+- یاری دەکەم لەگەڵ هاوڕێکانم | i play with my friends | ألعب مع أصدقائي | با دوستانم بازی می‌کنم | arkadaşlarımla oynuyorum
+- کار دەکەم لە ئۆفیسەکەدا | i work in the office | أعمل في المكتب | در دفتر کار می‌کنم | ofiste çalışıyorum
+- چێشت لێدەنێم بۆ خێزانەکەم | i cook for my family | أطبخ لعائلتي | برای خانواده‌ام غذا می‌پزم | ailem için yemek pişiriyorum
+- دەموچاوم دەشۆم بە ئاوی سارد | i wash my face with cold water | أغسل وجهي بالماء البارد | صورتم را با آب سرد می‌شویم | yüzümü soğuk suyla yıkıyorum
+- جلەکان هەڵدەواسم لە دەرەوە | i hang the clothes outside | أعلق الملابس في الخارج | لباس‌ها را بیرون آویزان می‌کنم | çamaşırları dışarı asıyorum
+- دەرگاکە دادەخەم بە کلیلەکە | i lock the door with the key | أقفل الباب بالمفتاح | در را با کلید قفل می‌کنم | kapıyı anahtarla kilitliyorum
+- پەنجەرەکە دەکەمەوە بۆ هەوا | i open the window for air | أفتح النافذة للهواء | پنجره را برای هوا باز می‌کنم | pencereyi hava için açıyorum
+- کتێبەکە دەخوێنمەوە پێش خەوتن | i read the book before sleeping | أقرأ الكتاب قبل النوم | قبل از خواب کتاب را می‌خوانم | uyumadan önce kitabı okuyorum
+- نامەکە دەنێرم بۆ هاوڕێکەم | i send the message to my friend | أرسل الرسالة إلى صديقي | پیام را برای دوستم می‌فرستم | mesajı arkadaşıma gönderiyorum
+- تەلەفۆن دەکەم بۆ دایکم | i call my mother | أتصل بأمي | به مادرم زنگ می‌زنم | annemi arıyorum
+- وێنە دەگرم بە کامێراکە | i take a photo with the camera | ألتقط صورة بالكاميرا | با دوربین عکس می‌گیرم | kamerayla fotoğraf çekiyorum
+- ئەم خانووە گەورە و ڕووناکە | this house is big and bright | هذا البيت كبير ومشرق | این خانه بزرگ و روشن است | bu ev büyük ve aydınlık
+- ئەم ڕێگایە درێژ و تەسکە | this road is long and narrow | هذا الطريق طويل وضيق | این جاده طولانی و باریک است | bu yol uzun ve dar
+- ئەم کتێبە بەسوود و خۆشە | this book is useful and enjoyable | هذا الكتاب مفيد وممتع | این کتاب مفید و لذت‌بخش است | bu kitap faydalı ve keyifli
+- ئەم منداڵە زیرەک و چالاکە | this child is smart and active | هذا الطفل ذكي ونشيط | این بچه باهوش و فعال است | bu çocuk akıllı ve aktif
+- ئەم ئاوە پاک و ساردە | this water is clean and cold | هذا الماء نظيف وبارد | این آب تمیز و سرد است | bu su temiz ve soğuk
+- ئەم خواردنە گەرم و بەتامە | this food is hot and tasty | هذا الطعام ساخن ولذيذ | این غذا گرم و خوشمزه است | bu yemek sıcak ve lezzetli
+- ئەم شارە قەرەباڵغ و گەورەیە | this city is crowded and big | هذه المدينة مزدحمة وكبيرة | این شهر شلوغ و بزرگ است | bu şehir kalabalık ve büyük
+- ئەم ژوورە بچووک بەڵام پاکە | this room is small but clean | هذه الغرفة صغيرة لكنها نظيفة | این اتاق کوچک اما تمیز است | bu oda küçük ama temiz
+- ئەم پیاوە بەهێز و ئازایە | this man is strong and brave | هذا الرجل قوي وشجاع | این مرد قوی و شجاع است | bu adam güçlü ve cesur
+- ئەم کچە جوان و میهرەبانە | this girl is beautiful and kind | هذه الفتاة جميلة ولطيفة | این دختر زیبا و مهربان است | bu kız güzel ve nazik
+- ئەم ئۆتۆمبێلە نوێ و خێرایە | this car is new and fast | هذه السيارة جديدة وسريعة | این ماشین نو و سریع است | bu araba yeni ve hızlı
+- ئەم ڕۆژە هێمن و خۆشە | this day is calm and pleasant | هذا اليوم هادئ وجميل | امروز آرام و خوش است | bu gün sakin ve güzel
+- ئەم پرسیارە ئاسانە | this question is easy | هذا السؤال سهل | این سؤال آسان است | bu soru kolay
+- ئەم وانەیە قورسە بەڵام گرنگە | this lesson is hard but important | هذا الدرس صعب لكنه مهم | این درس سخت اما مهم است | bu ders zor ama önemli
+- ئەم دارە بەرز و سەوزە | this tree is tall and green | هذه الشجرة طويلة وخضراء | این درخت بلند و سبز است | bu ağaç uzun ve yeşil
+- ئەم جلە نوێ و جوانە | these clothes are new and beautiful | هذه الملابس جديدة وجميلة | این لباس نو و زیباست | bu kıyafet yeni ve güzel
+- کەی دەست پێ دەکات؟ | when does it start? | متى يبدأ؟ | کی شروع می‌شود؟ | ne zaman başlıyor?
+- لە کوێ دەژیت؟ | where do you live? | أين تعيش؟ | کجا زندگی می‌کنی؟ | nerede yaşıyorsun?
+- چەند ساڵە لێرە دەژیت؟ | how many years have you lived here? | منذ كم سنة تعيش هنا؟ | چند سال است اینجا زندگی می‌کنی؟ | kaç yıldır burada yaşıyorsun?
+- بۆچی هاتوویتە ئێرە؟ | why did you come here? | لماذا جئت إلى هنا؟ | چرا به اینجا آمدی؟ | neden buraya geldin?
+- چۆن دەتوانم یارمەتیت بدەم؟ | how can i help you? | كيف يمكنني مساعدتك؟ | چطور می‌توانم کمکت کنم؟ | sana nasıl yardım edebilirim?
+- ئایا کاتت هەیە ئەمڕۆ؟ | do you have time today? | هل لديك وقت اليوم؟ | امروز وقت داری؟ | bugün vaktin var mı?
+- ئایا ئەمە ڕاستە؟ | is this true? | هل هذا صحيح؟ | آیا این درست است؟ | bu doğru mu?
+- کێ ئەمەی نووسیوە؟ | who wrote this? | من كتب هذا؟ | چه کسی این را نوشته است؟ | bunu kim yazdı?
+- کام ڕەنگت بەدڵە؟ | which colour do you like? | ما اللون الذي يعجبك؟ | کدام رنگ را دوست داری؟ | hangi rengi seversin?
+- گەشتەکە بۆ هەولێر چەند دەخایەنێت؟ | how long does the trip to erbil take? | كم تستغرق الرحلة إلى أربيل؟ | سفر به اربیل چقدر طول می‌کشد؟ | erbil yolculuğu ne kadar sürüyor?
+- لە کوێ دەتوانم بلیت بکڕم؟ | where can i buy a ticket? | أين يمكنني شراء تذكرة؟ | کجا می‌توانم بلیت بخرم؟ | nereden bilet alabilirim?
+- ئایا وایفای لێرە هەیە؟ | is there wifi here? | هل توجد شبكة واي فاي هنا؟ | اینجا وای‌فای هست؟ | burada wifi var mı?
+- چۆن دەچیت بۆ کار؟ | how do you get to work? | كيف تذهب إلى العمل؟ | چطور به سر کار می‌روی؟ | işe nasıl gidiyorsun?
+- کەی پشووت هەیە؟ | when is your day off? | متى يوم عطلتك؟ | تعطیلی‌ات کی است؟ | izin günün ne zaman?
+- ئایا دەتوانیت بە هێواشی قسە بکەیت؟ | can you speak slowly? | هل يمكنك التحدث ببطء؟ | می‌توانی آهسته صحبت کنی؟ | yavaş konuşabilir misin?
+- بۆچی ئەمڕۆ دڵخۆشیت؟ | why are you happy today? | لماذا أنت سعيد اليوم؟ | چرا امروز خوشحالی؟ | bugün neden mutlusun?
+- دایکم چێشت لێدەنێت لە چێشتخانەکەدا | my mother cooks in the kitchen | أمي تطبخ في المطبخ | مادرم در آشپزخانه غذا می‌پزد | annem mutfakta yemek pişiriyor
+- باوکم باخچەکە ئاو دەدات | my father waters the garden | أبي يسقي الحديقة | پدرم باغ را آبیاری می‌کند | babam bahçeyi suluyor
+- خوشکەکەم ژوورەکەی پاک دەکاتەوە | my sister cleans her room | أختي تنظف غرفتها | خواهرم اتاقش را تمیز می‌کند | kız kardeşim odasını temizliyor
+- براکەم لەگەڵ منداڵەکان یاری دەکات | my brother plays with the children | أخي يلعب مع الأطفال | برادرم با بچه‌ها بازی می‌کند | erkek kardeşim çocuklarla oynuyor
+- نەنکم چیرۆکی کۆن دەگێڕێتەوە بۆمان | my grandmother tells us old stories | جدتي تحكي لنا قصصا قديمة | مادربزرگم برایمان قصه‌های قدیمی تعریف می‌کند | büyükannem bize eski hikayeler anlatıyor
+- باپیرەم لە باخچەکەدا دادەنیشێت | my grandfather sits in the garden | جدي يجلس في الحديقة | پدربزرگم در باغ می‌نشیند | büyükbabam bahçede oturuyor
+- ماڵەکەمان چوار ژووری نووستنی هەیە | our house has four bedrooms | بيتنا فيه أربع غرف نوم | خانه ما چهار اتاق خواب دارد | evimizin dört yatak odası var
+- چێشتخانەکەمان گەورە و ڕووناکە | our kitchen is big and bright | مطبخنا كبير ومشرق | آشپزخانه ما بزرگ و روشن است | mutfağımız büyük ve aydınlık
+- گەرماوەکە لە نهۆمی سەرەوەیە | the bathroom is upstairs | الحمام في الطابق العلوي | حمام در طبقه بالا است | banyo üst katta
+- منداڵەکان لە ژووری دانیشتن یاری دەکەن | the children play in the living room | الأطفال يلعبون في غرفة المعيشة | بچه‌ها در اتاق نشیمن بازی می‌کنند | çocuklar oturma odasında oynuyor
+- خێزانەکەمان پێکەوە نانی ئێوارە دەخۆن | our family eats dinner together | عائلتنا تتناول العشاء معا | خانواده ما با هم شام می‌خورند | ailemiz birlikte akşam yemeği yiyor
+- هاوسەرەکەم لەگەڵم دێت بۆ بازاڕ | my spouse comes with me to the market | زوجتي تأتي معي إلى السوق | همسرم با من به بازار می‌آید | eşim benimle pazara geliyor
+- کوڕەکەم لە قوتابخانە دەخوێنێت | my son studies at school | ابني يدرس في المدرسة | پسرم در مدرسه درس می‌خواند | oğlum okulda okuyor
+- کچەکەم حەزی لە وێنەکێشانە | my daughter likes drawing | ابنتي تحب الرسم | دخترم نقاشی را دوست دارد | kızım resim yapmayı seviyor
+- دراوسێکانمان زۆر میهرەبانن | our neighbours are very kind | جيراننا لطفاء جدا | همسایه‌های ما خیلی مهربان‌اند | komşularımız çok nazik
+- ماڵەکەمان نزیکە لە بازاڕەکە | our house is near the market | بيتنا قريب من السوق | خانه ما نزدیک بازار است | evimiz pazara yakın
+- سەرم ئازاری هەیە و ماندووم | my head hurts and i am tired | رأسي يؤلمني وأنا متعب | سرم درد می‌کند و خسته‌ام | başım ağrıyor ve yorgunum
+- پزیشکەکە پشکنینی بۆ کردم | the doctor examined me | فحصني الطبيب | دکتر مرا معاینه کرد | doktor beni muayene etti
+- دەرمانەکە ڕۆژانە دوو جار بخۆ | take the medicine twice a day | خذ الدواء مرتين في اليوم | دارو را روزی دو بار بخور | ilacı günde iki kez al
+- پێویستم بە پشووی زیاترە | i need more rest | أحتاج إلى مزيد من الراحة | به استراحت بیشتری نیاز دارم | daha fazla dinlenmeye ihtiyacım var
+- قاچم دەئێشێت دوای ڕاکردن | my leg hurts after running | ساقي تؤلمني بعد الجري | پایم بعد از دویدن درد می‌کند | koştuktan sonra bacağım ağrıyor
+- چاوەکانم ئازاریان هەیە | my eyes hurt | عيناي تؤلمانني | چشم‌هایم درد می‌کنند | gözlerim ağrıyor
+- گوێم دەئێشێت | my ear hurts | أذني تؤلمني | گوشم درد می‌کند | kulağım ağrıyor
+- گەرووم دەئێشێت و کۆکەم هەیە | my throat hurts and i have a cough | حلقي يؤلمني وعندي سعال | گلویم درد می‌کند و سرفه دارم | boğazım ağrıyor ve öksürüğüm var
+- دەبێت ئاوی زۆر بخۆیتەوە | you should drink a lot of water | يجب أن تشرب الكثير من الماء | باید آب زیادی بنوشی | bol su içmelisin
+- وەرزشی ڕۆژانە بۆ دڵ باشە | daily exercise is good for the heart | الرياضة اليومية جيدة للقلب | ورزش روزانه برای قلب خوب است | günlük egzersiz kalp için iyidir
+- خەوی باش بۆ تەندروستی گرنگە | good sleep is important for health | النوم الجيد مهم للصحة | خواب خوب برای سلامتی مهم است | iyi uyku sağlık için önemlidir
+- دەبێت سەوزە و میوە بخۆیت | you should eat vegetables and fruit | يجب أن تأكل الخضار والفواكه | باید سبزی و میوه بخوری | sebze ve meyve yemelisin
+- ئەم دەرمانە پێش نان بخۆ | take this medicine before food | خذ هذا الدواء قبل الطعام | این دارو را قبل از غذا بخور | bu ilacı yemekten önce al
+- پەرستارەکە یارمەتیی نەخۆشەکەی دا | the nurse helped the patient | ساعدت الممرضة المريض | پرستار به بیمار کمک کرد | hemşire hastaya yardım etti
+- نەخۆشەکە ئەمڕۆ باشترە | the patient is better today | المريض أفضل اليوم | بیمار امروز بهتر است | hasta bugün daha iyi
+- تەندروستیت چۆنە ئەمڕۆ؟ | how is your health today? | كيف صحتك اليوم؟ | امروز سلامتی‌ات چطور است؟ | bugün sağlığın nasıl?
+- مامۆستاکە وانەی ماتماتیک دەڵێتەوە | the teacher teaches mathematics | المعلم يدرس الرياضيات | معلم ریاضی درس می‌دهد | öğretmen matematik öğretiyor
+- قوتابییەکان لە پۆلەکەدا دادەنیشن | the students sit in the classroom | الطلاب يجلسون في الفصل | دانش‌آموزان در کلاس می‌نشینند | öğrenciler sınıfta oturuyor
+- کتێبخانەکە کتێبی زۆری تێدایە | the library has many books | المكتبة فيها كتب كثيرة | کتابخانه کتاب‌های زیادی دارد | kütüphanede çok kitap var
+- وانەی ئینگلیزی سبەیە | the english lesson is tomorrow | درس الإنجليزية غدا | کلاس انگلیسی فرداست | ingilizce dersi yarın
+- تاقیکردنەوەکە لە هەفتەی داهاتووە | the exam is next week | الامتحان في الأسبوع القادم | امتحان هفته آینده است | sınav gelecek hafta
+- دەبێت ئەرکی ماڵەوە تەواو بکەیت | you must finish your homework | يجب أن تنهي واجبك المنزلي | باید تکلیفت را تمام کنی | ödevini bitirmelisin
+- زانکۆکە قوتابیی زۆری هەیە | the university has many students | الجامعة فيها طلاب كثيرون | دانشگاه دانشجویان زیادی دارد | üniversitede çok öğrenci var
+- فێربوونی زمان کات دەوێت | learning a language takes time | تعلم لغة يحتاج إلى وقت | یادگیری زبان زمان می‌خواهد | dil öğrenmek zaman alır
+- خوێندنەوە زانیاری زیاد دەکات | reading increases knowledge | القراءة تزيد المعرفة | خواندن دانش را زیاد می‌کند | okumak bilgiyi artırır
+- مامۆستاکە پرسیاری لێ کردم | the teacher asked me a question | سألني المعلم سؤالا | معلم از من سؤال پرسید | öğretmen bana soru sordu
+- وەڵامەکەم ڕاست بوو | my answer was correct | كانت إجابتي صحيحة | پاسخم درست بود | cevabım doğruydu
+- هەڵەکەم ڕاست کردەوە | i corrected my mistake | صححت خطئي | اشتباهم را اصلاح کردم | hatamı düzelttim
+- دەفتەر و قەڵەمم هێناوە | i brought a notebook and a pen | أحضرت دفترا وقلما | دفتر و قلم آورده‌ام | defter ve kalem getirdim
+- پۆلەکەمان مامۆستایەکی باشی هەیە | our class has a good teacher | فصلنا فيه معلم جيد | کلاس ما معلم خوبی دارد | sınıfımızın iyi bir öğretmeni var
+- قوتابییە زیرەکەکە نمرەی بەرزی وەرگرت | the smart student got a high grade | حصل الطالب الذكي على درجة عالية | دانش‌آموز باهوش نمره بالایی گرفت | akıllı öğrenci yüksek not aldı
+- وانەکە ئەمڕۆ ئاسان بوو | the lesson was easy today | كان الدرس سهلا اليوم | درس امروز آسان بود | ders bugün kolaydı
+- کۆمپانیاکەمان کارمەندی نوێ وەردەگرێت | our company is hiring new employees | شركتنا توظف موظفين جددا | شرکت ما کارمند جدید استخدام می‌کند | şirketimiz yeni çalışanlar alıyor
+- نرخەکە لەگەڵ گەیاندندا چەندە؟ | how much is the price including delivery? | كم السعر مع التوصيل؟ | قیمت با تحویل چقدر است؟ | teslimat dahil fiyat ne kadar?
+- وەسڵی پارەدانەکەم دەوێت | i want my payment receipt | أريد إيصال الدفع | رسید پرداختم را می‌خواهم | ödeme makbuzumu istiyorum
+- گرێبەستەکە سبەی واژۆ دەکەین | we will sign the contract tomorrow | سنوقع العقد غدا | قرارداد را فردا امضا می‌کنیم | sözleşmeyi yarın imzalayacağız
+- کڕیارەکە لە کاڵاکە ڕازییە | the customer is satisfied with the product | الزبون راض عن المنتج | مشتری از کالا راضی است | müşteri üründen memnun
+- فرۆشتنەکە ئەم مانگە باش بوو | sales were good this month | كانت المبيعات جيدة هذا الشهر | فروش این ماه خوب بود | bu ay satışlar iyiydi
+- دوکانەکە کاتژمێر نۆ دەکرێتەوە | the shop opens at nine | يفتح المحل في الساعة التاسعة | مغازه ساعت نه باز می‌شود | dükkan saat dokuzda açılıyor
+- پارەدان بە کارت دەبێت؟ | can i pay by card? | هل يمكن الدفع بالبطاقة؟ | پرداخت با کارت می‌شود؟ | kartla ödeme yapabilir miyim?
+- داشکاندن بۆ کڕیارە هەمیشەییەکان هەیە | there is a discount for regular customers | يوجد خصم للزبائن الدائمين | برای مشتریان همیشگی تخفیف هست | düzenli müşteriler için indirim var
+- بەرهەمەکە کوالێتیی بەرزی هەیە | the product has high quality | المنتج ذو جودة عالية | محصول کیفیت بالایی دارد | ürünün kalitesi yüksek
+- کۆبوونەوەی کار سبەی بەیانییە | the work meeting is tomorrow morning | اجتماع العمل غدا صباحا | جلسه کاری فردا صبح است | iş toplantısı yarın sabah
+- ڕاپۆرتی مانگانە ئامادەیە | the monthly report is ready | التقرير الشهري جاهز | گزارش ماهانه آماده است | aylık rapor hazır
+- مووچەکان لە کۆتایی مانگ دەدرێن | salaries are paid at the end of the month | تدفع الرواتب في نهاية الشهر | حقوق‌ها در پایان ماه پرداخت می‌شود | maaşlar ay sonunda ödenir
+- بازاڕی نوێمان کردووەتەوە لە شارەکەدا | we opened a new market in the city | فتحنا سوقا جديدا في المدينة | بازار جدیدی در شهر باز کرده‌ایم | şehirde yeni bir pazar açtık
+- نرخی گەیاندن چەندە؟ | how much is the delivery fee? | كم أجرة التوصيل؟ | هزینه تحویل چقدر است؟ | teslimat ücreti ne kadar?
+- کاڵاکە کەی دەگات؟ | when will the product arrive? | متى سيصل المنتج؟ | کالا کی می‌رسد؟ | ürün ne zaman gelecek?
+- بارانەکە زەوییەکەی تەڕ کرد | the rain wet the ground | المطر بلل الأرض | باران زمین را خیس کرد | yağmur yeri ıslattı
+- خۆرەکە لە پشت شاخەکانەوە هەڵهات | the sun rose behind the mountains | طلعت الشمس من خلف الجبال | خورشید از پشت کوه‌ها طلوع کرد | güneş dağların arkasından doğdu
+- ڕووبارەکە بە ناو دۆڵەکەدا دەڕوات | the river flows through the valley | النهر يجري في الوادي | رودخانه از میان دره می‌گذرد | nehir vadiden akıyor
+- دارەکان لە بەهاردا گەڵای سەوز دەردەکەن | the trees grow green leaves in spring | الأشجار تخرج أوراقا خضراء في الربيع | درخت‌ها در بهار برگ سبز درمی‌آورند | ağaçlar ilkbaharda yeşil yaprak çıkarır
+- گوڵەکان لە باخچەکەدا دەپشکوێن | the flowers bloom in the garden | الزهور تتفتح في الحديقة | گل‌ها در باغ شکوفه می‌دهند | çiçekler bahçede açıyor
+- باڵندەکان لە ئاسماندا دەفڕن | the birds fly in the sky | الطيور تطير في السماء | پرنده‌ها در آسمان پرواز می‌کنند | kuşlar gökyüzünde uçuyor
+- هەورەکان ئاسمانیان داپۆشیوە | the clouds have covered the sky | الغيوم غطت السماء | ابرها آسمان را پوشانده‌اند | bulutlar gökyüzünü kapladı
+- بەفرەکە شاخەکانی سپی کردووە | the snow has whitened the mountains | الثلج بيض الجبال | برف کوه‌ها را سفید کرده است | kar dağları beyaza bürüdü
+- دەریاکە ئەمڕۆ هێمنە | the sea is calm today | البحر هادئ اليوم | دریا امروز آرام است | deniz bugün sakin
+- دارستانەکە پڕە لە داری بەرز | the forest is full of tall trees | الغابة مليئة بالأشجار الطويلة | جنگل پر از درخت‌های بلند است | orman uzun ağaçlarla dolu
+- مانگەکە ئەمشەو ڕووناکە | the moon is bright tonight | القمر مضيء الليلة | ماه امشب روشن است | ay bu gece parlak
+- ئەستێرەکان لە ئاسماندا دەدرەوشێنەوە | the stars shine in the sky | النجوم تلمع في السماء | ستاره‌ها در آسمان می‌درخشند | yıldızlar gökyüzünde parlıyor
+- هەوای شاخەکان پاک و فێنکە | the mountain air is clean and cool | هواء الجبال نظيف وبارد | هوای کوهستان پاک و خنک است | dağ havası temiz ve serin
+- کانییەکە ئاوی سازگاری هەیە | the spring has fresh water | العين فيها ماء عذب | چشمه آب گوارا دارد | pınarın tatlı suyu var
+- دەشتەکە لە بەهاردا سەوز دەبێت | the plain turns green in spring | السهل يخضر في الربيع | دشت در بهار سبز می‌شود | ova ilkbaharda yeşillenir
+- گەرمیی هاوین زۆرە ئەمساڵ | the summer heat is strong this year | حرارة الصيف شديدة هذا العام | گرمای تابستان امسال زیاد است | bu yıl yaz sıcağı şiddetli
+
+## Batch #6 (2026-12-25 06:39) — for Gemini Pro check first, then Meta+DeepSeek cross-check
+New core concepts x41 languages: bread tea coffee flower rain snow wind fire sky star morning evening market hospital key door window table shoes hair. Gorani uncertain forms to verify: ئایر (fire), هەسارە (star), بەرە (door); hospital/shoes/hair left blank.
+
+### New phrases — ckb | en | ar | fa | tr
+- گوڵ | flower | زهرة | گل | çiçek
+- باران | rain | مطر | باران | yağmur
+- بەفر | snow | ثلج | برف | kar
+- با | wind | رياح | باد | rüzgar
+- ئاگر | fire | نار | آتش | ateş
+- ئاسمان | sky | سماء | آسمان | gökyüzü
+- ئەستێرە | star | نجمة | ستاره | yıldız
+- بەیانی | morning | صباح | صبح | sabah
+- ئێوارە | evening | مساء | عصر | akşam
+- کلیل | key | مفتاح | کلید | anahtar
+- دەرگا | door | باب | در | kapı
+- پەنجەرە | window | نافذة | پنجره | pencere
+- مێز | table | طاولة | میز | masa
+- کورسی | chair | كرسي | صندلی | sandalye
+- پێڵاو | shoes | حذاء | کفش | ayakkabı
+- قژ | hair | شعر | مو | saç
+- گوڵەکە جوانە | the flower is beautiful | الزهرة جميلة | گل زیباست | çiçek güzel
+- بارانەکە وەستا | the rain has stopped | توقف المطر | باران بند آمد | yağmur durdu
+- بەفرەکە دەتوێتەوە | the snow is melting | الثلج يذوب | برف دارد آب می‌شود | kar eriyor
+- باکە بەهێزە ئەمڕۆ | the wind is strong today | الرياح قوية اليوم | باد امروز شدید است | rüzgar bugün güçlü
+- ئاگرەکە گەرمە | the fire is hot | النار حارة | آتش گرم است | ateş sıcak
+- ئەستێرەکان دەدرەوشێنەوە | the stars are shining | النجوم تلمع | ستاره‌ها می‌درخشند | yıldızlar parlıyor
+- بەیانی دەچمە کار | i go to work in the morning | أذهب إلى العمل في الصباح | صبح به سر کار می‌روم | sabah işe giderim
+- ئێوارە دەگەڕێمەوە ماڵەوە | i return home in the evening | أعود إلى البيت في المساء | عصر به خانه برمی‌گردم | akşam eve dönerim
+- کلیلەکەم ون کردووە | i have lost my key | فقدت مفتاحي | کلیدم را گم کرده‌ام | anahtarımı kaybettim
+- دەرگاکە بکەرەوە تکایە | open the door please | افتح الباب من فضلك | لطفا در را باز کن | kapıyı aç lütfen
+- پەنجەرەکە دابخە | close the window | أغلق النافذة | پنجره را ببند | pencereyi kapat
+- لەسەر مێزەکە دایبنێ | put it on the table | ضعه على الطاولة | آن را روی میز بگذار | masanın üzerine koy
+- دانیشە لەسەر کورسییەکە | sit on the chair | اجلس على الكرسي | روی صندلی بنشین | sandalyeye otur
+- پێڵاوەکەم نوێیە | my shoes are new | حذائي جديد | کفشم نو است | ayakkabım yeni
+- قژم درێژە | my hair is long | شعري طويل | مویم بلند است | saçım uzun
+- نانەکە گەرمە | the bread is warm | الخبز ساخن | نان گرم است | ekmek sıcak
+- چایەکە شیرینە | the tea is sweet | الشاي حلو | چای شیرین است | çay tatlı
+- قاوەکە تاڵە | the coffee is bitter | القهوة مرة | قهوه تلخ است | kahve acı
+- بازاڕەکە قەرەباڵغە | the market is crowded | السوق مزدحم | بازار شلوغ است | pazar kalabalık
+- لە ماڵەوەم ئێستا | i am at home now | أنا في البيت الآن | الان در خانه‌ام | şimdi evdeyim
+- هاوڕێکەم دێت ئەمشەو | my friend is coming tonight | صديقي سيأتي الليلة | دوستم امشب می‌آید | arkadaşım bu gece geliyor
+- منداڵەکە یاری دەکات | the child is playing | الطفل يلعب | بچه بازی می‌کند | çocuk oynuyor
+- کتێبەکە لەسەر مێزەکەیە | the book is on the table | الكتاب على الطاولة | کتاب روی میز است | kitap masanın üzerinde
+- خواردنەکە ئامادەیە | the food is ready | الطعام جاهز | غذا آماده است | yemek hazır
+- دەمەوێت بخەوم | i want to sleep | أريد أن أنام | می‌خواهم بخوابم | uyumak istiyorum
+- کارەکەم تەواو بوو | my work is finished | انتهى عملي | کارم تمام شد | işim bitti
+- وانەکە ئاسانە | the lesson is easy | الدرس سهل | درس آسان است | ders kolay
+- تاقیکردنەوەکە قورسە | the exam is difficult | الامتحان صعب | امتحان سخت است | sınav zor
+- دەخوێنم لە کتێبخانە | i study in the library | أدرس في المكتبة | در کتابخانه درس می‌خوانم | kütüphanede ders çalışıyorum
+- گوێ دەگرم لە گۆرانی | i listen to a song | أستمع إلى أغنية | به آهنگ گوش می‌دهم | şarkı dinliyorum
+- سەیری فیلم دەکەم | i watch a film | أشاهد فيلما | فیلم تماشا می‌کنم | film izliyorum
+- دەڕۆین بۆ شاخەکان | we are going to the mountains | نذهب إلى الجبال | به کوه‌ها می‌رویم | dağlara gidiyoruz
+- ڕۆژەکە خۆشە ئەمڕۆ | it is a nice day today | اليوم يوم جميل | امروز روز خوبی است | bugün güzel bir gün
+- شەوەکە هێمنە | the night is quiet | الليل هادئ | شب آرام است | gece sakin
+- شارەکە گەورەیە و جوانە | the city is big and beautiful | المدينة كبيرة وجميلة | شهر بزرگ و زیباست | şehir büyük ve güzel
+- ڕێگاکە درێژە بۆ هەولێر | the road to erbil is long | الطريق إلى أربيل طويل | راه اربیل طولانی است | erbil'e giden yol uzun
+- پاسەکە درەنگ کەوت | the bus is late | تأخرت الحافلة | اتوبوس دیر کرد | otobüs gecikti
+- گەشتەکە خۆش بوو | the trip was nice | كانت الرحلة جميلة | سفر خوبی بود | seyahat güzeldi
+- وێنەکە جوانە | the photo is beautiful | الصورة جميلة | عکس زیباست | fotoğraf güzel
+- دەنگەکە بەرزە | the sound is loud | الصوت عال | صدا بلند است | ses yüksek
+
+### New Gorani
+- قاوێ | قاوە | coffee
+- هەوا | هەوا | weather
+- ئارۆ واران وارۆ | ئەمڕۆ باران دەبارێت | it is raining today
+- ئارۆ وەروە وارۆ | ئەمڕۆ بەفر دەبارێت | it is snowing today
+- ئیسە واران وارۆ | ئێستا باران دەبارێت | it is raining now
+- نانێ وەشا | نانەکە خۆشە | the bread is good
+
+### New corrections
+- گوڵەکەە -> گوڵەکە
+- بارانەکەە -> بارانەکە
+- بارانن -> باران
+- ئاگرەکەە -> ئاگرەکە
+- ئاسمانەکەە -> ئاسمانەکە
+- ئەستێرەە -> ئەستێرە
+- ئەستێرەکانن -> ئەستێرەکان
+- ئێوارەکەە -> ئێوارەکە
+- بازاڕەکەە -> بازاڕەکە
+- نەخۆشخانەکەە -> نەخۆشخانەکە
+- كلیلەکەم -> کلیلەکەم
+- كلیل -> کلیل
+- كورسی -> کورسی
+- كۆڵانەکە -> کۆڵانەکە
+- كەشوهەوا -> کەشوهەوا
+- مێزەکەە -> مێزەکە
+- کورسییەکەە -> کورسییەکە
+- قژەکەە -> قژەکە
+- نانەکەە -> نانەکە
+- چایەکەە -> چایەکە
+- قاوەکەە -> قاوەکە
+- پێلاوەکەم -> پێڵاوەکەم
+- گوڵەكە -> گوڵەکە
+- دڵەكەم -> دڵەکەم
+- رۆژەكە -> ڕۆژەکە
+- رێگاكەمان -> ڕێگاکەمان
+- بەیانیەكە -> بەیانییەکە
+- دەرگاكەم -> دەرگاکەم
+- پەنجەرەكەم -> پەنجەرەکەم
+- خۆشەە -> خۆشە
+- گەورەە -> گەورە
+- هاوڕێكەم -> هاوڕێکەم
+- منداڵەكەم -> منداڵەکەم
+- قوتابخانەكەمان -> قوتابخانەکەمان
+- زانكۆكەمان -> زانکۆکەمان
+- شارەكەمان -> شارەکەمان
+- گوندەكەمان -> گوندەکەمان
+- وڵاتەكەمان -> وڵاتەکەمان
+
+## Batch 2026-12-25 #7 (local only, not pushed)
+- CORE 100 -> 120 concepts x 41 languages: apple milk egg meat fish horse bird garden bridge street airport train bus bicycle medicine bank hotel restaurant library university (Gorani blank where uncertain).
+- +35 phrase rows (ckb/en/ar/fa/tr), +1 Gorani (نانێم گەرەکەنە), +28 corrections.
+- Totals: 874 phrase rows, 187 Gorani, 506 corrections, 120 core concepts.
