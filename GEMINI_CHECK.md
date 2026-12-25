@@ -730,3 +730,238 @@ Concepts: hello, how_are_you, thank_you, yes, no, please, sorry, good_morning, g
 - sw: Habari za jioni|Naelewa|Sielewi|Sema polepole|Bei gani?|Ghali|Rahisi|Kushoto|Kulia|Karibu|Mbali|Wazi|Imefungwa|Moto|Baridi|Nina njaa|Nina kiu|Nimechoka|Nina furaha|Nina huzuni
 - am: መልካም ምሽት|ገብቶኛል|አልገባኝም|ቀስ ብለህ ተናገር|ስንት ነው?|ውድ|ርካሽ|ግራ|ቀኝ|ቅርብ|ሩቅ|ክፍት|ዝግ|ሙቅ|ቀዝቃዛ|ራብቶኛል|ጠምቶኛል|ደክሞኛል|ደስተኛ ነኝ|አዝኛለሁ
 - hy: Բարի երեկո|Ես հասկանում եմ|Ես չեմ հասկանում|Դանդաղ խոսիր|Որքա՞ն|Թանկ|Էժան|Ձախ|Աջ|Մոտ|Հեռու|Բաց|Փակ|Տաք|Ցուրտ|Ես քաղցած եմ|Ես ծարավ եմ|Ես հոգնած եմ|Ես ուրախ եմ|Ես տխուր եմ
+
+## Batch 2026-12-25 #4 (for Gemini Pro verification)
+
+### Phrase rows ckb|en|ar|fa|tr
+
+مامۆستا|teacher|معلم|معلم|öğretmen
+پزیشکەکە لە نەخۆشخانەیە|the doctor is at the hospital|الطبيب في المستشفى|پزشک در بیمارستان است|doktor hastanede
+ئەندازیار|engineer|مهندس|مهندس|mühendis
+جووتیار|farmer|مزارع|کشاورز|çiftçi
+شۆفێر|driver|سائق|راننده|sürücü
+چێشتلێنەر|cook|chef|طباخ|آشپز|aşçı
+فرۆشیار|seller|shopkeeper|بائع|فروشنده|satıcı
+نووسەر|writer|كاتب|نویسنده|yazar
+هونەرمەند|artist|فنان|هنرمند|sanatçı
+گۆرانیبێژ|singer|مغني|خواننده|şarkıcı
+وەرزشوان|athlete|player|رياضي|ورزشکار|sporcu
+پەرستار|nurse|ممرض|پرستار|hemşire
+دادوەر|judge|قاضي|قاضی|hakim
+پارێزەر|lawyer|محامي|وکیل|avukat
+ڕۆژنامەنووس|journalist|صحفي|روزنامه‌نگار|gazeteci
+ناوەندی شار|city center|مركز المدينة|مرکز شهر|şehir merkezi
+پرد|bridge|جسر|پل|köprü
+شەقام|street|شارع|خیابان|cadde
+کۆڵان|alley|زقاق|کوچه|sokak
+باڵەخانە|building|بناية|ساختمان|bina
+کتێبخانە|library|مكتبة|کتابخانه|kütüphane
+مۆزەخانە|museum|متحف|موزه|müze
+وێستگەی شەمەندەفەر|train station|محطة القطار|ایستگاه قطار|tren istasyonu
+بەندەر|port|harbor|ميناء|بندر|liman
+قەڵا|castle|fortress|قلعة|قلعه|kale
+باخچەی گشتی|public park|حديقة عامة|پارک عمومی|halk parkı
+گەڕەک|neighborhood|حي|محله|mahalle
+چێشتخانە|restaurant|مطعم|رستوران|restoran
+قاوەخانە|cafe|coffee shop|مقهى|کافه|kafe
+دەرمانخانە|pharmacy|صيدلية|داروخانه|eczane
+ئەسپ|horse|حصان|اسب|at
+سەگ|dog|كلب|سگ|köpek
+پشیلە|cat|قطة|گربه|kedi
+مەڕ|sheep|خروف|گوسفند|koyun
+بزن|goat|ماعز|بز|keçi
+گا|cow|بقرة|گاو|inek
+باڵندە|bird|طائر|پرنده|kuş
+ماسی|fish|سمك|ماهی|balık
+هەنگ|bee|نحلة|زنبور|arı
+پەپوولە|butterfly|فراشة|پروانه|kelebek
+گورگ|wolf|ذئب|گرگ|kurt
+ڕێوی|fox|ثعلب|روباه|tilki
+دارستان|forest|غابة|جنگل|orman
+دەشت|plain|field|سهل|دشت|ova
+کانی|spring|fountain|نبع|چشمه|pınar
+برنج|rice|أرز|برنج|pirinç
+گۆشت|meat|لحم|گوشت|et
+مریشک|chicken|دجاج|مرغ|tavuk
+هێلکە|egg|بيضة|تخم مرغ|yumurta
+پەنیر|cheese|جبن|پنیر|peynir
+شیر|milk|حليب|شیر|süt
+ماست|yogurt|لبن|ماست|yoğurt
+هەنگوین|honey|عسل|عسل|bal
+سێو|apple|تفاحة|سیب|elma
+ترێ|grapes|عنب|انگور|üzüm
+هەنار|pomegranate|رمان|انار|nar
+شووتی|watermelon|بطيخ|هندوانه|karpuz
+تەماتە|tomato|طماطم|گوجه فرنگی|domates
+خەیار|cucumber|خيار|خیار|salatalık
+پیاز|onion|بصل|پیاز|soğan
+تۆپی پێ|football|soccer|كرة القدم|فوتبال|futbol
+تۆپی سەبەتە|basketball|كرة السلة|بسکتبال|basketbol
+مەلەکردن|swimming|سباحة|شنا|yüzme
+ڕاکردن|running|ركض|دویدن|koşu
+شەتڕەنج|chess|شطرنج|شطرنج|satranç
+مۆسیقا|music|موسيقى|موسیقی|müzik
+گۆرانی|song|أغنية|آهنگ|şarkı
+دەف|daf|frame drum|دف|دف|def
+تەمبوور|tanbur|طنبور|تنبور|tanbur
+کەمانچە|kamancheh|كمانجة|کمانچه|kemançe
+پیانۆ|piano|بيانو|پیانو|piyano
+گیتار|guitar|غيتار|گیتار|gitar
+سەماکردن|dancing|رقص|رقص|dans
+یارییەکە دەستی پێ کرد|the game has started|بدأت المباراة|بازی شروع شد|maç başladı
+گۆڵەکە جوان بوو|the goal was beautiful|كان الهدف جميلا|گل زیبا بود|gol güzeldi
+مزگەوت|mosque|مسجد|مسجد|cami
+کڵێسا|church|كنيسة|کلیسا|kilise
+نوێژ|prayer|صلاة|نماز|namaz
+ڕەمەزان|ramadan|رمضان|رمضان|ramazan
+جەژنی ڕەمەزان|eid al-fitr|عيد الفطر|عید فطر|ramazan bayramı
+جەژنی قوربان|eid al-adha|عيد الأضحى|عید قربان|kurban bayramı
+نەورۆز|newroz|nowruz|نوروز|نوروز|nevruz
+کلتوور|culture|ثقافة|فرهنگ|kültür
+میرات|heritage|تراث|میراث|miras
+جلوبەرگی کوردی|kurdish clothing|الملابس الكردية|لباس کردی|kürt kıyafeti
+هەڵپەڕکێ|kurdish dance|الدبكة الكردية|رقص کردی|kürt halayı
+چیرۆک|story|قصة|داستان|hikaye
+شیعر|poem|poetry|شعر|شعر|şiir
+مێژوو|history|تاريخ|تاریخ|tarih
+زمانی دایک|mother tongue|لغة الأم|زبان مادری|ana dil
+کۆمپیوتەر|computer|حاسوب|رایانه|bilgisayar
+ئینتەرنێت|internet|إنترنت|اینترنت|internet
+وێبسایت|website|موقع إلكتروني|وب‌سایت|web sitesi
+بەرنامە|program|application|برنامج|برنامه|program
+وشەی نهێنی|password|كلمة المرور|رمز عبور|şifre
+ئیمەیڵ|email|بريد إلكتروني|ایمیل|e-posta
+وێنە|photo|picture|صورة|عکس|fotoğraf
+ڤیدیۆ|video|فيديو|ویدیو|video
+کامێرا|camera|كاميرا|دوربین|kamera
+باتری|battery|بطارية|باتری|pil
+شەحنکەر|charger|شاحن|شارژر|şarj aleti
+تەلەفزیۆن|television|tv|تلفزيون|تلویزیون|televizyon
+ڕادیۆ|radio|راديو|رادیو|radyo
+ڕۆبۆت|robot|روبوت|ربات|robot
+بۆچی؟|why|لماذا|چرا|neden
+کەی؟|when|متى|کی|ne zaman
+چۆن؟|how|كيف|چطور|nasıl
+کێ؟|who|من|چه کسی|kim
+چی؟|what|ماذا|چه|ne
+لە کوێ؟|where|أين|کجا|nerede
+چەند؟|how many|how much|كم|چند|kaç
+کامە؟|which|أي|کدام|hangi
+ئایا دێیت؟|are you coming|هل ستأتي|می‌آیی|geliyor musun
+ئایا دەتوانیت؟|can you|هل تستطيع|می‌توانی|yapabilir misin
+ئایا باشیت؟|are you well|هل أنت بخير|خوبی|iyi misin
+ئەمە کێیە؟|who is this|من هذا|این کیست|bu kim
+ئەوە چییە؟|what is that|ما ذلك|آن چیست|o nedir
+کەی دەگەڕێیتەوە؟|when will you return|متى ستعود|کی برمی‌گردی|ne zaman döneceksin
+بۆچی درەنگ کەوتیت؟|why are you late|لماذا تأخرت|چرا دیر کردی|neden geciktin
+زانیاری|information|معلومات|اطلاعات|bilgi
+
+### Corrections wrong->right
+
+مامۆستاا -> مامۆستا
+ئەندازيار -> ئەندازیار
+جوتيار -> جووتیار
+شوفێر -> شۆفێر
+چێشت لێنەر -> چێشتلێنەر
+فروشيار -> فرۆشیار
+نوسەر -> نووسەر
+هونەرمان -> هونەرمەند
+گۆرانيبێژ -> گۆرانیبێژ
+وەرزشوانن -> وەرزشوان
+پەرستارر -> پەرستار
+دادوەرر -> دادوەر
+پارێزەرر -> پارێزەر
+ڕۆژنامەنوس -> ڕۆژنامەنووس
+ناوەندی شارر -> ناوەندی شار
+پردە -> پرد
+شەقامم -> شەقام
+كۆڵان -> کۆڵان
+باڵەخانەە -> باڵەخانە
+كتێبخانە -> کتێبخانە
+مۆزەخانەە -> مۆزەخانە
+وێستگەي شەمەندەفەر -> وێستگەی شەمەندەفەر
+بەندەرر -> بەندەر
+قەڵاا -> قەڵا
+باخچەي گشتی -> باخچەی گشتی
+گەڕەك -> گەڕەک
+چێشتخانەە -> چێشتخانە
+قاوەخانەە -> قاوەخانە
+دەرمانخانەە -> دەرمانخانە
+ئەسپپ -> ئەسپ
+سەگگ -> سەگ
+پشيلە -> پشیلە
+مەڕر -> مەڕ
+بزنن -> بزن
+گاگا -> گا
+بالندە -> باڵندە
+ماسي -> ماسی
+هەنگگ -> هەنگ
+پەپولە -> پەپوولە
+گورگگ -> گورگ
+
+### Gorani gor|ckb|en
+
+مەڵا|مامۆستا|teacher
+پزیشک|پزیشک|doctor
+دەگایێ|گوندێک|a village
+شارێ|شارێک|a city
+بازاڕێ|بازاڕێک|a market
+ئەسپێ|ئەسپێک|a horse
+سەگێ|سەگێک|a dog
+پشیلێ|پشیلەیەک|a cat
+مەڕێ|مەڕێک|a sheep
+باڵندێ|باڵندەیەک|a bird
+ماسیێ|ماسییەک|a fish
+نانێ|نانێک|a bread
+گۆرانیێ|گۆرانییەک|a song
+مۆسیقێ|مۆسیقا|music
+وەرزش|وەرزش|sport
+کتێبێ|کتێبێک|a book
+مەدرەسێ|قوتابخانەیەک|a school
+مزگیێ|مزگەوتێک|a mosque
+چایێ وەشا|چایەکە خۆشە|the tea is good
+ئاوێ سەردەن|ئاوەکە ساردە|the water is cold
+
+### Core concepts 41-60 (man woman child book school work money time day night good beautiful big small new old now yesterday week year)
+
+- ckb: پیاو|ژن|منداڵ|کتێب|قوتابخانە|کار|پارە|کات|ڕۆژ|شەو|باش|جوان|گەورە|بچووک|نوێ|کۆن|ئێستا|دوێنێ|هەفتە|ساڵ
+- en: Man|Woman|Child|Book|School|Work|Money|Time|Day|Night|Good|Beautiful|Big|Small|New|Old|Now|Yesterday|Week|Year
+- ar: رجل|امرأة|طفل|كتاب|مدرسة|عمل|مال|وقت|يوم|ليل|جيد|جميل|كبير|صغير|جديد|قديم|الآن|أمس|أسبوع|سنة
+- fa: مرد|زن|کودک|کتاب|مدرسه|کار|پول|زمان|روز|شب|خوب|زیبا|بزرگ|کوچک|جدید|قدیمی|حالا|دیروز|هفته|سال
+- tr: Adam|Kadın|Çocuk|Kitap|Okul|İş|Para|Zaman|Gün|Gece|İyi|Güzel|Büyük|Küçük|Yeni|Eski|Şimdi|Dün|Hafta|Yıl
+- gor: پیاو|ژنێ|زارۆڵە|کتێب|مەدرەسە||پووڵ|وەخت|ڕۆ|شەو|وەش|وەش|گەورە|ورد|تازە||ئیسە|هێزی|هەفتە|ساڵ
+- ku: Mêr|Jin|Zarok|Pirtûk|Dibistan|Kar|Pere|Dem|Roj|Şev|Baş|Xweşik|Mezin|Biçûk|Nû|Kevn|Niha|Duh|Hefte|Sal
+- ur: آدمی|عورت|بچہ|کتاب|اسکول|کام|پیسہ|وقت|دن|رات|اچھا|خوبصورت|بڑا|چھوٹا|نیا|پرانا|اب|کل|ہفتہ|سال
+- ps: سړی|ښځه|ماشوم|کتاب|ښوونځی|کار|پیسې|وخت|ورځ|شپه|ښه|ښکلی|لوی|کوچنی|نوی|زوړ|اوس|پرون|اونۍ|کال
+- az: Kişi|Qadın|Uşaq|Kitab|Məktəb|İş|Pul|Vaxt|Gün|Gecə|Yaxşı|Gözəl|Böyük|Kiçik|Yeni|Köhnə|İndi|Dünən|Həftə|İl
+- ru: Мужчина|Женщина|Ребёнок|Книга|Школа|Работа|Деньги|Время|День|Ночь|Хороший|Красивый|Большой|Маленький|Новый|Старый|Сейчас|Вчера|Неделя|Год
+- de: Mann|Frau|Kind|Buch|Schule|Arbeit|Geld|Zeit|Tag|Nacht|Gut|Schön|Groß|Klein|Neu|Alt|Jetzt|Gestern|Woche|Jahr
+- fr: Homme|Femme|Enfant|Livre|École|Travail|Argent|Temps|Jour|Nuit|Bon|Beau|Grand|Petit|Nouveau|Vieux|Maintenant|Hier|Semaine|Année
+- es: Hombre|Mujer|Niño|Libro|Escuela|Trabajo|Dinero|Tiempo|Día|Noche|Bueno|Hermoso|Grande|Pequeño|Nuevo|Viejo|Ahora|Ayer|Semana|Año
+- it: Uomo|Donna|Bambino|Libro|Scuola|Lavoro|Soldi|Tempo|Giorno|Notte|Buono|Bello|Grande|Piccolo|Nuovo|Vecchio|Ora|Ieri|Settimana|Anno
+- pt: Homem|Mulher|Criança|Livro|Escola|Trabalho|Dinheiro|Tempo|Dia|Noite|Bom|Bonito|Grande|Pequeno|Novo|Velho|Agora|Ontem|Semana|Ano
+- nl: Man|Vrouw|Kind|Boek|School|Werk|Geld|Tijd|Dag|Nacht|Goed|Mooi|Groot|Klein|Nieuw|Oud|Nu|Gisteren|Week|Jaar
+- sv: Man|Kvinna|Barn|Bok|Skola|Arbete|Pengar|Tid|Dag|Natt|Bra|Vacker|Stor|Liten|Ny|Gammal|Nu|Igår|Vecka|År
+- da: Mand|Kvinde|Barn|Bog|Skole|Arbejde|Penge|Tid|Dag|Nat|God|Smuk|Stor|Lille|Ny|Gammel|Nu|I går|Uge|År
+- no: Mann|Kvinne|Barn|Bok|Skole|Arbeid|Penger|Tid|Dag|Natt|God|Vakker|Stor|Liten|Ny|Gammel|Nå|I går|Uke|År
+- fi: Mies|Nainen|Lapsi|Kirja|Koulu|Työ|Raha|Aika|Päivä|Yö|Hyvä|Kaunis|Iso|Pieni|Uusi|Vanha|Nyt|Eilen|Viikko|Vuosi
+- pl: Mężczyzna|Kobieta|Dziecko|Książka|Szkoła|Praca|Pieniądze|Czas|Dzień|Noc|Dobry|Piękny|Duży|Mały|Nowy|Stary|Teraz|Wczoraj|Tydzień|Rok
+- uk: Чоловік|Жінка|Дитина|Книга|Школа|Робота|Гроші|Час|День|Ніч|Добрий|Гарний|Великий|Маленький|Новий|Старий|Зараз|Учора|Тиждень|Рік
+- cs: Muž|Žena|Dítě|Kniha|Škola|Práce|Peníze|Čas|Den|Noc|Dobrý|Krásný|Velký|Malý|Nový|Starý|Teď|Včera|Týden|Rok
+- el: Άνδρας|Γυναίκα|Παιδί|Βιβλίο|Σχολείο|Δουλειά|Χρήματα|Χρόνος|Μέρα|Νύχτα|Καλός|Όμορφος|Μεγάλος|Μικρός|Νέος|Παλιός|Τώρα|Χθες|Εβδομάδα|Χρόνος
+- he: איש|אישה|ילד|ספר|בית ספר|עבודה|כסף|זמן|יום|לילה|טוב|יפה|גדול|קטן|חדש|ישן|עכשיו|אתמול|שבוע|שנה
+- hi: आदमी|महिला|बच्चा|किताब|स्कूल|काम|पैसा|समय|दिन|रात|अच्छा|सुंदर|बड़ा|छोटा|नया|पुराना|अब|कल|सप्ताह|साल
+- bn: পুরুষ|মহিলা|শিশু|বই|স্কুল|কাজ|টাকা|সময়|দিন|রাত|ভালো|সুন্দর|বড়|ছোট|নতুন|পুরনো|এখন|গতকাল|সপ্তাহ|বছর
+- ta: ஆண்|பெண்|குழந்தை|புத்தகம்|பள்ளி|வேலை|பணம்|நேரம்|நாள்|இரவு|நல்ல|அழகான|பெரிய|சிறிய|புதிய|பழைய|இப்போது|நேற்று|வாரம்|ஆண்டு
+- te: మనిషి|స్త్రీ|పిల్లవాడు|పుస్తకం|పాఠశాల|పని|డబ్బు|సమయం|రోజు|రాత్రి|మంచి|అందమైన|పెద్ద|చిన్న|కొత్త|పాత|ఇప్పుడు|నిన్న|వారం|సంవత్సరం
+- zh: 男人|女人|孩子|书|学校|工作|钱|时间|天|夜晚|好|美丽|大|小|新|旧|现在|昨天|星期|年
+- ja: 男|女|子供|本|学校|仕事|お金|時間|日|夜|良い|美しい|大きい|小さい|新しい|古い|今|昨日|週|年
+- ko: 남자|여자|아이|책|학교|일|돈|시간|날|밤|좋은|아름다운|큰|작은|새로운|오래된|지금|어제|주|년
+- id: Pria|Wanita|Anak|Buku|Sekolah|Pekerjaan|Uang|Waktu|Hari|Malam|Baik|Cantik|Besar|Kecil|Baru|Tua|Sekarang|Kemarin|Minggu|Tahun
+- ms: Lelaki|Wanita|Kanak-kanak|Buku|Sekolah|Kerja|Wang|Masa|Hari|Malam|Baik|Cantik|Besar|Kecil|Baru|Lama|Sekarang|Semalam|Minggu|Tahun
+- th: ผู้ชาย|ผู้หญิง|เด็ก|หนังสือ|โรงเรียน|งาน|เงิน|เวลา|วัน|กลางคืน|ดี|สวย|ใหญ่|เล็ก|ใหม่|เก่า|ตอนนี้|เมื่อวาน|สัปดาห์|ปี
+- vi: Đàn ông|Phụ nữ|Trẻ em|Sách|Trường học|Công việc|Tiền|Thời gian|Ngày|Đêm|Tốt|Đẹp|Lớn|Nhỏ|Mới|Cũ|Bây giờ|Hôm qua|Tuần|Năm
+- tl: Lalaki|Babae|Bata|Aklat|Paaralan|Trabaho|Pera|Oras|Araw|Gabi|Mabuti|Maganda|Malaki|Maliit|Bago|Luma|Ngayon|Kahapon|Linggo|Taon
+- sw: Mwanaume|Mwanamke|Mtoto|Kitabu|Shule|Kazi|Pesa|Wakati|Siku|Usiku|Nzuri|Mzuri|Kubwa|Ndogo|Mpya|Zamani|Sasa|Jana|Wiki|Mwaka
+- am: ወንድ|ሴት|ልጅ|መጽሐፍ|ትምህርት ቤት|ሥራ|ገንዘብ|ጊዜ|ቀን|ሌሊት|ጥሩ|ቆንጆ|ትልቅ|ትንሽ|አዲስ|አሮጌ|አሁን|ትናንት|ሳምንት|ዓመት
+- hy: Տղամարդ|Կին|Երեխա|Գիրք|Դպրոց|Աշխատանք|Փող|Ժամանակ|Օր|Գիշեր|Լավ|Գեղեցիկ|Մեծ|Փոքր|Նոր|Հին|Հիմա|Երեկ|Շաբաթ|Տարի
