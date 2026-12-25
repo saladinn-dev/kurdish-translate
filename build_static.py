@@ -21,7 +21,7 @@ def literal_assignments(path, names):
 
 data = literal_assignments(os.path.join(ROOT, "bot", "kurdish_core.py"),
                            {"LANGUAGES", "MISSPELLINGS", "_PHRASE_ROWS",
-                            "GORANI_ROWS"})
+                            "GORANI_ROWS", "CORE_PHRASES"})
 langs = [[c, v[0], v[3]] for c, v in data["LANGUAGES"].items()]
 payload = {
     "languages": langs,
@@ -29,6 +29,7 @@ payload = {
     "misspellings": {k: v for k, v in data.get("MISSPELLINGS", {}).items()
                      if k != v},
     "gorani": data.get("GORANI_ROWS", []),
+    "core": data.get("CORE_PHRASES", {}),
 }
 html = open(os.path.join(ROOT, "website", "index.html"), encoding="utf-8").read()
 head = html.split("<script>")[0]
@@ -80,9 +81,23 @@ for (const [gor,ckb,en] of DATA.gorani) {
     }
   }
 }
+
+// Core phrases in all languages: concept columns across DATA.core
+const CORE = {};
+{
+  const langs = Object.keys(DATA.core||{});
+  const n = langs.length ? DATA.core[langs[0]].length : 0;
+  for (let i=0;i<n;i++) for (const s of langs) {
+    const a=(DATA.core[s][i]||"").trim(); if(!a) continue;
+    for (const t of langs) {
+      const v=(DATA.core[t][i]||"").trim(); if(!v||t===s) continue;
+      const k=s+"|"+t+"|"+keyOf(a); if(!(k in CORE)) CORE[k]=v;
+    }
+  }
+}
 function phraseLookup(text,src,tgt){
   const k=src+"|"+tgt+"|"+keyOf(text);
-  let hit=PHRASES[k]||GORANI[k];
+  let hit=PHRASES[k]||GORANI[k]||CORE[k];
   if(hit && (tgt==="en"||tgt==="tr")) hit=hit.charAt(0).toUpperCase()+hit.slice(1);
   return hit||null;
 }

@@ -146,7 +146,8 @@ class TestPhrases(unittest.TestCase):
             "The committee published its annual report yesterday",
             "en", "ckb"))
         self.assertIsNone(core.phrase_translate("سڵاو", "ckb", "ckb"))
-        self.assertIsNone(core.phrase_translate("hello", "en", "de"))
+        # Core phrases now cover all languages (2026-12-25 batch #2).
+        self.assertEqual(core.phrase_translate("hello", "en", "de"), "Hallo")
 
 
 class TestPostEdit(unittest.TestCase):
@@ -331,6 +332,86 @@ class TestGorani(unittest.TestCase):
                          "إنها تمطر")
         self.assertEqual(core.phrase_translate("برسمە", "ckb", "en"),
                          "I am hungry")
+
+
+class TestBatch2(unittest.TestCase):
+    def test_new_phrases(self):
+        cases = [
+            ("گەشتەکەم سبەی دەست پێ دەکات", "ckb", "en",
+             "My trip starts tomorrow"),
+            ("My trip starts tomorrow", "en", "ckb",
+             "گەشتەکەم سبەی دەست پێ دەکات"),
+            ("سوور", "ckb", "en", "Red"),
+            ("Red", "en", "ar", "أحمر"),
+            ("دڵ", "ckb", "tr", "Kalp"),
+            ("حەزم لە تۆپی پێیە", "ckb", "en", "I like football"),
+            ("زیرەکیی دەستکرد", "ckb", "en", "Artificial intelligence"),
+            ("ئەمڕۆ زۆر دڵخۆشم", "ckb", "fa", "امروز خیلی خوشحالم"),
+        ]
+        for text, src, tgt, expected in cases:
+            with self.subTest(text=text, src=src, tgt=tgt):
+                self.assertEqual(core.phrase_translate(text, src, tgt),
+                                 expected)
+
+    def test_new_corrections(self):
+        for wrong, right in {"فروکەخانە": "فڕۆکەخانە", "هۆتیل": "هۆتێل",
+                             "دلخۆش": "دڵخۆش", "روبار": "ڕووبار",
+                             "گۆل": "گۆڵ", "ماڵپەر": "ماڵپەڕ"}.items():
+            with self.subTest(wrong=wrong):
+                result = core.correct_sorani(wrong)
+                self.assertEqual(result.text, right)
+                self.assertTrue(result.changed)
+
+    def test_new_gorani(self):
+        cases = [
+            ("یۆ", "gor", "ckb", "یەک"),
+            ("یەک", "ckb", "gor", "یۆ"),
+            ("دەگا", "gor", "en", "Village"),
+            ("مەزانوو", "gor", "ckb", "دەزانم"),
+            ("ئاسمان", "gor", "en", "Sky"),
+        ]
+        for text, src, tgt, expected in cases:
+            with self.subTest(text=text, src=src, tgt=tgt):
+                self.assertEqual(core.phrase_translate(text, src, tgt),
+                                 expected)
+
+
+class TestCoreAllLanguages(unittest.TestCase):
+    def test_core_coverage(self):
+        self.assertEqual(set(core.CORE_PHRASES), set(core.LANGUAGES))
+        for lang, row in core.CORE_PHRASES.items():
+            self.assertEqual(len(row), len(core.CORE_CONCEPTS), lang)
+            filled = [x for x in row if x.strip()]
+            self.assertGreaterEqual(len(filled), 15, lang)
+
+    def test_core_phrases(self):
+        cases = [
+            ("Silav", "ku", "ckb", "سڵاو"),
+            ("سڵاو", "ckb", "ku", "Silav"),
+            ("Спасибо", "ru", "ckb", "سوپاس"),
+            ("سوپاس", "ckb", "zh", "谢谢"),
+            ("ありがとう", "ja", "en", "Thank you"),
+            ("Danke", "de", "ckb", "سوپاس"),
+            ("Hello", "en", "ko", "안녕하세요"),
+            ("شكراً", "ar", "de", "Danke"),
+            ("وەشەنی؟", "gor", "ru", "Как дела?"),
+            ("Привет", "ru", "gor", "سڵام"),
+            ("ئاو", "ckb", "am", "ውሃ"),
+            ("Շնորհակալություն", "hy", "ckb", "سوپاس"),
+            ("Bonjour", "fr", "ckb", "سڵاو"),
+            ("سڵاو", "ckb", "hi", "नमस्ते"),
+            ("Asante", "sw", "en", "Thank you"),
+            ("خۆشم دەوێیت", "ckb", "es", "Te quiero"),
+        ]
+        for text, src, tgt, expected in cases:
+            with self.subTest(text=text, src=src, tgt=tgt):
+                self.assertEqual(core.phrase_translate(text, src, tgt),
+                                 expected)
+
+    def test_existing_rows_still_win(self):
+        self.assertEqual(
+            core.phrase_translate("hello, how are you", "en", "ckb"),
+            "سڵاو، چۆنیت؟")
 
 
 if __name__ == "__main__":

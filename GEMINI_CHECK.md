@@ -261,3 +261,250 @@ Ask Gemini Pro: ئایا ئەم دەستەواژە و ڕێنووسانە ڕاس�
 - درۆ | درۆ | Lie / false
 
 Note: 24 Hawrami rows + 20 daily words already verified by Gemini Pro on 2026-12-25 and incorporated; uncertain Hawrami rows excluded pending check.
+
+
+## Batch 2026-12-25 #2 — unverified, for Gemini Pro check
+
+### 100 new phrases (ckb | en | ar | fa | tr)
+- گەشتەکەم سبەی دەست پێ دەکات | My trip starts tomorrow | تبدأ رحلتي غدًا | سفرم فردا شروع می‌شود | Yolculuğum yarın başlıyor
+- دەمەوێت ژوورێک حجز بکەم | I want to book a room | أريد حجز غرفة | می‌خواهم یک اتاق رزرو کنم | Bir oda ayırtmak istiyorum
+- ژوورەکە بۆ دوو کەسە | The room is for two people | الغرفة لشخصين | اتاق برای دو نفر است | Oda iki kişilik
+- نانی بەیانی لە نرخەکەدایە؟ | Is breakfast included in the price? | هل الفطور مشمول في السعر؟ | صبحانه در قیمت حساب شده است؟ | Kahvaltı fiyata dahil mi?
+- کلیلەکەی ژوورەکەم ون کردووە | I lost my room key | فقدت مفتاح غرفتي | کلید اتاقم را گم کرده‌ام | Oda anahtarımı kaybettim
+- فڕۆکەکە دوا کەوتووە | The flight is delayed | تأخرت الرحلة | پرواز تأخیر دارد | Uçuş gecikti
+- گەشتەکە چەند کاتژمێر دەخایەنێت؟ | How many hours does the trip take? | كم ساعة تستغرق الرحلة؟ | سفر چند ساعت طول می‌کشد؟ | Yolculuk kaç saat sürüyor?
+- پاسپۆرتەکەت ئامادە بکە | Prepare your passport | جهّز جواز سفرك | گذرنامه‌ات را آماده کن | Pasaportunu hazırla
+- دەمەوێت لە پەنجەرەکە دابنیشم | I want to sit by the window | أريد الجلوس بجانب النافذة | می‌خواهم کنار پنجره بنشینم | Pencere kenarında oturmak istiyorum
+- گەشتێکی خۆشت بۆ دەخوازم | I wish you a nice trip | أتمنى لك رحلة سعيدة | سفر خوبی برایت آرزو می‌کنم | İyi yolculuklar dilerim
+- دەمەوێت هەژمارێکی بانکی بکەمەوە | I want to open a bank account | أريد فتح حساب مصرفي | می‌خواهم یک حساب بانکی باز کنم | Bir banka hesabı açmak istiyorum
+- پارەکەم لە بانکەکە دانا | I put my money in the bank | وضعت أموالي في البنك | پولم را در بانک گذاشتم | Paramı bankaya yatırdım
+- دەتوانم پارە بگۆڕمەوە؟ | Can I exchange money? | هل يمكنني صرف النقود؟ | می‌توانم پول تبدیل کنم؟ | Para bozdurabilir miyim?
+- نرخی دۆلار ئەمڕۆ چەندە؟ | What is the dollar rate today? | كم سعر الدولار اليوم؟ | قیمت دلار امروز چقدر است؟ | Bugün dolar kuru ne kadar?
+- قەرزەکەم دەدەمەوە | I will pay back my debt | سأسدد ديني | بدهی‌ام را پس می‌دهم | Borcumu ödeyeceğim
+- پارەی پێویستم نییە | I do not have enough money | ليس لدي مال كافٍ | پول کافی ندارم | Yeterli param yok
+- ئەمە زۆر گرانە، داشکاندن بکە | This is very expensive, give a discount | هذا غالٍ جدًا، اعمل خصمًا | این خیلی گران است، تخفیف بده | Bu çok pahalı, indirim yap
+- وەسڵەکەم پێ بدە | Give me the receipt | أعطني الإيصال | رسید را به من بده | Fişi bana ver
+- بە نەقدی دەیدەم | I will pay in cash | سأدفع نقدًا | نقدی پرداخت می‌کنم | Nakit ödeyeceğim
+- مووچەکەم هێشتا نەهاتووە | My salary has not arrived yet | راتبي لم يصل بعد | حقوقم هنوز نرسیده است | Maaşım henüz gelmedi
+- ژمارەی تەلەفۆنەکەت چەندە؟ | What is your phone number? | ما رقم هاتفك؟ | شماره تلفنت چیست؟ | Telefon numaran ne?
+- پەیوەندیم پێوە بکە | Call me | اتصل بي | به من زنگ بزن | Beni ara
+- نامەیەکم بۆ بنێرە | Send me a message | أرسل لي رسالة | برایم پیام بفرست | Bana mesaj gönder
+- ئینتەرنێتەکە کار ناکات | The internet is not working | الإنترنت لا يعمل | اینترنت کار نمی‌کند | İnternet çalışmıyor
+- وشەی نهێنیی وایفایەکە چییە؟ | What is the wifi password? | ما كلمة سر الواي فاي؟ | رمز وای‌فای چیست؟ | Wifi şifresi nedir?
+- مۆبایلەکەم دەنگ نادات | My phone has no sound | هاتفي بلا صوت | گوشی‌ام صدا ندارد | Telefonumun sesi yok
+- وێنەیەکم بۆ بنێرە | Send me a photo | أرسل لي صورة | برایم عکس بفرست | Bana fotoğraf gönder
+- دەنگت نابیستم | I cannot hear you | لا أسمعك | صدایت را نمی‌شنوم | Seni duyamıyorum
+- پەیوەندییەکە پچڕا | The call was cut off | انقطع الاتصال | تماس قطع شد | Arama kesildi
+- شەحنی مۆبایلەکەم کەمە | My phone battery is low | بطارية هاتفي منخفضة | شارژ گوشی‌ام کم است | Telefonumun şarjı az
+- ئەمڕۆ زۆر دڵخۆشم | I am very happy today | أنا سعيد جدًا اليوم | امروز خیلی خوشحالم | Bugün çok mutluyum
+- دڵم تەنگە | I feel sad | أشعر بالحزن | دلم گرفته است | Üzgün hissediyorum
+- تووڕەم | I am angry | أنا غاضب | عصبانی هستم | Kızgınım
+- دەترسم | I am afraid | أنا خائف | می‌ترسم | Korkuyorum
+- شەرم دەکەم | I feel shy | أشعر بالخجل | خجالت می‌کشم | Utanıyorum
+- زۆر سەرسام بووم | I was very surprised | تفاجأت كثيرًا | خیلی تعجب کردم | Çok şaşırdım
+- ئارامم | I am calm | أنا هادئ | آرام هستم | Sakinim
+- نیگەرانم بۆ تۆ | I am worried about you | أنا قلق عليك | نگران تو هستم | Senin için endişeleniyorum
+- هیوام وایە باش بیت | I hope you are well | آمل أن تكون بخير | امیدوارم خوب باشی | Umarım iyisindir
+- دڵم خۆشە بە بینینت | I am glad to see you | سعيد برؤيتك | از دیدنت خوشحالم | Seni gördüğüme sevindim
+- ئەمڕۆ چ ڕۆژێکە؟ | What day is today? | ما اليوم؟ | امروز چه روزی است؟ | Bugün günlerden ne?
+- سبەی هەینییە | Tomorrow is Friday | غدًا الجمعة | فردا جمعه است | Yarın cuma
+- کاتژمێر پێنجە | It is five o'clock | الساعة الخامسة | ساعت پنج است | Saat beş
+- نیو کاتژمێر ماوە | Half an hour is left | تبقى نصف ساعة | نیم ساعت مانده است | Yarım saat kaldı
+- هەفتەی ڕابردوو | Last week | الأسبوع الماضي | هفته گذشته | Geçen hafta
+- مانگی داهاتوو | Next month | الشهر القادم | ماه آینده | Gelecek ay
+- ساڵی ڕابردوو گەشتم کرد | I traveled last year | سافرت العام الماضي | سال گذشته سفر کردم | Geçen yıl seyahat ettim
+- لە کاتی خۆیدا وەرە | Come on time | تعال في الوقت المحدد | سر وقت بیا | Zamanında gel
+- درەنگ کەوتووم | I am late | أنا متأخر | دیر کرده‌ام | Geç kaldım
+- کاتمان کەمە | We have little time | وقتنا قليل | وقتمان کم است | Az zamanımız var
+- سوور | Red | أحمر | قرمز | Kırmızı
+- شین | Blue | أزرق | آبی | Mavi
+- سەوز | Green | أخضر | سبز | Yeşil
+- زەرد | Yellow | أصفر | زرد | Sarı
+- ڕەش | Black | أسود | سیاه | Siyah
+- سپی | White | أبيض | سفید | Beyaz
+- پەمەیی | Pink | وردي | صورتی | Pembe
+- قاوەیی | Brown | بني | قهوه‌ای | Kahverengi
+- خۆڵەمێشی | Grey | رمادي | خاکستری | Gri
+- ڕەنگەکەی جوانە | Its color is beautiful | لونه جميل | رنگش زیباست | Rengi güzel
+- سەر | Head | رأس | سر | Baş
+- دەست | Hand | يد | دست | El
+- چاو | Eye | عين | چشم | Göz
+- گوێ | Ear | أذن | گوش | Kulak
+- لووت | Nose | أنف | بینی | Burun
+- دەم | Mouth | فم | دهان | Ağız
+- دڵ | Heart | قلب | قلب | Kalp
+- پێ | Foot | قدم | پا | Ayak
+- قۆڵم دەئێشێت | My arm hurts | ذراعي تؤلمني | بازویم درد می‌کند | Kolum ağrıyor
+- خوێن دەدەم | I am bleeding | أنزف | خونریزی دارم | Kanıyorum
+- شاخەکان بەرزن | The mountains are high | الجبال عالية | کوه‌ها بلندند | Dağlar yüksek
+- ڕووبارەکە گەورەیە | The river is big | النهر كبير | رودخانه بزرگ است | Nehir büyük
+- دارەکان سەوزن | The trees are green | الأشجار خضراء | درخت‌ها سبزند | Ağaçlar yeşil
+- خۆر هەڵهاتووە | The sun has risen | أشرقت الشمس | خورشید طلوع کرده است | Güneş doğdu
+- مانگ جوانە ئەمشەو | The moon is beautiful tonight | القمر جميل الليلة | ماه امشب زیباست | Ay bu gece güzel
+- ئاسمان شینە | The sky is blue | السماء زرقاء | آسمان آبی است | Gökyüzü mavi
+- گوڵەکان بۆنی خۆشە | The flowers smell nice | رائحة الزهور جميلة | گل‌ها بوی خوبی می‌دهند | Çiçekler güzel kokuyor
+- دەریا گەورەیە | The sea is big | البحر كبير | دریا بزرگ است | Deniz büyük
+- زەوی تەڕە دوای باران | The ground is wet after the rain | الأرض مبتلة بعد المطر | زمین بعد از باران خیس است | Yağmurdan sonra yer ıslak
+- باڵندەکان دەفڕن | The birds are flying | الطيور تطير | پرنده‌ها پرواز می‌کنند | Kuşlar uçuyor
+- حەزم لە تۆپی پێیە | I like football | أحب كرة القدم | فوتبال را دوست دارم | Futbolu severim
+- یارییەکە کەی دەست پێ دەکات؟ | When does the match start? | متى تبدأ المباراة؟ | مسابقه کی شروع می‌شود؟ | Maç ne zaman başlıyor?
+- تیمەکەمان بردەوە | Our team won | فاز فريقنا | تیم ما برد | Takımımız kazandı
+- ڕۆژانە وەرزش دەکەم | I exercise every day | أتمرن كل يوم | هر روز ورزش می‌کنم | Her gün spor yaparım
+- دەمەوێت مەلە بکەم | I want to swim | أريد السباحة | می‌خواهم شنا کنم | Yüzmek istiyorum
+- ڕاکردن بۆ تەندروستی باشە | Running is good for health | الجري مفيد للصحة | دویدن برای سلامتی خوب است | Koşmak sağlık için iyidir
+- گۆڵێکی جوان بوو | It was a beautiful goal | كان هدفًا جميلًا | گل زیبایی بود | Güzel bir goldü
+- یاریزانەکە بریندار بوو | The player was injured | أصيب اللاعب | بازیکن مصدوم شد | Oyuncu sakatlandı
+- مەشقەکە قورسە | The training is hard | التدريب صعب | تمرین سخت است | Antrenman zor
+- پاڵەوانەکە بردییەوە | The champion won | فاز البطل | قهرمان برد | Şampiyon kazandı
+- کۆمپیوتەرەکەم خاوە | My computer is slow | حاسوبي بطيء | کامپیوترم کند است | Bilgisayarım yavaş
+- بەرنامەکە دانابەزێت | The app will not download | التطبيق لا يُنزَّل | برنامه دانلود نمی‌شود | Uygulama indirilmiyor
+- وشەی نهێنییەکەم لەبیر کردووە | I forgot my password | نسيت كلمة المرور | رمز عبورم را فراموش کرده‌ام | Şifremi unuttum
+- فایلەکەم بۆ بنێرە | Send me the file | أرسل لي الملف | فایل را برایم بفرست | Dosyayı bana gönder
+- شاشەکە شکاوە | The screen is broken | الشاشة مكسورة | صفحه شکسته است | Ekran kırık
+- نوێکردنەوەیەک هەیە | There is an update | يوجد تحديث | یک به‌روزرسانی هست | Bir güncelleme var
+- زیرەکیی دەستکرد | Artificial intelligence | الذكاء الاصطناعي | هوش مصنوعی | Yapay zekâ
+- ئیمەیڵەکەم وەرنەگرت | I did not receive the email | لم أستلم البريد الإلكتروني | ایمیل را دریافت نکردم | E-postayı almadım
+- ماڵپەڕەکە ناکرێتەوە | The website will not open | الموقع لا يفتح | وب‌سایت باز نمی‌شود | Web sitesi açılmıyor
+- دەمەوێت فێری پرۆگرامسازی ببم | I want to learn programming | أريد تعلم البرمجة | می‌خواهم برنامه‌نویسی یاد بگیرم | Programlama öğrenmek istiyorum
+
+### 55 new spelling corrections (wrong -> right)
+- فروکەخانە -> فڕۆکەخانە
+- هۆتیل -> هۆتێل
+- بانکک -> بانک
+- حەجز -> حجز
+- بلیط -> بلیت
+- پاسپورت -> پاسپۆرت
+- سەفەر -> گەشت
+- دولار -> دۆلار
+- قەرزز -> قەرز
+- وەسل -> وەسڵ
+- نەقد -> نەقدی
+- تەلەفونەکەم -> تەلەفۆنەکەم
+- ئینتەرنیت -> ئینتەرنێت
+- وینە -> وێنە
+- دەنگگ -> دەنگ
+- شەحەن -> شەحن
+- دلخۆش -> دڵخۆش
+- دلتەنگ -> دڵتەنگ
+- تورە -> تووڕە
+- دەترسمم -> دەترسم
+- شەررم -> شەرم
+- سەرسامم -> سەرسام
+- نیگەرانن -> نیگەران
+- هیوامم -> هیوام
+- هەینی -> هەینییە
+- کاتژمێررر -> کاتژمێر
+- سور -> سوور
+- شینن -> شین
+- سەوزز -> سەوز
+- زەردە -> زەرد
+- سپیی -> سپی
+- پەمەی -> پەمەیی
+- قاوەی -> قاوەیی
+- سەرر -> سەر
+- دەستت -> دەست
+- چاوو -> چاو
+- گوی -> گوێ
+- لوت -> لووت
+- دەمم -> دەم
+- دل -> دڵ
+- شاخەکانن -> شاخەکان
+- روبار -> ڕووبار
+- دارەکانن -> دارەکان
+- خور -> خۆر
+- ئاسمانن -> ئاسمان
+- گول -> گوڵ
+- تۆپی پی -> تۆپی پێ
+- یاریەکە -> یارییەکە
+- وەرزشش -> وەرزش
+- مەلەکە -> مەلە
+- گۆل -> گۆڵ
+- یاریزانن -> یاریزان
+- کۆمپیوتەرر -> کۆمپیوتەر
+- ئیمەیل -> ئیمەیڵ
+- ماڵپەر -> ماڵپەڕ
+
+### 30 new Gorani rows (gorani | sorani | english)
+- یۆ | یەک | One
+- دوێ | دوو | Two
+- یەرێ | سێ | Three
+- چوار | چوار | Four
+- پەنج | پێنج | Five
+- شەش | شەش | Six
+- حەوت | حەوت | Seven
+- هەشت | هەشت | Eight
+- نۆ | نۆ | Nine
+- دە | دە | Ten
+- دەگا | گوند | Village
+- شار | شار | City
+- بازاڕ | بازاڕ | Market
+- مزگی | مزگەوت | Mosque
+- ئاسمان | ئاسمان | Sky
+- زەمین | زەوی | Earth / ground
+- دارێ | دار | Tree
+- گۆڵێ | گوڵ | Flower
+- هەور | هەور | Cloud
+- وا | با | Wind
+- دەریا | دەریا | Sea
+- ڕووبار | ڕووبار | River
+- شاخ | شاخ | Mountain
+- ڕا | ڕێگا | Road
+- دەس | دەست | Hand
+- پا | پێ / قاچ | Foot / leg
+- چەم | چاو | Eye
+- سەرە | سەر | Head
+- مەزانوو | دەزانم | I know
+- گەرەکمە | دەمەوێت | I want
+
+### Gorani uncertain, EXCLUDED pending check
+- سوورە (red?)
+- سەوزە (green?)
+- ئایر (fire?)
+- بۆرە (come!)
+- نیشتە (sit)
+- لوام (I went)
+- واتم (I said)
+
+### Core phrases all languages (20 concepts x 41 languages)
+Concepts: hello, how_are_you, thank_you, yes, no, please, sorry, good_morning, good_night, welcome, goodbye, i_love_you, help, where_is_it, water, food, friend, house, today, tomorrow
+- ckb: سڵاو|چۆنیت؟|سوپاس|بەڵێ|نەخێر|تکایە|ببوورە|بەیانیت باش|شەوت شاد|بەخێربێیت|خواحافیز|خۆشم دەوێیت|یارمەتی|لە کوێیە؟|ئاو|خواردن|هاوڕێ|ماڵ|ئەمڕۆ|سبەی
+- en: Hello|How are you?|Thank you|Yes|No|Please|Sorry|Good morning|Good night|Welcome|Goodbye|I love you|Help|Where is it?|Water|Food|Friend|House|Today|Tomorrow
+- ar: مرحباً|كيف حالك؟|شكراً|نعم|لا|من فضلك|آسف|صباح الخير|تصبح على خير|أهلاً وسهلاً|إلى اللقاء|أحبك|مساعدة|أين هو؟|ماء|طعام|صديق|بيت|اليوم|غداً
+- fa: سلام|حالت چطور است؟|ممنونم|بله|نه|لطفاً|ببخشید|صبح بخیر|شب بخیر|خوش آمدید|خداحافظ|دوستت دارم|کمک|کجاست؟|آب|غذا|دوست|خانه|امروز|فردا
+- tr: Merhaba|Nasılsın?|Teşekkür ederim|Evet|Hayır|Lütfen|Özür dilerim|Günaydın|İyi geceler|Hoş geldiniz|Hoşça kal|Seni seviyorum|Yardım|Nerede?|Su|Yemek|Arkadaş|Ev|Bugün|Yarın
+- gor: سڵام|وەشەنی؟|سپاس|بەڵێ|نەخێر||ببەخشە|سەباحەت وەش|شەوەت وەشە بۆ|بەخێر ئامای|خوات چەنی بۆ|وەشم گەرەکەنی|یاریدەم بدە||ئاوێ|| |یانە|ئارۆ|سبەی
+- ku: Silav|Tu çawa yî?|Spas|Erê|Na|Ji kerema xwe|Bibore|Beyanî baş|Şevbaş|Bi xêr hatî|Bi xatirê te|Ez ji te hez dikim|Alîkarî|Li ku ye?|Av|Xwarin|Heval|Mal|Îro|Sibê
+- ur: السلام علیکم|آپ کیسے ہیں؟|شکریہ|جی ہاں|نہیں|براہ کرم|معاف کیجیے|صبح بخیر|شب بخیر|خوش آمدید|خدا حافظ|میں تم سے محبت کرتا ہوں|مدد|کہاں ہے؟|پانی|کھانا|دوست|گھر|آج|کل
+- ps: سلام|ته څنګه یې؟|مننه|هو|نه|مهرباني وکړئ|بخښنه غواړم|سهار مو ښه|شپه مو ښه|ښه راغلاست|خدای پامان|زه له تا سره مینه لرم|مرسته|چېرته دی؟|اوبه|خواړه|ملګری|کور|نن|سبا
+- az: Salam|Necəsən?|Təşəkkür edirəm|Bəli|Xeyr|Zəhmət olmasa|Bağışlayın|Sabahınız xeyir|Gecəniz xeyrə|Xoş gəlmisiniz|Sağ olun|Səni sevirəm|Kömək|Haradadır?|Su|Yemək|Dost|Ev|Bu gün|Sabah
+- ru: Привет|Как дела?|Спасибо|Да|Нет|Пожалуйста|Извините|Доброе утро|Спокойной ночи|Добро пожаловать|До свидания|Я тебя люблю|Помощь|Где это?|Вода|Еда|Друг|Дом|Сегодня|Завтра
+- de: Hallo|Wie geht es dir?|Danke|Ja|Nein|Bitte|Entschuldigung|Guten Morgen|Gute Nacht|Willkommen|Auf Wiedersehen|Ich liebe dich|Hilfe|Wo ist es?|Wasser|Essen|Freund|Haus|Heute|Morgen
+- fr: Bonjour|Comment allez-vous?|Merci|Oui|Non|S'il vous plaît|Pardon|Bonjour|Bonne nuit|Bienvenue|Au revoir|Je t'aime|Aide|Où est-ce?|Eau|Nourriture|Ami|Maison|Aujourd'hui|Demain
+- es: Hola|¿Cómo estás?|Gracias|Sí|No|Por favor|Perdón|Buenos días|Buenas noches|Bienvenido|Adiós|Te quiero|Ayuda|¿Dónde está?|Agua|Comida|Amigo|Casa|Hoy|Mañana
+- it: Ciao|Come stai?|Grazie|Sì|No|Per favore|Scusa|Buongiorno|Buonanotte|Benvenuto|Arrivederci|Ti amo|Aiuto|Dov'è?|Acqua|Cibo|Amico|Casa|Oggi|Domani
+- pt: Olá|Como você está?|Obrigado|Sim|Não|Por favor|Desculpe|Bom dia|Boa noite|Bem-vindo|Adeus|Eu te amo|Ajuda|Onde fica?|Água|Comida|Amigo|Casa|Hoje|Amanhã
+- nl: Hallo|Hoe gaat het?|Dank je|Ja|Nee|Alsjeblieft|Sorry|Goedemorgen|Goedenacht|Welkom|Tot ziens|Ik hou van je|Help|Waar is het?|Water|Eten|Vriend|Huis|Vandaag|Morgen
+- sv: Hej|Hur mår du?|Tack|Ja|Nej|Snälla|Förlåt|God morgon|God natt|Välkommen|Hej då|Jag älskar dig|Hjälp|Var är det?|Vatten|Mat|Vän|Hus|Idag|Imorgon
+- da: Hej|Hvordan har du det?|Tak|Ja|Nej|Venligst|Undskyld|Godmorgen|Godnat|Velkommen|Farvel|Jeg elsker dig|Hjælp|Hvor er det?|Vand|Mad|Ven|Hus|I dag|I morgen
+- no: Hei|Hvordan har du det?|Takk|Ja|Nei|Vær så snill|Unnskyld|God morgen|God natt|Velkommen|Ha det|Jeg elsker deg|Hjelp|Hvor er det?|Vann|Mat|Venn|Hus|I dag|I morgen
+- fi: Hei|Mitä kuuluu?|Kiitos|Kyllä|Ei|Ole hyvä|Anteeksi|Hyvää huomenta|Hyvää yötä|Tervetuloa|Näkemiin|Rakastan sinua|Apua|Missä se on?|Vesi|Ruoka|Ystävä|Talo|Tänään|Huomenna
+- pl: Cześć|Jak się masz?|Dziękuję|Tak|Nie|Proszę|Przepraszam|Dzień dobry|Dobranoc|Witamy|Do widzenia|Kocham cię|Pomocy|Gdzie to jest?|Woda|Jedzenie|Przyjaciel|Dom|Dzisiaj|Jutro
+- uk: Привіт|Як справи?|Дякую|Так|Ні|Будь ласка|Вибачте|Доброго ранку|На добраніч|Ласкаво просимо|До побачення|Я тебе кохаю|Допомога|Де це?|Вода|Їжа|Друг|Дім|Сьогодні|Завтра
+- cs: Ahoj|Jak se máš?|Děkuji|Ano|Ne|Prosím|Promiň|Dobré ráno|Dobrou noc|Vítejte|Nashledanou|Miluji tě|Pomoc|Kde to je?|Voda|Jídlo|Přítel|Dům|Dnes|Zítra
+- el: Γεια σου|Τι κάνεις;|Ευχαριστώ|Ναι|Όχι|Παρακαλώ|Συγγνώμη|Καλημέρα|Καληνύχτα|Καλώς ήρθες|Αντίο|Σ' αγαπώ|Βοήθεια|Πού είναι;|Νερό|Φαγητό|Φίλος|Σπίτι|Σήμερα|Αύριο
+- he: שלום|מה שלומך?|תודה|כן|לא|בבקשה|סליחה|בוקר טוב|לילה טוב|ברוך הבא|להתראות|אני אוהב אותך|עזרה|איפה זה?|מים|אוכל|חבר|בית|היום|מחר
+- hi: नमस्ते|आप कैसे हैं?|धन्यवाद|हाँ|नहीं|कृपया|माफ़ कीजिए|सुप्रभात|शुभ रात्रि|स्वागत है|अलविदा|मैं तुमसे प्यार करता हूँ|मदद|यह कहाँ है?|पानी|खाना|दोस्त|घर|आज|कल
+- bn: হ্যালো|আপনি কেমন আছেন?|ধন্যবাদ|হ্যাঁ|না|অনুগ্রহ করে|দুঃখিত|সুপ্রভাত|শুভ রাত্রি|স্বাগতম|বিদায়|আমি তোমাকে ভালোবাসি|সাহায্য|এটা কোথায়?|পানি|খাবার|বন্ধু|বাড়ি|আজ|আগামীকাল
+- ta: வணக்கம்|எப்படி இருக்கீங்க?|நன்றி|ஆம்|இல்லை|தயவுசெய்து|மன்னிக்கவும்|காலை வணக்கம்|இரவு வணக்கம்|வரவேற்கிறோம்|போய் வருகிறேன்|நான் உன்னை காதலிக்கிறேன்|உதவி|இது எங்கே?|தண்ணீர்|உணவு|நண்பன்|வீடு|இன்று|நாளை
+- te: నమస్కారం|మీరు ఎలా ఉన్నారు?|ధన్యవాదాలు|అవును|కాదు|దయచేసి|క్షమించండి|శుభోదయం|శుభ రాత్రి|స్వాగతం|వీడ్కోలు|నేను నిన్ను ప్రేమిస్తున్నాను|సహాయం|ఇది ఎక్కడ ఉంది?|నీరు|ఆహారం|స్నేహితుడు|ఇల్లు|ఈరోజు|రేపు
+- zh: 你好|你好吗？|谢谢|是|不|请|对不起|早上好|晚安|欢迎|再见|我爱你|帮助|它在哪里？|水|食物|朋友|房子|今天|明天
+- ja: こんにちは|お元気ですか？|ありがとう|はい|いいえ|お願いします|すみません|おはようございます|おやすみなさい|ようこそ|さようなら|愛しています|助けて|それはどこですか？|水|食べ物|友達|家|今日|明日
+- ko: 안녕하세요|어떻게 지내세요?|감사합니다|네|아니요|부탁합니다|죄송합니다|좋은 아침|안녕히 주무세요|환영합니다|안녕히 가세요|사랑해요|도와주세요|그것은 어디에 있습니까?|물|음식|친구|집|오늘|내일
+- id: Halo|Apa kabar?|Terima kasih|Ya|Tidak|Tolong|Maaf|Selamat pagi|Selamat malam|Selamat datang|Selamat tinggal|Aku cinta kamu|Bantuan|Di mana itu?|Air|Makanan|Teman|Rumah|Hari ini|Besok
+- ms: Helo|Apa khabar?|Terima kasih|Ya|Tidak|Sila|Maaf|Selamat pagi|Selamat malam|Selamat datang|Selamat tinggal|Saya cinta awak|Tolong|Di mana ia?|Air|Makanan|Kawan|Rumah|Hari ini|Esok
+- th: สวัสดี|สบายดีไหม?|ขอบคุณ|ใช่|ไม่|กรุณา|ขอโทษ|สวัสดีตอนเช้า|ราตรีสวัสดิ์|ยินดีต้อนรับ|ลาก่อน|ฉันรักคุณ|ช่วยด้วย|มันอยู่ที่ไหน?|น้ำ|อาหาร|เพื่อน|บ้าน|วันนี้|พรุ่งนี้
+- vi: Xin chào|Bạn khỏe không?|Cảm ơn|Vâng|Không|Làm ơn|Xin lỗi|Chào buổi sáng|Chúc ngủ ngon|Chào mừng|Tạm biệt|Tôi yêu bạn|Giúp đỡ|Nó ở đâu?|Nước|Thức ăn|Bạn|Nhà|Hôm nay|Ngày mai
+- tl: Kamusta|Kamusta ka?|Salamat|Oo|Hindi|Pakiusap|Paumanhin|Magandang umaga|Magandang gabi|Maligayang pagdating|Paalam|Mahal kita|Tulong|Nasaan ito?|Tubig|Pagkain|Kaibigan|Bahay|Ngayon|Bukas
+- sw: Jambo|Habari yako?|Asante|Ndiyo|Hapana|Tafadhali|Samahani|Habari za asubuhi|Usiku mwema|Karibu|Kwaheri|Nakupenda|Msaada|Iko wapi?|Maji|Chakula|Rafiki|Nyumba|Leo|Kesho
+- am: ሰላም|እንዴት ነህ?|አመሰግናለሁ|አዎ|አይ|እባክዎ|ይቅርታ|እንደምን አደርክ|መልካም ምሽት|እንኳን ደህና መጣህ|ቻው|እወድሻለሁ|እርዳታ|የት ነው?|ውሃ|ምግብ|ጓደኛ|ቤት|ዛሬ|ነገ
+- hy: Բարև|Ինչպե՞ս ես|Շնորհակալություն|Այո|Ոչ|Խնդրում եմ|Ներողություն|Բարի լույս|Բարի գիշեր|Բարի գալուստ|Ցտեսություն|Ես սիրում եմ քեզ|Օգնություն|Որտե՞ղ է դա|Ջուր|Սնունդ|Ընկեր|Տուն|Այսօր|Վաղը
