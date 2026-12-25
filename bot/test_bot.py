@@ -414,5 +414,42 @@ class TestCoreAllLanguages(unittest.TestCase):
             "سڵاو، چۆنیت؟")
 
 
+class TestBatch3(unittest.TestCase):
+    def test_counts(self):
+        self.assertGreaterEqual(len(core._PHRASE_ROWS), 500)
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 340)
+        self.assertGreaterEqual(len(core.GORANI_ROWS), 130)
+        self.assertEqual(len(core.CORE_CONCEPTS), 40)
+
+    def test_gemini_travel(self):
+        cases = [
+            ("دەمەوێت ژوورێک بگرم", "ckb", "en", "I would like to book a room"),
+            ("نرخی یەک شەو چەندە؟", "ckb", "ar", "كم سعر الليلة الواحدة؟"),
+            ("کاتی چوونەدەرەوە کەیە؟", "ckb", "en", "What time is check-out?"),
+            ("Can I have the receipt?", "en", "ckb", "پسوولەکەم پێ دەدەیت؟"),
+            ("دەمەوێت پارە بگۆڕمەوە", "ckb", "tr", "Para bozdurmak istiyorum"),
+        ]
+        for text, src, tgt, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(core.phrase_translate(text, src, tgt), expected)
+
+    def test_core_new_concepts(self):
+        cases = [
+            ("How much?", "en", "ja", "いくらですか？"),
+            ("ئێوارەت باش", "ckb", "ru", "Добрый вечер"),
+            ("I am hungry", "en", "ckb", "برسیمە"),
+            ("گران", "ckb", "de", "Teuer"),
+            ("No entiendo", "es", "ckb", "تێناگەم"),
+            ("دڵخۆشم", "ckb", "ko", "행복해요"),
+        ]
+        for text, src, tgt, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(core.phrase_translate(text, src, tgt), expected)
+
+    def test_batch3_gorani_and_correction(self):
+        self.assertEqual(core.phrase_translate("برسێنا", "gor", "ckb"), "برسیمە")
+        self.assertEqual(core.correct_sorani("ماموستاکە هات").text, "مامۆستاکە هات")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

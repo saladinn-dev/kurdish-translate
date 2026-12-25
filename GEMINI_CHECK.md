@@ -508,3 +508,225 @@ Concepts: hello, how_are_you, thank_you, yes, no, please, sorry, good_morning, g
 - sw: Jambo|Habari yako?|Asante|Ndiyo|Hapana|Tafadhali|Samahani|Habari za asubuhi|Usiku mwema|Karibu|Kwaheri|Nakupenda|Msaada|Iko wapi?|Maji|Chakula|Rafiki|Nyumba|Leo|Kesho
 - am: ሰላም|እንዴት ነህ?|አመሰግናለሁ|አዎ|አይ|እባክዎ|ይቅርታ|እንደምን አደርክ|መልካም ምሽት|እንኳን ደህና መጣህ|ቻው|እወድሻለሁ|እርዳታ|የት ነው?|ውሃ|ምግብ|ጓደኛ|ቤት|ዛሬ|ነገ
 - hy: Բարև|Ինչպե՞ս ես|Շնորհակալություն|Այո|Ոչ|Խնդրում եմ|Ներողություն|Բարի լույս|Բարի գիշեր|Բարի գալուստ|Ցտեսություն|Ես սիրում եմ քեզ|Օգնություն|Որտե՞ղ է դա|Ջուր|Սնունդ|Ընկեր|Տուն|Այսօր|Վաղը
+
+
+## Batch 3 (2026-12-25) — please verify
+
+### Travel (Gemini-verified, fa/tr added)
+- دەمەوێت ژوورێک بگرم | I would like to book a room | أود حجز غرفة | می‌خواهم یک اتاق رزرو کنم | Bir oda ayırtmak istiyorum
+- نرخی یەک شەو چەندە؟ | How much is it per night? | كم سعر الليلة الواحدة؟ | قیمت یک شب چقدر است؟ | Gecelik fiyatı ne kadar?
+- کلیلەکەم لەبیر کردووە | I forgot my key | لقد نسيت مفتاحي | کلیدم را فراموش کرده‌ام | Anahtarımı unuttum
+- کاتی چوونەدەرەوە کەیە؟ | What time is check-out? | متى موعد تسجيل المغادرة؟ | زمان خروج چه ساعتی است؟ | Çıkış saati ne zaman?
+- ئەمە بایی چەندە؟ | How much does this cost? | كم سعر هذا؟ | این چقدر قیمت دارد؟ | Bu ne kadar?
+- نزیکترین ئامێری ڕاکێشانی پارە لە کوێیە؟ | Where is the nearest ATM? | أين أقرب جهاز صراف آلي؟ | نزدیک‌ترین دستگاه خودپرداز کجاست؟ | En yakın ATM nerede?
+- پسوولەکەم پێ دەدەیت؟ | Can I have the receipt? | هل يمكنني الحصول على الإيصال؟ | می‌توانم رسید را بگیرم؟ | Fişi alabilir miyim?
+- دەمەوێت پارە بگۆڕمەوە | I want to exchange money | أريد تصريف العملة | می‌خواهم پول تبدیل کنم | Para bozdurmak istiyorum
+
+### New phrase rows (family/school/health/shopping/transport/home/verbs)
+- خێزانەکەم لە هەولێر دەژین | My family lives in Erbil | عائلتي تعيش في أربيل | خانواده‌ام در اربیل زندگی می‌کنند | Ailem Erbil'de yaşıyor
+- دایکم مامۆستایە | My mother is a teacher | أمي معلمة | مادرم معلم است | Annem öğretmen
+- باوکم لە بازاڕ کار دەکات | My father works in the market | أبي يعمل في السوق | پدرم در بازار کار می‌کند | Babam pazarda çalışıyor
+- براکەم لە من گەورەترە | My brother is older than me | أخي أكبر مني | برادرم از من بزرگ‌تر است | Ağabeyim benden büyük
+- خوشکەکەم لە زانکۆ دەخوێنێت | My sister studies at university | أختي تدرس في الجامعة | خواهرم در دانشگاه درس می‌خواند | Kız kardeşim üniversitede okuyor
+- منداڵەکە دەگریت | The child is crying | الطفل يبكي | بچه گریه می‌کند | Çocuk ağlıyor
+- هاوسەرەکەم لە ماڵەوەیە | My spouse is at home | زوجي في البيت | همسرم در خانه است | Eşim evde
+- باپیرەم چیرۆک دەگێڕێتەوە | My grandfather tells stories | جدي يروي القصص | پدربزرگم قصه تعریف می‌کند | Dedem hikaye anlatıyor
+- نەنکم نانی گەرم دەکات | My grandmother makes hot bread | جدتي تصنع خبزاً ساخناً | مادربزرگم نان گرم درست می‌کند | Ninem sıcak ekmek yapıyor
+- ئامۆزاکەم سەردانمان دەکات | My cousin visits us | ابن عمي يزورنا | پسرعمویم به دیدن ما می‌آید | Kuzenim bizi ziyaret ediyor
+- کچەکەم پێنج ساڵانە | My daughter is five years old | ابنتي عمرها خمس سنوات | دخترم پنج ساله است | Kızım beş yaşında
+- کوڕەکەم یاری تۆپی پێ دەکات | My son plays football | ابني يلعب كرة القدم | پسرم فوتبال بازی می‌کند | Oğlum futbol oynuyor
+- خێزانەکەمان گەورەیە | Our family is big | عائلتنا كبيرة | خانواده ما بزرگ است | Ailemiz büyük
+- لەگەڵ هاوڕێکانم دەچمە دەرەوە | I go out with my friends | أخرج مع أصدقائي | با دوستانم بیرون می‌روم | Arkadaşlarımla dışarı çıkıyorum
+- دراوسێکەمان کەسێکی باشە | Our neighbour is a good person | جارنا شخص طيب | همسایه ما آدم خوبی است | Komşumuz iyi bir insan
+- قوتابییەکە وانەکەی دەخوێنێت | The student is studying the lesson | الطالب يدرس الدرس | دانش‌آموز درس را می‌خواند | Öğrenci dersi çalışıyor
+- مامۆستاکە پرسیار دەکات | The teacher asks a question | المعلم يطرح سؤالاً | معلم سؤال می‌پرسد | Öğretmen soru soruyor
+- تاقیکردنەوەکە سبەیە | The exam is tomorrow | الامتحان غداً | امتحان فردا است | Sınav yarın
+- کتێبخانەکە لە کوێیە؟ | Where is the library? | أين المكتبة؟ | کتابخانه کجاست؟ | Kütüphane nerede?
+- دەمەوێت فێری ئینگلیزی ببم | I want to learn English | أريد تعلم الإنجليزية | می‌خواهم انگلیسی یاد بگیرم | İngilizce öğrenmek istiyorum
+- زانکۆکە لە شارەکەدایە | The university is in the city | الجامعة في المدينة | دانشگاه در شهر است | Üniversite şehirde
+- پۆلەکەمان بیست قوتابی تێدایە | Our class has twenty students | فصلنا فيه عشرون طالباً | کلاس ما بیست دانش‌آموز دارد | Sınıfımızda yirmi öğrenci var
+- ئەرکی ماڵەوەم تەواو کرد | I finished my homework | أنهيت واجبي المنزلي | تکلیفم را تمام کردم | Ödevimi bitirdim
+- قەڵەمەکەم ون بووە | I lost my pen | فقدت قلمي | خودکارم را گم کرده‌ام | Kalemimi kaybettim
+- وانەکە کاتژمێر نۆ دەست پێ دەکات | The lesson starts at nine | يبدأ الدرس في الساعة التاسعة | درس ساعت نه شروع می‌شود | Ders saat dokuzda başlıyor
+- نمرەی باشم وەرگرت | I got a good grade | حصلت على درجة جيدة | نمره خوبی گرفتم | İyi not aldım
+- دەفتەرێکی نوێم کڕی | I bought a new notebook | اشتريت دفتراً جديداً | یک دفتر جدید خریدم | Yeni bir defter aldım
+- قوتابخانەکە نزیکە لە ماڵمان | The school is near our house | المدرسة قريبة من بيتنا | مدرسه نزدیک خانه ماست | Okul evimize yakın
+- مامۆستاکە بە هێمنی قسە دەکات | The teacher speaks calmly | المعلم يتكلم بهدوء | معلم آرام صحبت می‌کند | Öğretmen sakin konuşuyor
+- دەمەوێت ببمە پزیشک | I want to become a doctor | أريد أن أصبح طبيباً | می‌خواهم پزشک شوم | Doktor olmak istiyorum
+- سەرم زۆر دێشێت | I have a bad headache | رأسي يؤلمني كثيراً | سرم خیلی درد می‌کند | Başım çok ağrıyor
+- تایەکی بەرزم هەیە | I have a high fever | عندي حمى عالية | تب بالایی دارم | Yüksek ateşim var
+- پزیشکەکە دەرمانی بۆ نووسیم | The doctor prescribed medicine for me | وصف لي الطبيب دواءً | پزشک برایم دارو نوشت | Doktor bana ilaç yazdı
+- دەرمانخانەکە کراوەیە؟ | Is the pharmacy open? | هل الصيدلية مفتوحة؟ | داروخانه باز است؟ | Eczane açık mı?
+- دەبێت پشوو بدەیت | You should rest | يجب أن ترتاح | باید استراحت کنی | Dinlenmelisin
+- ئازاری گەدەم هەیە | I have stomach pain | عندي ألم في المعدة | معده‌ام درد می‌کند | Midem ağrıyor
+- چاوەکانم ماندوون | My eyes are tired | عيناي متعبتان | چشم‌هایم خسته‌اند | Gözlerim yorgun
+- دەمەوێت چاوم بپشکنم | I want to get my eyes checked | أريد فحص عيني | می‌خواهم چشم‌هایم را معاینه کنم | Gözlerimi kontrol ettirmek istiyorum
+- خوێنم پێویستە بپشکنرێت | My blood needs to be tested | يجب فحص دمي | خونم باید آزمایش شود | Kanımın test edilmesi gerekiyor
+- ددانم دێشێت | My tooth hurts | سني يؤلمني | دندانم درد می‌کند | Dişim ağrıyor
+- پزیشکی ددان لە کوێیە؟ | Where is the dentist? | أين طبيب الأسنان؟ | دندان‌پزشک کجاست؟ | Dişçi nerede?
+- هەست بە باشتر دەکەم ئەمڕۆ | I feel better today | أشعر بتحسن اليوم | امروز احساس بهتری دارم | Bugün daha iyi hissediyorum
+- ئاو زۆر بخۆرەوە | Drink plenty of water | اشرب الكثير من الماء | آب زیاد بنوش | Bol su iç
+- وەرزش بۆ تەندروستی باشە | Exercise is good for health | الرياضة مفيدة للصحة | ورزش برای سلامتی خوب است | Egzersiz sağlık için iyidir
+- نەخۆشەکە لە نەخۆشخانەیە | The patient is in hospital | المريض في المستشفى | بیمار در بیمارستان است | Hasta hastanede
+- ئەم کراسە بە چەندە؟ | How much is this shirt? | بكم هذا القميص؟ | این پیراهن چند است؟ | Bu gömlek ne kadar?
+- قەبارەیەکی گەورەترم دەوێت | I want a larger size | أريد مقاساً أكبر | سایز بزرگ‌تری می‌خواهم | Daha büyük beden istiyorum
+- ئەم ڕەنگەم بەدڵ نییە | I do not like this colour | لا يعجبني هذا اللون | این رنگ را دوست ندارم | Bu rengi beğenmedim
+- داشکاندن هەیە؟ | Is there a discount? | هل يوجد خصم؟ | تخفیف دارید؟ | İndirim var mı?
+- دوکانەکە کەی دادەخرێت؟ | When does the shop close? | متى يغلق المتجر؟ | مغازه کی بسته می‌شود؟ | Dükkan ne zaman kapanıyor?
+- پێڵاوێکی نوێم دەوێت | I want new shoes | أريد حذاءً جديداً | کفش جدید می‌خواهم | Yeni ayakkabı istiyorum
+- ئەمە زۆر گرانە بۆ من | This is too expensive for me | هذا غالٍ جداً بالنسبة لي | این برای من خیلی گران است | Bu benim için çok pahalı
+- هەرزانترتان هەیە؟ | Do you have a cheaper one? | هل لديكم أرخص؟ | ارزان‌ترش را دارید؟ | Daha ucuzu var mı?
+- جلوبەرگی زستانەم کڕی | I bought winter clothes | اشتريت ملابس شتوية | لباس زمستانی خریدم | Kışlık kıyafet aldım
+- بازاڕەکە قەرەباڵغە ئەمڕۆ | The market is crowded today | السوق مزدحم اليوم | بازار امروز شلوغ است | Pazar bugün kalabalık
+- دەتوانم ئەمە تاقی بکەمەوە؟ | Can I try this on? | هل يمكنني تجربة هذا؟ | می‌توانم این را امتحان کنم؟ | Bunu deneyebilir miyim?
+- ژووری گۆڕینی جل لە کوێیە؟ | Where is the fitting room? | أين غرفة القياس؟ | اتاق پرو کجاست؟ | Deneme kabini nerede?
+- پارەکە بە نەقد دەدەم | I will pay in cash | سأدفع نقداً | نقدی پرداخت می‌کنم | Nakit ödeyeceğim
+- کیسەیەکی ترم پێ بدە | Give me another bag | أعطني كيساً آخر | یک کیسه دیگر به من بده | Bana bir poşet daha ver
+- ئەم کاڵایە کوالێتییەکەی باشە | This product is good quality | هذا المنتج جيد الجودة | این کالا کیفیت خوبی دارد | Bu ürün kaliteli
+- پاسەکە کەی دەڕوات؟ | When does the bus leave? | متى تغادر الحافلة؟ | اتوبوس کی حرکت می‌کند؟ | Otobüs ne zaman kalkıyor?
+- وێستگەی پاس لە کوێیە؟ | Where is the bus station? | أين محطة الحافلات؟ | ایستگاه اتوبوس کجاست؟ | Otobüs durağı nerede?
+- تاکسییەکم بۆ بانگ بکە | Call me a taxi | اطلب لي سيارة أجرة | برایم تاکسی بگیر | Bana taksi çağır
+- ڕێگاکە دوورە؟ | Is the road far? | هل الطريق بعيد؟ | راه دور است؟ | Yol uzak mı?
+- ئۆتۆمبێلەکەم تێکچووە | My car has broken down | تعطلت سيارتي | ماشینم خراب شده است | Arabam bozuldu
+- بلیتێک بۆ سلێمانی دەمەوێت | I want a ticket to Sulaymaniyah | أريد تذكرة إلى السليمانية | بلیط سلیمانیه می‌خواهم | Süleymaniye'ye bilet istiyorum
+- فڕۆکەکە دواکەوتووە | The flight is delayed | الرحلة تأخرت | پرواز تأخیر دارد | Uçuş gecikti
+- لێرە بوەستە تکایە | Stop here please | توقف هنا من فضلك | لطفاً اینجا بایست | Burada dur lütfen
+- بە چەند دەگەینە شار؟ | How long until we reach the city? | كم يستغرق الوصول إلى المدينة؟ | چقدر طول می‌کشد تا به شهر برسیم؟ | Şehre varmak ne kadar sürer?
+- شەمەندەفەرەکە خێرایە | The train is fast | القطار سريع | قطار سریع است | Tren hızlı
+- پردەکە بەسەر ڕووبارەکەدایە | The bridge is over the river | الجسر فوق النهر | پل روی رودخانه است | Köprü nehrin üzerinde
+- هاتوچۆکە ئەمڕۆ زۆرە | Traffic is heavy today | حركة المرور كثيفة اليوم | ترافیک امروز سنگین است | Bugün trafik yoğun
+- دەمەوێت ئۆتۆمبێلێک بە کرێ بگرم | I want to rent a car | أريد استئجار سيارة | می‌خواهم ماشین کرایه کنم | Araba kiralamak istiyorum
+- بەنزینخانەکە نزیکە؟ | Is the petrol station near? | هل محطة الوقود قريبة؟ | پمپ بنزین نزدیک است؟ | Benzin istasyonu yakın mı?
+- بە پێ دەڕۆم بۆ بازاڕ | I walk to the market | أمشي إلى السوق | پیاده به بازار می‌روم | Pazara yürüyerek gidiyorum
+- ماڵەکەمان سێ ژووری هەیە | Our house has three rooms | بيتنا فيه ثلاث غرف | خانه ما سه اتاق دارد | Evimizin üç odası var
+- چێشتخانەکە گەورەیە | The kitchen is big | المطبخ كبير | آشپزخانه بزرگ است | Mutfak büyük
+- دەرگاکە دابخە تکایە | Close the door please | أغلق الباب من فضلك | لطفاً در را ببند | Kapıyı kapat lütfen
+- پەنجەرەکە بکەرەوە | Open the window | افتح النافذة | پنجره را باز کن | Pencereyi aç
+- کارەبا نییە ئەمشەو | There is no electricity tonight | لا توجد كهرباء الليلة | امشب برق نیست | Bu gece elektrik yok
+- ئاوەکە ساردە | The water is cold | الماء بارد | آب سرد است | Su soğuk
+- ژوورەکەم پاک کردەوە | I cleaned my room | نظفت غرفتي | اتاقم را تمیز کردم | Odamı temizledim
+- باخچەکە گوڵی جوانی تێدایە | The garden has beautiful flowers | الحديقة فيها أزهار جميلة | باغ گل‌های زیبایی دارد | Bahçede güzel çiçekler var
+- کرێی خانووەکە گرانە | The house rent is expensive | إيجار البيت غالٍ | اجاره خانه گران است | Ev kirası pahalı
+- لە نهۆمی دووەم دەژیم | I live on the second floor | أسكن في الطابق الثاني | در طبقه دوم زندگی می‌کنم | İkinci katta yaşıyorum
+- دەمەوێت بڕۆمە ماڵەوە | I want to go home | أريد الذهاب إلى البيت | می‌خواهم به خانه بروم | Eve gitmek istiyorum
+- دەتوانیت یارمەتیم بدەیت؟ | Can you help me? | هل يمكنك مساعدتي؟ | می‌توانی کمکم کنی؟ | Bana yardım edebilir misin?
+- تێناگەم، دووبارە بیڵێرەوە | I do not understand, say it again | لا أفهم، قلها مرة أخرى | نمی‌فهمم، دوباره بگو | Anlamıyorum, tekrar söyle
+- بە هێواشی قسە بکە تکایە | Speak slowly please | تكلم ببطء من فضلك | لطفاً آرام صحبت کن | Yavaş konuş lütfen
+- چاوەڕێم بکە لێرە | Wait for me here | انتظرني هنا | اینجا منتظرم بمان | Burada beni bekle
+- سبەی دێمەوە | I will come back tomorrow | سأعود غداً | فردا برمی‌گردم | Yarın geri geleceğim
+- ئێستا دەڕۆم | I am leaving now | أغادر الآن | الان می‌روم | Şimdi gidiyorum
+- کەمێک پشوو دەدەم | I will rest a little | سأرتاح قليلاً | کمی استراحت می‌کنم | Biraz dinleneceğim
+- نان دەخۆم لەگەڵ چا | I eat bread with tea | آكل الخبز مع الشاي | نان با چای می‌خورم | Çayla ekmek yiyorum
+- کتێبێک دەخوێنمەوە | I am reading a book | أقرأ كتاباً | کتاب می‌خوانم | Kitap okuyorum
+- نامەیەک دەنووسم | I am writing a letter | أكتب رسالة | نامه می‌نویسم | Mektup yazıyorum
+- گوێ لە گۆرانی دەگرم | I listen to music | أستمع إلى الموسيقى | به موسیقی گوش می‌دهم | Müzik dinliyorum
+- تەماشای فیلم دەکەم | I watch a film | أشاهد فيلماً | فیلم تماشا می‌کنم | Film izliyorum
+- بەیانی زوو هەڵدەستم | I wake up early in the morning | أستيقظ باكراً في الصباح | صبح زود بیدار می‌شوم | Sabah erken uyanırım
+- شەو زوو دەخەوم | I sleep early at night | أنام باكراً في الليل | شب زود می‌خوابم | Gece erken uyurum
+
+### New corrections
+- ماموستاکە -> مامۆستاکە
+- قوتابي -> قوتابی
+- زانكو -> زانکۆ
+- كتێب -> کتێب
+- دەفتەرەكە -> دەفتەرەکە
+- تاقيكردنەوە -> تاقیکردنەوە
+- پزيشك -> پزیشک
+- نەخۆشخانەكە -> نەخۆشخانەکە
+- تەندروستي -> تەندروستی
+- بازارەكە -> بازاڕەکە
+- دوكان -> دوکان
+- كراس -> کراس
+- پێلاو -> پێڵاو
+- داشكاندن -> داشکاندن
+- پاسەكە -> پاسەکە
+- تاكسي -> تاکسی
+- ئۆتۆمبيل -> ئۆتۆمبێل
+- فڕۆكە -> فڕۆکە
+- رێگاكە -> ڕێگاکە
+- مالەكەمان -> ماڵەکەمان
+- دەرگاكە -> دەرگاکە
+- پەنجەرەكە -> پەنجەرەکە
+- كارەبا -> کارەبا
+- باخچەكە -> باخچەکە
+- براكەم -> براکەم
+- خوشكەكەم -> خوشکەکەم
+- مندالەكە -> منداڵەکە
+- هاورێ -> هاوڕێ
+- هاوريكانم -> هاوڕێکانم
+- دراوسێكەمان -> دراوسێکەمان
+- باپيرەم -> باپیرەم
+- نەنكم -> نەنکم
+- ئامۆزاكەم -> ئامۆزاکەم
+- كچەكەم -> کچەکەم
+- كورەكەم -> کوڕەکەم
+- دايكم -> دایکم
+- باوكم -> باوکم
+- خێزانەكەم -> خێزانەکەم
+- سەرم دێشێ -> سەرم دێشێت
+- تايەكم هەیە -> تایەکم هەیە
+
+### New Gorani rows
+- تاتەم | باوکم | my father
+- ئەدام | دایکم | my mother
+- براڵەم | براکەم | my brother
+- واڵەم | خوشکەکەم | my sister
+- یانەما | ماڵەکەم | my house
+- دەگاکە | گوندەکە | the village
+- شارەکە | شارەکە | the city
+- بازاڕەکە | بازاڕەکە | the market
+- ئاوێ وەشا | ئاوەکە خۆشە | the water is good
+- نان وەشا | نانەکە خۆشە | the bread is good
+- چایێم گەرەکەنە | چام دەوێت | I want tea
+- برسێنا | برسیمە | I am hungry
+- تینێنا | تینوومە | I am thirsty
+- مانێنا | ماندووم | I am tired
+- وەشحاڵەنا | دڵخۆشم | I am happy
+- نەوەشەنی؟ | نەخۆشیت؟ | are you ill
+- کۆگە مەشی؟ | بۆ کوێ دەچیت؟ | where are you going
+- کەی مەی؟ | کەی دێیت؟ | when are you coming
+- چێشت گەرەکەنە؟ | چیت دەوێت؟ | what do you want
+- فرە وەشا | زۆر باشە | it is very good
+
+### CORE_PHRASES new concepts: good_evening, i_understand, i_dont_understand, speak_slowly, how_much, expensive, cheap, left, right, near, far, open, closed, hot, cold, hungry, thirsty, tired, happy, sad
+- ckb: ئێوارەت باش|تێدەگەم|تێناگەم|بە هێواشی قسە بکە|چەندە؟|گران|هەرزان|چەپ|ڕاست|نزیک|دوور|کراوە|داخراو|گەرم|سارد|برسیمە|تینوومە|ماندووم|دڵخۆشم|دڵتەنگم
+- en: Good evening|I understand|I do not understand|Speak slowly|How much?|Expensive|Cheap|Left|Right|Near|Far|Open|Closed|Hot|Cold|I am hungry|I am thirsty|I am tired|I am happy|I am sad
+- ar: مساء الخير|أفهم|لا أفهم|تكلم ببطء|كم؟|غالٍ|رخيص|يسار|يمين|قريب|بعيد|مفتوح|مغلق|حار|بارد|أنا جائع|أنا عطشان|أنا متعب|أنا سعيد|أنا حزين
+- fa: عصر بخیر|می‌فهمم|نمی‌فهمم|آرام صحبت کن|چقدر؟|گران|ارزان|چپ|راست|نزدیک|دور|باز|بسته|گرم|سرد|گرسنه‌ام|تشنه‌ام|خسته‌ام|خوشحالم|ناراحتم
+- tr: İyi akşamlar|Anlıyorum|Anlamıyorum|Yavaş konuş|Ne kadar?|Pahalı|Ucuz|Sol|Sağ|Yakın|Uzak|Açık|Kapalı|Sıcak|Soğuk|Açım|Susadım|Yorgunum|Mutluyum|Üzgünüm
+- gor: ئێوارەت وەش بۆ||نەمەزانوو||چەندێ؟|||چەپ|ڕاس|||||گەرمەن|سەردەن|برسێنا|تینێنا|مانێنا|وەشحاڵەنا|
+- ku: Êvar baş|Ez têdigihim|Ez tênegihim|Hêdî biaxive|Çiqas e?|Giran|Erzan|Çep|Rast|Nêzîk|Dûr|Vekirî|Girtî|Germ|Sar|Ez birçî me|Ez tî me|Ez westiyayî me|Ez kêfxweş im|Ez xemgîn im
+- ur: شام بخیر|میں سمجھتا ہوں|میں نہیں سمجھتا|آہستہ بولو|کتنا؟|مہنگا|سستا|بائیں|دائیں|قریب|دور|کھلا|بند|گرم|ٹھنڈا|مجھے بھوک لگی ہے|مجھے پیاس لگی ہے|میں تھکا ہوا ہوں|میں خوش ہوں|میں اداس ہوں
+- ps: ماښام مو ښه|زه پوهېږم|زه نه پوهېږم|ورو خبرې وکړه|څومره؟|ګران|ارزانه|کیڼ|ښی|نږدې|لرې|خلاص|تړل شوی|ګرم|سوړ|زه وږی یم|زه تږی یم|زه ستړی یم|زه خوشحاله یم|زه خپه یم
+- az: Axşamınız xeyir|Başa düşürəm|Başa düşmürəm|Yavaş danış|Neçəyədir?|Baha|Ucuz|Sol|Sağ|Yaxın|Uzaq|Açıq|Bağlı|İsti|Soyuq|Acam|Susamışam|Yorğunam|Xoşbəxtəm|Kədərliyəm
+- ru: Добрый вечер|Я понимаю|Я не понимаю|Говори медленно|Сколько?|Дорого|Дёшево|Слева|Справа|Близко|Далеко|Открыто|Закрыто|Жарко|Холодно|Я голоден|Я хочу пить|Я устал|Я счастлив|Мне грустно
+- de: Guten Abend|Ich verstehe|Ich verstehe nicht|Sprich langsam|Wie viel?|Teuer|Billig|Links|Rechts|Nah|Weit|Offen|Geschlossen|Heiß|Kalt|Ich habe Hunger|Ich habe Durst|Ich bin müde|Ich bin glücklich|Ich bin traurig
+- fr: Bonsoir|Je comprends|Je ne comprends pas|Parle lentement|Combien ?|Cher|Pas cher|Gauche|Droite|Près|Loin|Ouvert|Fermé|Chaud|Froid|J'ai faim|J'ai soif|Je suis fatigué|Je suis heureux|Je suis triste
+- es: Buenas tardes|Entiendo|No entiendo|Habla despacio|¿Cuánto?|Caro|Barato|Izquierda|Derecha|Cerca|Lejos|Abierto|Cerrado|Caliente|Frío|Tengo hambre|Tengo sed|Estoy cansado|Estoy feliz|Estoy triste
+- it: Buonasera|Capisco|Non capisco|Parla lentamente|Quanto?|Caro|Economico|Sinistra|Destra|Vicino|Lontano|Aperto|Chiuso|Caldo|Freddo|Ho fame|Ho sete|Sono stanco|Sono felice|Sono triste
+- pt: Boa noite|Eu entendo|Não entendo|Fale devagar|Quanto?|Caro|Barato|Esquerda|Direita|Perto|Longe|Aberto|Fechado|Quente|Frio|Estou com fome|Estou com sede|Estou cansado|Estou feliz|Estou triste
+- nl: Goedenavond|Ik begrijp het|Ik begrijp het niet|Spreek langzaam|Hoeveel?|Duur|Goedkoop|Links|Rechts|Dichtbij|Ver|Open|Gesloten|Warm|Koud|Ik heb honger|Ik heb dorst|Ik ben moe|Ik ben gelukkig|Ik ben verdrietig
+- sv: God kväll|Jag förstår|Jag förstår inte|Tala långsamt|Hur mycket?|Dyrt|Billigt|Vänster|Höger|Nära|Långt|Öppet|Stängt|Varmt|Kallt|Jag är hungrig|Jag är törstig|Jag är trött|Jag är glad|Jag är ledsen
+- da: Godaften|Jeg forstår|Jeg forstår ikke|Tal langsomt|Hvor meget?|Dyrt|Billigt|Venstre|Højre|Nær|Fjern|Åben|Lukket|Varm|Kold|Jeg er sulten|Jeg er tørstig|Jeg er træt|Jeg er glad|Jeg er ked af det
+- no: God kveld|Jeg forstår|Jeg forstår ikke|Snakk sakte|Hvor mye?|Dyrt|Billig|Venstre|Høyre|Nær|Langt|Åpen|Stengt|Varm|Kald|Jeg er sulten|Jeg er tørst|Jeg er trøtt|Jeg er glad|Jeg er trist
+- fi: Hyvää iltaa|Ymmärrän|En ymmärrä|Puhu hitaasti|Kuinka paljon?|Kallis|Halpa|Vasen|Oikea|Lähellä|Kaukana|Auki|Suljettu|Kuuma|Kylmä|Minulla on nälkä|Minulla on jano|Olen väsynyt|Olen iloinen|Olen surullinen
+- pl: Dobry wieczór|Rozumiem|Nie rozumiem|Mów powoli|Ile?|Drogie|Tanie|Lewo|Prawo|Blisko|Daleko|Otwarte|Zamknięte|Gorąco|Zimno|Jestem głodny|Jestem spragniony|Jestem zmęczony|Jestem szczęśliwy|Jestem smutny
+- uk: Доброго вечора|Я розумію|Я не розумію|Говори повільно|Скільки?|Дорого|Дешево|Ліворуч|Праворуч|Близько|Далеко|Відкрито|Зачинено|Гаряче|Холодно|Я голодний|Я хочу пити|Я втомився|Я щасливий|Мені сумно
+- cs: Dobrý večer|Rozumím|Nerozumím|Mluv pomalu|Kolik?|Drahé|Levné|Vlevo|Vpravo|Blízko|Daleko|Otevřeno|Zavřeno|Horko|Zima|Mám hlad|Mám žízeň|Jsem unavený|Jsem šťastný|Jsem smutný
+- el: Καλησπέρα|Καταλαβαίνω|Δεν καταλαβαίνω|Μίλα αργά|Πόσο;|Ακριβό|Φθηνό|Αριστερά|Δεξιά|Κοντά|Μακριά|Ανοιχτό|Κλειστό|Ζεστό|Κρύο|Πεινάω|Διψάω|Είμαι κουρασμένος|Είμαι χαρούμενος|Είμαι λυπημένος
+- he: ערב טוב|אני מבין|אני לא מבין|דבר לאט|כמה?|יקר|זול|שמאלה|ימינה|קרוב|רחוק|פתוח|סגור|חם|קר|אני רעב|אני צמא|אני עייף|אני שמח|אני עצוב
+- hi: शुभ संध्या|मैं समझता हूँ|मैं नहीं समझता|धीरे बोलो|कितना?|महंगा|सस्ता|बाएँ|दाएँ|पास|दूर|खुला|बंद|गरम|ठंडा|मुझे भूख लगी है|मुझे प्यास लगी है|मैं थका हुआ हूँ|मैं खुश हूँ|मैं उदास हूँ
+- bn: শুভ সন্ধ্যা|আমি বুঝি|আমি বুঝি না|আস্তে বলুন|কত?|দামি|সস্তা|বামে|ডানে|কাছে|দূরে|খোলা|বন্ধ|গরম|ঠান্ডা|আমার ক্ষুধা পেয়েছে|আমার তৃষ্ণা পেয়েছে|আমি ক্লান্ত|আমি খুশি|আমি দুঃখিত
+- ta: மாலை வணக்கம்|எனக்கு புரிகிறது|எனக்கு புரியவில்லை|மெதுவாக பேசுங்கள்|எவ்வளவு?|விலை உயர்ந்தது|மலிவானது|இடது|வலது|அருகில்|தொலைவில்|திறந்திருக்கிறது|மூடப்பட்டுள்ளது|சூடாக|குளிராக|எனக்கு பசிக்கிறது|எனக்கு தாகமாக இருக்கிறது|நான் சோர்வாக இருக்கிறேன்|நான் மகிழ்ச்சியாக இருக்கிறேன்|நான் சோகமாக இருக்கிறேன்
+- te: శుభ సాయంత్రం|నాకు అర్థమైంది|నాకు అర్థం కాలేదు|నెమ్మదిగా మాట్లాడండి|ఎంత?|ఖరీదైనది|చౌకైనది|ఎడమ|కుడి|దగ్గర|దూరం|తెరిచి ఉంది|మూసి ఉంది|వేడిగా|చల్లగా|నాకు ఆకలిగా ఉంది|నాకు దాహంగా ఉంది|నేను అలసిపోయాను|నేను సంతోషంగా ఉన్నాను|నేను బాధగా ఉన్నాను
+- zh: 晚上好|我明白|我不明白|请说慢一点|多少钱？|贵|便宜|左|右|近|远|开|关|热|冷|我饿了|我渴了|我累了|我很高兴|我很难过
+- ja: こんばんは|わかります|わかりません|ゆっくり話してください|いくらですか？|高い|安い|左|右|近い|遠い|開いている|閉まっている|暑い|寒い|お腹が空きました|喉が渇きました|疲れました|嬉しいです|悲しいです
+- ko: 좋은 저녁|이해합니다|이해하지 못합니다|천천히 말해 주세요|얼마예요?|비싸요|싸요|왼쪽|오른쪽|가까워요|멀어요|열렸어요|닫혔어요|더워요|추워요|배고파요|목말라요|피곤해요|행복해요|슬퍼요
+- id: Selamat sore|Saya mengerti|Saya tidak mengerti|Bicara pelan-pelan|Berapa?|Mahal|Murah|Kiri|Kanan|Dekat|Jauh|Buka|Tutup|Panas|Dingin|Saya lapar|Saya haus|Saya lelah|Saya senang|Saya sedih
+- ms: Selamat petang|Saya faham|Saya tidak faham|Cakap perlahan-lahan|Berapa?|Mahal|Murah|Kiri|Kanan|Dekat|Jauh|Buka|Tutup|Panas|Sejuk|Saya lapar|Saya dahaga|Saya penat|Saya gembira|Saya sedih
+- th: สวัสดีตอนเย็น|ฉันเข้าใจ|ฉันไม่เข้าใจ|พูดช้าๆ|เท่าไหร่?|แพง|ถูก|ซ้าย|ขวา|ใกล้|ไกล|เปิด|ปิด|ร้อน|หนาว|ฉันหิว|ฉันกระหายน้ำ|ฉันเหนื่อย|ฉันมีความสุข|ฉันเศร้า
+- vi: Chào buổi tối|Tôi hiểu|Tôi không hiểu|Nói chậm thôi|Bao nhiêu?|Đắt|Rẻ|Trái|Phải|Gần|Xa|Mở|Đóng|Nóng|Lạnh|Tôi đói|Tôi khát|Tôi mệt|Tôi vui|Tôi buồn
+- tl: Magandang gabi|Naiintindihan ko|Hindi ko naiintindihan|Magsalita nang dahan-dahan|Magkano?|Mahal|Mura|Kaliwa|Kanan|Malapit|Malayo|Bukas|Sarado|Mainit|Malamig|Gutom ako|Uhaw ako|Pagod ako|Masaya ako|Malungkot ako
+- sw: Habari za jioni|Naelewa|Sielewi|Sema polepole|Bei gani?|Ghali|Rahisi|Kushoto|Kulia|Karibu|Mbali|Wazi|Imefungwa|Moto|Baridi|Nina njaa|Nina kiu|Nimechoka|Nina furaha|Nina huzuni
+- am: መልካም ምሽት|ገብቶኛል|አልገባኝም|ቀስ ብለህ ተናገር|ስንት ነው?|ውድ|ርካሽ|ግራ|ቀኝ|ቅርብ|ሩቅ|ክፍት|ዝግ|ሙቅ|ቀዝቃዛ|ራብቶኛል|ጠምቶኛል|ደክሞኛል|ደስተኛ ነኝ|አዝኛለሁ
+- hy: Բարի երեկո|Ես հասկանում եմ|Ես չեմ հասկանում|Դանդաղ խոսիր|Որքա՞ն|Թանկ|Էժան|Ձախ|Աջ|Մոտ|Հեռու|Բաց|Փակ|Տաք|Ցուրտ|Ես քաղցած եմ|Ես ծարավ եմ|Ես հոգնած եմ|Ես ուրախ եմ|Ես տխուր եմ
