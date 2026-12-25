@@ -120,7 +120,7 @@ class TestPhrases(unittest.TestCase):
         ("Goodbye", "en", "ckb", "خواحافیز"),
         ("خواحافیز", "ckb", "fa", "خداحافظ"),
         ("Please", "en", "ckb", "تکایە"),
-        ("Sorry", "en", "ckb", "ببورە"),
+        ("Sorry", "en", "ckb", "ببوورە"),
         ("Welcome", "en", "ckb", "بەخێربێیت"),
         ("ئەمڕۆ", "ckb", "en", "Today"),
         ("tomorrow", "en", "ckb", "سبەی"),
@@ -242,6 +242,56 @@ class TestBotWiring(unittest.TestCase):
     def test_languages_40(self):
         self.assertEqual(len(bot.LANGUAGES), 40)
         self.assertIs(bot.LANGUAGES, core.LANGUAGES)
+
+
+class GeminiProReview(unittest.TestCase):
+    """Phrases/corrections from Gemini Pro review, 2026-12-25."""
+
+    def test_new_phrases(self):
+        cases = [
+            ("بەیانیت باش", "ckb", "en", "Good morning"),
+            ("ئێوارەت باش", "ckb", "tr", "İyi akşamlar"),
+            ("شەوت شاد", "ckb", "fa", "شب بخیر"),
+            ("دەستت خۆش بێت", "ckb", "en", "Well done"),
+            ("Where is the airport?", "en", "ckb", "فڕۆکەخانە لە کوێیە؟"),
+            ("فڕۆکەخانە لە کوێیە؟", "ckb", "ar", "أين المطار"),
+            ("بلیتێکم دەوێت", "ckb", "en", "I want a ticket"),
+            ("I lost my passport", "en", "ckb", "پاسپۆرتەکەم ون بووە"),
+            ("ئەمە بە چەندە؟", "ckb", "en", "How much is this"),
+            ("زۆر گرانە", "ckb", "en", "It is too expensive"),
+            ("Excuse me", "en", "ckb", "ببوورە"),
+            ("دەتوانیت تاکسییەکم بۆ بانگ بکەیت؟", "ckb", "en",
+             "Can you call a taxi for me"),
+        ]
+        for text, src, tgt, expected in cases:
+            with self.subTest(text=text, src=src, tgt=tgt):
+                self.assertEqual(core.phrase_translate(text, src, tgt),
+                                 expected)
+
+    def test_spelling_corrections(self):
+        cases = {
+            "روژ": "ڕۆژ", "بەرێز": "بەڕێز", "كورد": "کورد",
+            "راستی": "ڕاستی", "دوارۆژ": "دواڕۆژ", "دڵخوش": "دڵخۆش",
+            "یەكەم": "یەکەم", "قسه": "قسە", "ببورە": "ببوورە",
+            "نەخۆش خانە": "نەخۆشخانە", "خۆشە ویست": "خۆشەویست",
+            "بە خێر بێیت": "بەخێربێیت", "لە گەڵ": "لەگەڵ",
+            "لەبەر ئەوەی": "لەبەرئەوەی", "هیوا دارم": "هیوادارم",
+            "پێنج شەممە": "پێنجشەممە", "ئەنجام ئەدەین": "ئەنجام دەدەین",
+        }
+        for wrong, right in cases.items():
+            with self.subTest(wrong=wrong):
+                result = core.correct_sorani(wrong)
+                self.assertEqual(result.text, right)
+                self.assertTrue(result.changed)
+                # Arabic-keyboard ك->ک alone is normalisation, not a
+                # "did you mean" correction.
+                if "ك" not in wrong:
+                    self.assertTrue(result.meaningful)
+
+    def test_correct_text_untouched(self):
+        for text in ("ناوم گیڤارەیە", "ئەم کتێبە چۆنە؟", "سڵاو چۆنیت"):
+            with self.subTest(text=text):
+                self.assertFalse(core.correct_sorani(text).meaningful)
 
 
 if __name__ == "__main__":

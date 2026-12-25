@@ -155,6 +155,10 @@ MISSPELLINGS = {
     "خێراا": "خێرا", "ئاسانن": "ئاسان", "قورسس": "قورس",
     "گرانن": "گران", "هەرزانن": "هەرزان", "نوێێ": "نوێ",
     "کۆنن": "کۆن", "تازەە": "تازە",
+    # Gemini Pro review (2026-12-25)
+    "روژ": "ڕۆژ", "بەرێز": "بەڕێز", "كورد": "کورد", "راستی": "ڕاستی",
+    "دوارۆژ": "دواڕۆژ", "دڵخوش": "دڵخۆش", "یەكەم": "یەکەم", "قسه": "قسە",
+    "ببورە": "ببوورە",
 }
 # Identity entries above are documentation/no-ops; drop them so that
 # "changed" detection stays honest.
@@ -400,6 +404,15 @@ _TOKEN_RE = re.compile(r"[ء-يٮ-ە]+")
 _QUESTION_ENDINGS = {"چۆنیت", "چییە", "کوێیە", "کوێیت", "کەیە", "چەندە",
                      "چۆنە", "دەزانیت", "دەتوانیت"}
 
+# Multi-word joins (Gemini Pro review): split compound words written
+# apart. Applied before token correction; each is unambiguous.
+_MULTIWORD_JOINS = {
+    "نەخۆش خانە": "نەخۆشخانە", "خۆشە ویست": "خۆشەویست",
+    "بە خێر بێیت": "بەخێربێیت", "بە خێربێیت": "بەخێربێیت",
+    "لە گەڵ": "لەگەڵ", "لەبەر ئەوەی": "لەبەرئەوەی",
+    "هیوا دارم": "هیوادارم", "پێنج شەممە": "پێنجشەممە",
+    "ئەنجام ئەدەین": "ئەنجام دەدەین",
+}
 
 class Correction(collections.namedtuple(
         "Correction", ["text", "changed", "meaningful"])):
@@ -415,8 +428,13 @@ def correct_sorani(text):
     letter normalisation like ي->ی), i.e. when a "did you mean" line
     is worth showing. Punctuation, numbers and Latin words are kept.
     """
-    tokens = _TOKEN_RE.findall(text)
     meaningful = False
+    original = text
+    for wrong, right in _MULTIWORD_JOINS.items():
+        if wrong in text:
+            text = text.replace(wrong, right)
+            meaningful = True
+    tokens = _TOKEN_RE.findall(text)
     out = []
     pos = 0
     prev_corrected = None
@@ -436,7 +454,7 @@ def correct_sorani(text):
         pos = match.end()
     out.append(text[pos:])
     corrected_text = "".join(out)
-    return Correction(corrected_text, corrected_text != text, meaningful)
+    return Correction(corrected_text, corrected_text != original, meaningful)
 
 
 def did_you_mean_line(corrected_text):
@@ -481,7 +499,7 @@ _PHRASE_ROWS = [
     ("شایانی نییە", "you're welcome|you are welcome|don't mention it",
      "عفوا|على الرحب والسعة", "خواهش می‌کنم|قابل نداشت", "rica ederim|bir şey değil"),
     ("تکایە", "please", "من فضلك|رجاء", "لطفا|لطفاً", "lütfen"),
-    ("ببورە", "sorry|i'm sorry|excuse me", "آسف|عذرا|عفوا", "ببخشید|معذرت می‌خواهم",
+    ("ببوورە|ببورە", "sorry|i'm sorry|excuse me", "آسف|عذرا|عفوا", "ببخشید|معذرت می‌خواهم",
      "özür dilerim|pardon|affedersin"),
     ("بەڵێ", "yes", "نعم", "بله|آره", "evet"),
     ("نا|نەخێر", "no", "لا", "نه|خیر", "hayır"),
@@ -657,6 +675,31 @@ _PHRASE_ROWS = [
      "هذا غال جدا", "این خیلی گران است", "bu çok pahalı"),
     ("هەرزانە", "it's cheap|cheap", "رخيص|إنه رخيص", "ارزان است", "ucuz"),
     ("گرانە", "it's expensive|expensive", "غال|إنه غال", "گران است", "pahalı"),
+    # Gemini Pro daily phrases (2026-12-25)
+    ("بەیانیت باش", "good morning", "صباح الخير", "صبح بخیر", "günaydın"),
+    ("ئێوارەت باش", "good evening", "مساء الخير", "عصر بخیر", "iyi akşamlar"),
+    ("شەوت شاد", "good night", "تصبح على خير", "شب بخیر", "iyi geceler"),
+    ("شایەنی نییە", "you're welcome|you are welcome", "عفواً", "خواهش می‌کنم", "rica ederim"),
+    ("ببوورە", "excuse me|sorry", "عذراً|آسف", "ببخشید", "özür dilerim"),
+    ("دەستت خۆش بێت", "well done", "تسلم يدك", "دستت درد نکنه", "eline sağlık"),
+    ("ئەم شوێنە لە کوێیە؟", "where is this place", "أين هذا المكان", "این مکان کجاست", "bu yer nerede"),
+    ("دەستشۆرەکە لە کوێیە؟", "where is the restroom|where is the toilet", "أين دورة المياه", "دستشویی کجاست", "tuvalet nerede"),
+    ("چۆن بچم بۆ بازاڕ؟", "how do i get to the market", "كيف أذهب إلى السوق", "چطور به بازار بروم", "pazara nasıl gidebilirim"),
+    ("ڕاستەوخۆ بڕۆ", "go straight ahead|go straight", "اذهب مباشرة", "مستقیم برو", "düz git"),
+    ("بپێچەرەوە بە دەستی ڕاستدا", "turn right", "انعطف يميناً", "به راست بپیچ", "sağa dön"),
+    ("ئایا لێرەوە دوورە؟", "is it far from here", "هل هو بعيد من هنا", "آیا از اینجا دور است", "buradan uzak mı"),
+    ("ئەمە بە چەندە؟", "how much is this", "بكم هذا", "این چند است", "bu ne kadar"),
+    ("زۆر گرانە", "it is too expensive|it's too expensive", "إنه غالٍ جداً", "خیلی گران است", "çok pahalı"),
+    ("دەتوانیت داشکاندنی بۆ بکەیت؟", "can you give a discount", "هل يمكنك عمل خصم", "می‌توانید تخفیف بدهید", "indirim yapabilir misiniz"),
+    ("ئەمەم دەوێت", "i want this", "أريد هذا", "این را می‌خواهم", "bunu istiyorum"),
+    ("ئایا قەبارەی گەورەترتان هەیە؟", "do you have a larger size", "هل لديكم مقاس أكبر", "آیا سایز بزرگ‌تر دارید", "daha büyük bedeni var mı"),
+    ("دەتوانم بە کارت پارە بدەم؟", "can i pay by card", "هل يمكنني الدفع بالبطاقة", "می‌توانم با کارت پرداخت کنم", "kartla ödeyebilir miyim"),
+    ("فڕۆکەخانە لە کوێیە؟", "where is the airport", "أين المطار", "فرودگاه کجاست", "havalimanı nerede"),
+    ("بلیتێکم دەوێت", "i want a ticket", "أريد تذكرة", "یک بلیط می‌خواهم", "bir bilet istiyorum"),
+    ("پاسپۆرتەکەم ون بووە", "i lost my passport", "فقدت جواز سفري", "گذرنامه‌ام گم شده است", "pasaportumu kaybettim"),
+    ("شەمەندەفەرەکە کەی دەڕوات؟", "when does the train leave", "متى يغادر القطار", "قطار کی حرکت می‌کند", "tren ne zaman kalkıyor"),
+    ("ژوورێکم بۆ یەک شەو دەوێت", "i want a room for one night", "أريد غرفة لليلة واحدة", "یک اتاق برای یک شب می‌خواهم", "bir gecelik oda istiyorum"),
+    ("دەتوانیت تاکسییەکم بۆ بانگ بکەیت؟", "can you call a taxi for me", "هل يمكنك طلب سيارة أجرة لي", "می‌توانید برایم تاکسی بگیرید", "benim için bir taksi çağırabilir misiniz"),
 ]
 _PHRASE_LANGS = ("ckb", "en", "ar", "fa", "tr")
 
@@ -750,7 +793,8 @@ def phrase_translate(text, src, tgt):
 
 def _capitalise(text, tgt):
     if tgt in ("en", "tr") and text:
-        return text[0].upper() + text[1:]
+        first = "İ" if tgt == "tr" and text[0] == "i" else text[0].upper()
+        return first + text[1:]
     return text
 
 
