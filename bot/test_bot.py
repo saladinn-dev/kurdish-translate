@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Tests for kurdish_core + bot wiring. Run: .venv/bin/python -m unittest
+test_bot -v   (no network, no model load: phrase paths only)."""
+
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import kurdish_core as core  # noqa: E402
+import bot  # noqa: E402
+
+
+class TestCorrection(unittest.TestCase):
+    # (input, expected corrected text) — all must be "meaningful".
+    CASES = [
+        ("سلەو جۆنی", "سڵاو چۆنیت"),
+        ("سلاو جۆنئ", "سڵاو چۆنیت"),
+        ("سلاو، جۆنی؟", "سڵاو، چۆنیت؟"),
+        ("چۆنی", "چۆنیت"),
+        ("سوپاس زور", "سوپاس زۆر"),
+        ("ئەمرو دەچمە بازار", "ئەمڕۆ دەچمە بازاڕ"),
+        ("دەچم بو بازار", "دەچم بۆ بازاڕ"),
+        ("مالەکەم لە هەوليرە", "ماڵەکەم لە هەولێرە"),
+        ("ماموستا لە قوتابخانهیە", "مامۆستا لە قوتابخانەیە"),
+        ("نەخوشخانە لە کویە؟", "نەخۆشخانە لە کوێیە؟"),
+        ("هاورێکەم باشە", "هاوڕێکەم باشە"),
+        ("ئەوە چيە؟", "ئەوە چییە؟"),
+        ("کتێبەکە بچوکە", "کتێبەکە بچووکە"),
+        ("خوشەویستم", "خۆشەویستم"),
+        ("تکایه یارمەتي بدە", "تکایە یارمەتی بدە"),
+        ("روژباش", "ڕۆژباش"),
+        ("ئیوارە باش", "ئێوارە باش"),
+        ("دلخۆشم", "دڵخۆشم"),
+        ("برسيەم", "برسیمە"),
+        ("سليمانی شارێکی گەورەیە", "سلێمانی شارێکی گەورەیە"),
+        ("دهوک و کەرکوک", "دهۆک و کەرکووک"),
+        ("چایەکم بو بێنە", "چایەکم بۆ بێنە"),
+        ("نرخەکە چەندەە؟", "نرخەکە چەندە؟"),
+        ("پارەم نیە", "پارەم نییە"),
+    ]
+
+    def test_misspellings(self):
+        for given, expected in self.CASES:
+            with self.subTest(given=given):
+                result = core.correct_sorani(given)
+                self.assertEqual(result.text, expected)
+                self.assertTrue(result.meaningful)
+
+    # Correct text must be left alone (no "did you mean" line).
+    UNCHANGED = [
+        "سڵاو، چۆنیت؟",
+        "باشم، سوپاس",
+        "ناوم گیڤارەیە",
+        "ئەم کتێبە چۆنە؟",
+        "ئەمڕۆ دەچمە هەولێر، سبەی دەگەڕێمەوە.",
+        "کتێبەکەم لە ماڵەکەمە",
+        "حکومەتی هەرێمی کوردستان پلانێکی نوێی ڕاگەیاند",
+        "خۆشم دەوێیت",
+        "بەیانی باش، ئێوارە باش، شەوباش",
+        "دەمەوێت بچم بۆ بازاڕ",
+        "هاوڕێکەم مامۆستایە لە قوتابخانە",
+        "Hello 123 سڵاو",
+    ]
+
+    def test_unchanged(self):
+        for given in self.UNCHANGED:
+            with self.subTest(given=given):
+                result = core.correct_sorani(given)
+                self.assertEqual(result.text, given)
+                self.assertFalse(result.meaningful)
+
+    def test_arabic_keyboard_normalisation_not_meaningful(self):
+        # ي/ك -> ی/ک alone must not trigger a "did you mean" line.
+        for given, expected in [("چۆنيت", "چۆنیت"),
+                                ("كوردستان", "کوردستان"),
+                                ("باشي", "باشی")]:
+            with self.subTest(given=given):
+                result = core.correct_sorani(given)
+                self.assertEqual(result.text, expected)
+                self.assertFalse(result.meaningful)
+
+    def test_did_you_mean_line(self):
+        self.assertEqual(
+            core.did_you_mean_line(core.correct_sorani("سلەو جۆنی").text),
+            "مەبەستت ئەوە بوو؟ سڵاو چۆنیت؟")
+        self.assertEqual(
+            core.did_you_mean_line(core.correct_sorani("سلاو جۆنئ").text),
+            "مەبەستت ئەوە بوو؟ سڵاو چۆنیت؟")
+
+
+class TestPhrases(unittest.TestCase):
+    CASES = [
+        ("Hello, how are you?", "en", "ckb", "سڵاو، چۆنیت؟"),
+        ("Hello, how are you today?", "en", "ckb", "سڵاو، ئەمڕۆ چۆنیت؟"),
+        ("سڵاو چۆنیت", "ckb", "en", "Hello, how are you"),
+        ("مرحبا، كيف حالك؟", "ar", "ckb", "سڵاو، چۆنیت؟"),
+        ("سلام، چطوری؟", "fa", "ckb", "سڵاو، چۆنیت؟"),
+        ("Merhaba, nasılsın?", "tr", "ckb", "سڵاو، چۆنیت؟"),
+        ("Good morning", "en", "ckb", "بەیانی باش"),
+        ("شەوباش", "ckb", "en", "Good night"),
+        ("Thank you very much", "en", "ckb", "زۆر سوپاس"),
+        ("شكرا جزيلا", "ar", "ckb", "زۆر سوپاس"),
+        ("خیلی ممنون", "fa", "ckb", "زۆر سوپاس"),
+        ("Çok teşekkür ederim", "tr", "ckb", "زۆر سوپاس"),
+        ("I love you", "en", "ckb", "خۆشم دەوێیت"),
+        ("خۆشم دەوێیت", "ckb", "ar", "أحبك"),
+        ("Where is the bathroom?", "en", "ckb", "دەستشۆرەکە لە کوێیە؟"),
+        ("where is the hospital", "en", "ckb", "نەخۆشخانەکە لە کوێیە؟"),
+        ("where is Erbil", "en", "ckb", "Erbil لە کوێیە؟"),
+        ("My name is Givara", "en", "ckb", "ناوم Givaraە"),
+        ("ناوم گیڤارەیە", "ckb", "en", "My name is گیڤارە"),
+        ("What is your name?", "en", "ckb", "ناوت چییە؟"),
+        ("How much is it?", "en", "ckb", "نرخەکەی چەندە؟"),
+        ("I don't understand", "en", "ckb", "تێناگەم"),
+        ("تێناگەم", "ckb", "tr", "Anlamıyorum"),
+        ("Happy birthday", "en", "ckb", "ڕۆژی لەدایکبوونت پیرۆز بێت"),
+        ("Congratulations", "en", "ckb", "پیرۆزە"),
+        ("Goodbye", "en", "ckb", "خواحافیز"),
+        ("خواحافیز", "ckb", "fa", "خداحافظ"),
+        ("Please", "en", "ckb", "تکایە"),
+        ("Sorry", "en", "ckb", "ببورە"),
+        ("Welcome", "en", "ckb", "بەخێربێیت"),
+        ("ئەمڕۆ", "ckb", "en", "Today"),
+        ("tomorrow", "en", "ckb", "سبەی"),
+        ("water", "en", "ckb", "ئاو"),
+        ("ئاو", "ckb", "tr", "Su"),
+        ("Kurdistan", "en", "ckb", "کوردستان"),
+        ("Do you speak Kurdish?", "en", "ckb", "کوردی دەزانیت؟"),
+        ("Bon appetit", "en", "ckb", "نۆشی گیانت بێت"),
+        ("Get well soon", "en", "ckb", "بە هیوای چاکبوونەوەت"),
+        ("No problem", "en", "ckb", "کێشە نییە"),
+        ("خەم مەخۆ", "ckb", "en", "Don't worry"),
+        ("saat kaç", "tr", "ckb", "کاتژمێر چەندە؟"),
+    ]
+
+    def test_phrases(self):
+        for text, src, tgt, expected in self.CASES:
+            with self.subTest(text=text, src=src, tgt=tgt):
+                self.assertEqual(core.phrase_translate(text, src, tgt),
+                                 expected)
+
+    def test_non_phrase_returns_none(self):
+        self.assertIsNone(core.phrase_translate(
+            "The committee published its annual report yesterday",
+            "en", "ckb"))
+        self.assertIsNone(core.phrase_translate("سڵاو", "ckb", "ckb"))
+        self.assertIsNone(core.phrase_translate("hello", "en", "de"))
+
+
+class TestPostEdit(unittest.TestCase):
+    CASES = [
+        ("سلاو، چۆنە؟", "سڵاو، چۆنیت؟"),
+        ("سڵاو، ئەمڕۆ چۆنە؟", "سڵاو، ئەمڕۆ چۆنیت؟"),
+        ("ئەم کتێبە چۆنە؟", "ئەم کتێبە چۆنە؟"),
+        ("سوپاس بۆ تۆ", "سوپاست دەکەم"),
+        ("بەخێر بێیت بۆ هەولێر", "بەخێربێیت بۆ هەولێر"),
+        ("زور باشە ؟", "زۆر باشە؟"),
+        ("ماموستا لە قوتابخانهیە", "مامۆستا لە قوتابخانەیە"),
+        ("ئەوە چیە", "ئەوە چییە"),
+        ("سڵاووو چۆنیت؟؟", "سڵاووو چۆنیت؟"),
+    ]
+
+    def test_post_edit(self):
+        for given, expected in self.CASES:
+            with self.subTest(given=given):
+                self.assertEqual(core.post_edit_sorani(given), expected)
+
+
+class TestDetect(unittest.TestCase):
+    CASES = [
+        ("سلەو جۆنی", "ckb"),
+        ("سلاو جۆنئ", "ckb"),
+        ("باشم سوپاس", "ckb"),
+        ("سڵاو، چۆنیت؟ ئەمڕۆ ڕۆژێکی خۆشە.", "ckb"),
+        ("Hello, how are you today?", "en"),
+        ("مرحبا، كيف حالك اليوم؟", "ar"),
+        ("سلام، امروز چطوری؟", "fa"),
+        ("Merhaba, bugün nasılsın?", "tr"),
+        ("حکومەتی هەرێمی کوردستان پلانێکی نوێی ڕاگەیاند", "ckb"),
+    ]
+
+    def test_detect(self):
+        for text, expected in self.CASES:
+            with self.subTest(text=text):
+                self.assertEqual(core.detect_language(text), expected)
+
+
+class TestBotWiring(unittest.TestCase):
+    def setUp(self):
+        self.sent = []
+        self._send = bot.send_text
+        self._tg = bot.tg_call
+        bot.send_text = lambda chat_id, text, reply_markup=None: \
+            self.sent.append((chat_id, text))
+        bot.tg_call = lambda method, payload=None, timeout=35: {"ok": True}
+
+    def tearDown(self):
+        bot.send_text = self._send
+        bot.tg_call = self._tg
+
+    def _msg(self, text, chat_type="private", user=900001):
+        return {"chat": {"id": 111, "type": chat_type},
+                "from": {"id": user}, "text": text}
+
+    def test_misspelled_greeting_end_to_end(self):
+        bot.handle_message(self._msg("سلەو جۆنی", user=900002),
+                           {"offset": 0, "users": {}})
+        self.assertEqual(len(self.sent), 1)
+        reply = self.sent[0][1]
+        self.assertIn("مەبەستت ئەوە بوو؟ سڵاو چۆنیت؟", reply)
+        self.assertIn("Hello, how are you", reply)
+
+    def test_correct_greeting_no_correction_line(self):
+        bot.handle_message(self._msg("سڵاو چۆنیت", user=900003),
+                           {"offset": 0, "users": {}})
+        reply = self.sent[0][1]
+        self.assertNotIn("مەبەستت", reply)
+        self.assertIn("Hello, how are you", reply)
+
+    def test_english_to_sorani_phrase(self):
+        bot.handle_message(self._msg("Good morning", user=900004),
+                           {"offset": 0, "users": {}})
+        self.assertIn("بەیانی باش", self.sent[0][1])
+
+    def test_group_ignored(self):
+        bot.handle_message(self._msg("سلەو جۆنی", chat_type="group",
+                                     user=900005),
+                           {"offset": 0, "users": {}})
+        self.assertEqual(self.sent, [])
+
+    def test_commands_still_work(self):
+        state = {"offset": 0, "users": {}}
+        bot.handle_message(self._msg("/start", user=900006), state)
+        bot.handle_message(self._msg("/help", user=900007), state)
+        bot.handle_message(self._msg("/to ar سڵاو", user=900008), state)
+        self.assertIn("بۆتی وەرگێڕانم", self.sent[0][1])
+        self.assertIn("چۆن کار دەکەم؟", self.sent[1][1])
+        self.assertIn("مرحبا", self.sent[2][1])
+
+    def test_languages_40(self):
+        self.assertEqual(len(bot.LANGUAGES), 40)
+        self.assertIs(bot.LANGUAGES, core.LANGUAGES)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

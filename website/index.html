@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ckb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>وەرگێڕی کوردی — Kurdish Translate</title>
+<meta name="description" content="وەرگێڕانی دەق لە نێوان کوردی سۆرانی و ٤٠ زمانی تر. هەمان خزمەتگوزاریی بۆتی تێلێگرامی @givara_channel_bot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f6f1e7;
+    --card:#fffdf8;
+    --ink:#1c2420;
+    --muted:#525d55;
+    --accent:#0f5c46;
+    --accent-dark:#0a4636;
+    --accent-soft:#e3efe8;
+    --line:#ddd2bc;
+    --error:#9c2b1e;
+    --error-soft:#f9e9e5;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Vazirmatn",Tahoma,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.8;
+    overflow-x:hidden;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding-inline:20px}
+
+  /* ---------- header ---------- */
+  header{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding-block:18px;border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .mark{
+    flex:0 0 auto;width:46px;height:46px;border-radius:12px;
+    background:var(--accent);color:#fff;
+    display:grid;place-items:center;font-size:24px;font-weight:800;line-height:1;
+  }
+  .brand-name{font-weight:800;font-size:20px;line-height:1.4;white-space:nowrap}
+  .brand-sub{color:var(--muted);font-size:13px;line-height:1.4;white-space:nowrap}
+  .bot-link{
+    flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;
+    min-height:48px;padding:10px 18px;border-radius:999px;
+    border:2px solid var(--accent);color:var(--accent-dark);
+    font-weight:700;text-decoration:none;background:transparent;
+    transition:background .15s ease,color .15s ease;
+  }
+  .bot-link:hover{background:var(--accent);color:#fff}
+  .bot-link svg{width:20px;height:20px;flex:0 0 auto}
+
+  /* ---------- layout ---------- */
+  main{
+    display:grid;gap:28px;padding-block:28px 8px;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"intro" "sheet" "steps";
+  }
+  .intro{grid-area:intro}
+  .sheet{grid-area:sheet}
+  .steps{grid-area:steps}
+  @media (min-width:920px){
+    main{
+      grid-template-columns:minmax(300px,5fr) minmax(0,7fr);
+      grid-template-areas:"intro sheet" "steps sheet";
+      column-gap:56px;row-gap:8px;padding-block:48px 16px;
+      align-items:start;
+    }
+    .sheet{position:sticky;top:24px}
+  }
+
+  /* ---------- intro ---------- */
+  .eyebrow{
+    color:var(--accent-dark);font-weight:700;font-size:14px;margin:0 0 10px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .eyebrow::before{content:"";width:34px;height:3px;background:var(--accent);border-radius:2px}
+  h1{font-size:clamp(30px,6vw,46px);font-weight:800;line-height:1.5;margin:0 0 14px}
+  .lede{color:var(--muted);font-size:17px;margin:0 0 24px;max-width:34em}
+  .lede strong{color:var(--ink)}
+  .cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+  .cta{
+    display:inline-flex;align-items:center;gap:10px;
+    min-height:52px;padding:12px 24px;border-radius:999px;
+    background:var(--accent);color:#fff;font-weight:700;font-size:16px;
+    text-decoration:none;transition:background .15s ease;
+  }
+  .cta:hover{background:var(--accent-dark)}
+  .cta svg{width:21px;height:21px}
+  .handle{color:var(--muted);font-size:15px}
+  .handle bdi{color:var(--accent-dark);font-weight:700}
+
+  /* ---------- steps ---------- */
+  .steps{margin-top:8px}
+  .step{
+    display:flex;gap:16px;align-items:baseline;
+    padding-block:14px;border-top:1px solid var(--line);
+  }
+  .step:last-child{border-bottom:1px solid var(--line)}
+  .step-num{
+    flex:0 0 auto;width:34px;height:34px;border-radius:50%;
+    border:2px solid var(--accent);color:var(--accent-dark);
+    display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1;
+    align-self:center;
+  }
+  .step p{margin:0}
+  .step b{display:block;font-size:16px}
+  .step span{color:var(--muted);font-size:14px}
+
+  /* ---------- translator sheet ---------- */
+  .sheet{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:0 18px 40px rgba(28,36,32,.08);
+    padding:20px;min-width:0;
+  }
+  .lang-bar{
+    display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    gap:10px;align-items:end;margin-bottom:14px;
+  }
+  .lang-field label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
+  select{
+    width:100%;min-width:0;height:52px;padding-inline:12px;
+    font:inherit;font-size:16px;color:var(--ink);
+    background:var(--paper);border:1px solid var(--line);border-radius:12px;
+    appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%230f5c46' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:left 14px center;
+    padding-left:36px;cursor:pointer;
+  }
+  .swap-btn{
+    width:52px;height:52px;border-radius:50%;cursor:pointer;
+    border:2px solid var(--accent);background:var(--card);color:var(--accent-dark);
+    display:grid;place-items:center;transition:background .15s ease,transform .2s ease;
+  }
+  .swap-btn:hover{background:var(--accent-soft)}
+  .swap-btn:active{transform:rotate(180deg)}
+  .swap-btn svg{width:24px;height:24px}
+
+  textarea{
+    width:100%;min-height:132px;resize:vertical;
+    font:inherit;font-size:18px;line-height:1.9;color:var(--ink);
+    background:var(--paper);border:1px solid var(--line);border-radius:14px;
+    padding:14px 16px;
+  }
+  textarea::placeholder{color:var(--muted)}
+  select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{
+    outline:3px solid var(--accent);outline-offset:2px;
+  }
+  .input-meta{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin-top:8px;color:var(--muted);font-size:13px;
+  }
+  .clear-btn{
+    min-height:44px;padding:8px 14px;border:0;border-radius:999px;cursor:pointer;
+    background:transparent;color:var(--accent-dark);font:inherit;font-weight:700;font-size:14px;
+  }
+  .clear-btn:hover{background:var(--accent-soft)}
+
+  .correction{
+    display:none;margin-top:12px;padding:12px 16px;border-radius:12px;
+    background:var(--accent-soft);color:var(--ink);font-size:15px;
+  }
+  .correction.show{display:block}
+  .correction button{
+    border:0;background:none;padding:4px 2px;cursor:pointer;font:inherit;
+    font-weight:800;color:var(--accent-dark);text-decoration:underline;
+    text-underline-offset:4px;min-height:44px;
+  }
+
+  .translate-btn{
+    width:100%;min-height:56px;margin-top:16px;border:0;border-radius:14px;cursor:pointer;
+    background:var(--accent);color:#fff;font:inherit;font-size:18px;font-weight:800;
+    display:flex;align-items:center;justify-content:center;gap:12px;
+    transition:background .15s ease;
+  }
+  .translate-btn:hover:not(:disabled){background:var(--accent-dark)}
+  .translate-btn:disabled{opacity:.65;cursor:wait}
+  .spinner{
+    display:none;width:22px;height:22px;border-radius:50%;flex:0 0 auto;
+    border:3px solid rgba(255,255,255,.35);border-top-color:#fff;
+    animation:spin .8s linear infinite;
+  }
+  .translate-btn.loading .spinner{display:block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){
+    .spinner{animation-duration:2s}
+    .swap-btn:active{transform:none}
+  }
+
+  .output-head{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin-top:22px;padding-top:18px;border-top:1px solid var(--line);
+  }
+  .output-title{font-weight:800;font-size:16px}
+  .detected{color:var(--muted);font-size:13px}
+  .copy-btn{
+    display:inline-flex;align-items:center;gap:8px;
+    min-height:48px;padding:10px 18px;border-radius:999px;cursor:pointer;
+    border:2px solid var(--accent);background:transparent;
+    color:var(--accent-dark);font:inherit;font-weight:700;font-size:15px;
+    transition:background .15s ease,color .15s ease;
+  }
+  .copy-btn:hover:not(:disabled){background:var(--accent);color:#fff}
+  .copy-btn:disabled{opacity:.45;cursor:not-allowed}
+  .copy-btn svg{width:18px;height:18px}
+  .output{
+    min-height:96px;margin-top:10px;padding:16px;border-radius:14px;
+    background:var(--accent-soft);font-size:19px;line-height:1.95;
+    white-space:pre-wrap;word-break:break-word;
+  }
+  .output.empty{color:var(--muted);font-size:16px;display:grid;place-items:center;text-align:center}
+  .error-box{
+    display:none;margin-top:14px;padding:14px 16px;border-radius:12px;
+    background:var(--error-soft);color:var(--error);font-weight:700;font-size:15px;
+  }
+  .error-box.show{display:block}
+
+  /* ---------- examples ---------- */
+  .examples{margin-top:26px}
+  .examples h2{font-size:16px;font-weight:800;margin:0 0 12px}
+  .chips{display:flex;flex-wrap:wrap;gap:10px}
+  .chip{
+    min-height:48px;padding:10px 18px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);
+    font:inherit;font-size:15px;transition:border-color .15s ease,background .15s ease;
+  }
+  .chip:hover{border-color:var(--accent);background:var(--accent-soft)}
+
+  /* ---------- footer ---------- */
+  footer{
+    margin-top:44px;padding-block:24px 34px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:14px;
+    display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;
+  }
+  footer a{color:var(--accent-dark);font-weight:700}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (max-width:480px){
+    .brand-sub{display:none}
+    .bot-link{padding:10px 14px;font-size:14px}
+    .sheet{padding:16px}
+    textarea{font-size:17px}
+    .output{font-size:18px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="mark" aria-hidden="true">و</div>
+      <div>
+        <div class="brand-name">وەرگێڕی کوردی</div>
+        <div class="brand-sub" dir="ltr" lang="en">Kurdish Translate</div>
+      </div>
+    </div>
+    <a class="bot-link" href="https://t.me/givara_channel_bot" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.6 19 19.3c-.2 1-.8 1.2-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6L18.5 7c.4-.3-.1-.5-.6-.2L7.6 13.2 3.1 11.8c-1-.3-1-1 .2-1.4l17.4-6.7c.8-.3 1.5.2 1.2.9Z"/></svg>
+      بۆتی تێلێگرام
+    </a>
+  </header>
+
+  <main>
+    <section class="intro">
+      <p class="eyebrow">کوردی سۆرانی و ٤٠ زمانی تر</p>
+      <h1>لە هەر زمانێکەوە،<br>بۆ کوردی سۆرانی</h1>
+      <p class="lede">
+        دەقەکەت بنووسە و وەردەگێڕێت. زمانەکە <strong>خۆکارانە دەناسرێتەوە</strong>:
+        دەقی کوردی دەبێتە ئینگلیزی، و هەر زمانێکی تر دەبێتە کوردی سۆرانی —
+        یان خۆت زمانی ئامانج لە نێوان <strong>٤٠ زمان</strong> هەڵبژێرە.
+        ئەم ماڵپەڕە هەمان خزمەتگوزاریی بۆتی تێلێگرامەکەمانە.
+      </p>
+      <div class="cta-row">
+        <a class="cta" href="https://t.me/givara_channel_bot" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.6 19 19.3c-.2 1-.8 1.2-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6L18.5 7c.4-.3-.1-.5-.6-.2L7.6 13.2 3.1 11.8c-1-.3-1-1 .2-1.4l17.4-6.7c.8-.3 1.5.2 1.2.9Z"/></svg>
+          لە تێلێگرام بەکاری بهێنە
+        </a>
+        <span class="handle"><bdi dir="ltr">@givara_channel_bot</bdi></span>
+      </div>
+    </section>
+
+    <section class="sheet" aria-label="وەرگێڕ">
+      <div class="lang-bar">
+        <div class="lang-field">
+          <label for="sourceLang">لە زمانی</label>
+          <select id="sourceLang"></select>
+        </div>
+        <button class="swap-btn" id="swapBtn" type="button" aria-label="ئاڵوگۆڕی زمانەکان">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4"/></svg>
+        </button>
+        <div class="lang-field">
+          <label for="targetLang">بۆ زمانی</label>
+          <select id="targetLang"></select>
+        </div>
+      </div>
+
+      <label class="sr-only" for="inputText">دەق بۆ وەرگێڕان</label>
+      <textarea id="inputText" maxlength="5000" placeholder="دەقەکەت لێرە بنووسە… بۆ نموونە: سڵاو، چۆنیت؟"></textarea>
+      <div class="input-meta">
+        <span id="charCount">٠ / ٥٠٠٠ پیت</span>
+        <button class="clear-btn" id="clearBtn" type="button">پاککردنەوە</button>
+      </div>
+
+      <div class="correction" id="correctionBox" role="status"></div>
+
+      <button class="translate-btn" id="translateBtn" type="button">
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="translateLabel">وەربگێڕە</span>
+      </button>
+
+      <div class="error-box" id="errorBox" role="alert"></div>
+
+      <div class="output-head">
+        <div>
+          <div class="output-title">وەرگێڕان</div>
+          <div class="detected" id="detectedLabel"></div>
+        </div>
+        <button class="copy-btn" id="copyBtn" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span id="copyLabel">کۆپی بکە</span>
+        </button>
+      </div>
+      <div class="output empty" id="outputText">وەرگێڕانەکە لێرە دەردەکەوێت</div>
+
+      <div class="examples">
+        <h2>نموونەکان — کرتە بکە و بیبینە</h2>
+        <div class="chips" id="exampleChips"></div>
+      </div>
+    </section>
+
+    <section class="steps" aria-label="چۆن کار دەکات">
+      <div class="step">
+        <div class="step-num">١</div>
+        <p><b>دەقەکەت بنووسە</b><span>بە کوردی، ئینگلیزی، عەرەبی یان هەر زمانێکی تر.</span></p>
+      </div>
+      <div class="step">
+        <div class="step-num">٢</div>
+        <p><b>زمانەکە خۆکارانە دەناسرێتەوە</b><span>پێویست ناکات پێشتر زمانەکە هەڵبژێریت.</span></p>
+      </div>
+      <div class="step">
+        <div class="step-num">٣</div>
+        <p><b>وەرگێڕانەکە کۆپی بکە</b><span>یان لە تێلێگرام بەردەوام بە لەگەڵ بۆتەکە.</span></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>وەرگێڕی کوردی — <span dir="ltr" lang="en">Kurdish Translate</span></span>
+    <span>هەمان خزمەتگوزاری لە تێلێگرام: <a href="https://t.me/givara_channel_bot" target="_blank" rel="noopener"><bdi dir="ltr">@givara_channel_bot</bdi></a></span>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* Same 40 languages, same order and Sorani names as bot.py LANGUAGES */
+const LANGUAGES = [
+  ["ckb","کوردی سۆرانی"],["en","ئینگلیزی"],["ar","عەرەبی"],["fa","فارسی"],
+  ["tr","تورکی"],["ku","کوردی کرمانجی"],["ur","ئوردوو"],["ps","پەشتوو"],
+  ["az","ئازەربایجانی"],["ru","ڕووسی"],["de","ئەڵمانی"],["fr","فەڕەنسی"],
+  ["es","ئیسپانی"],["it","ئیتاڵی"],["pt","پورتوگالی"],["nl","هۆڵەندی"],
+  ["sv","سویدی"],["da","دانیمارکی"],["no","نەرویجی"],["fi","فینلاندی"],
+  ["pl","پۆڵەندی"],["uk","ئۆکرانی"],["cs","چێکی"],["el","یۆنانی"],
+  ["he","عیبری"],["hi","هیندی"],["bn","بەنگالی"],["ta","تامیل"],
+  ["te","تێلوگوو"],["zh","چینی"],["ja","ژاپۆنی"],["ko","کۆری"],
+  ["id","ئیندۆنیزی"],["ms","مالیزی"],["th","تایلەندی"],["vi","ڤێتنامی"],
+  ["tl","تاگالۆگ"],["sw","سواحیلی"],["am","ئەمهەری"],["hy","ئەرمەنی"]
+];
+const RTL_LANGS = new Set(["ckb","ar","fa","ur","ps","he"]);
+const MAX_CHARS = 5000;
+
+const sourceSel = document.getElementById("sourceLang");
+const targetSel = document.getElementById("targetLang");
+const input = document.getElementById("inputText");
+const output = document.getElementById("outputText");
+const detectedLabel = document.getElementById("detectedLabel");
+const correctionBox = document.getElementById("correctionBox");
+const errorBox = document.getElementById("errorBox");
+const translateBtn = document.getElementById("translateBtn");
+const translateLabel = document.getElementById("translateLabel");
+const copyBtn = document.getElementById("copyBtn");
+const copyLabel = document.getElementById("copyLabel");
+const charCount = document.getElementById("charCount");
+
+let lastDetected = null;
+let lastTranslation = "";
+
+function fillSelect(sel, withAuto) {
+  if (withAuto) {
+    const opt = document.createElement("option");
+    opt.value = "auto";
+    opt.textContent = "خۆکارانە ناسینەوە";
+    sel.appendChild(opt);
+  }
+  for (const [code, name] of LANGUAGES) {
+    const opt = document.createElement("option");
+    opt.value = code;
+    opt.textContent = name;
+    sel.appendChild(opt);
+  }
+}
+fillSelect(sourceSel, true);
+fillSelect(targetSel, false);
+sourceSel.value = "auto";
+targetSel.value = "ckb";
+
+const toSoraniDigits = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+
+function syncInputDir() {
+  const code = sourceSel.value;
+  if (code !== "auto") {
+    input.dir = RTL_LANGS.has(code) ? "rtl" : "ltr";
+  } else {
+    input.dir = /[\u0600-\u06FF\u0590-\u05FF]/.test(input.value) ? "rtl" : "ltr";
+    if (!input.value) input.dir = "rtl";
+  }
+  input.style.textAlign = input.dir === "rtl" ? "right" : "left";
+}
+function updateCount() {
+  charCount.textContent = toSoraniDigits(input.value.length) + " / " + toSoraniDigits(MAX_CHARS) + " پیت";
+}
+input.addEventListener("input", () => { updateCount(); syncInputDir(); });
+sourceSel.addEventListener("change", syncInputDir);
+updateCount(); syncInputDir();
+
+function setLoading(on) {
+  translateBtn.disabled = on;
+  translateBtn.classList.toggle("loading", on);
+  translateLabel.textContent = on ? "خەریکی وەرگێڕانە…" : "وەربگێڕە";
+}
+function showError(msg) {
+  errorBox.textContent = msg;
+  errorBox.classList.add("show");
+}
+function hideError() { errorBox.classList.remove("show"); }
+
+async function translate() {
+  const text = input.value.trim();
+  hideError();
+  correctionBox.classList.remove("show");
+  correctionBox.textContent = "";
+  if (!text) {
+    showError("تکایە سەرەتا دەقێک بنووسە بۆ وەرگێڕان.");
+    input.focus();
+    return;
+  }
+  setLoading(true);
+  try {
+    const res = await fetch("/api/translate", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({text, source: sourceSel.value, target: targetSel.value})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "هەڵەیەک ڕوویدا. دووبارە هەوڵ بدەرەوە.");
+
+    lastDetected = data.detected;
+    lastTranslation = data.translation || "";
+    output.textContent = lastTranslation;
+    output.classList.remove("empty");
+    output.dir = RTL_LANGS.has(data.target) ? "rtl" : "ltr";
+    output.style.textAlign = output.dir === "rtl" ? "right" : "left";
+    detectedLabel.textContent =
+      "زمانی ناسراوە: " + data.detected_name + " ← " + data.target_name;
+    copyBtn.disabled = !lastTranslation;
+    copyLabel.textContent = "کۆپی بکە";
+
+    if (data.correction) {
+      correctionBox.textContent = "مەبەستت ئەوە بوو؟ ";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "«" + data.correction + "»";
+      btn.addEventListener("click", () => {
+        input.value = data.correction;
+        updateCount(); syncInputDir(); translate();
+      });
+      correctionBox.appendChild(btn);
+      correctionBox.classList.add("show");
+    }
+  } catch (err) {
+    showError(err.message || "پەیوەندی بە سێرڤەرەوە نەکرا. دووبارە هەوڵ بدەرەوە.");
+  } finally {
+    setLoading(false);
+  }
+}
+translateBtn.addEventListener("click", translate);
+input.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") translate();
+});
+
+document.getElementById("swapBtn").addEventListener("click", () => {
+  const src = sourceSel.value === "auto" ? (lastDetected || "ckb") : sourceSel.value;
+  const tgt = targetSel.value;
+  sourceSel.value = tgt;
+  targetSel.value = src;
+  if (lastTranslation) {
+    input.value = lastTranslation;
+    output.textContent = "وەرگێڕانەکە لێرە دەردەکەوێت";
+    output.classList.add("empty");
+    output.dir = "rtl"; output.style.textAlign = "center";
+    lastTranslation = "";
+    copyBtn.disabled = true;
+    detectedLabel.textContent = "";
+    correctionBox.classList.remove("show");
+  }
+  updateCount(); syncInputDir();
+});
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+  input.value = "";
+  lastTranslation = ""; lastDetected = null;
+  output.textContent = "وەرگێڕانەکە لێرە دەردەکەوێت";
+  output.classList.add("empty");
+  output.dir = "rtl"; output.style.textAlign = "center";
+  detectedLabel.textContent = "";
+  correctionBox.classList.remove("show");
+  hideError();
+  copyBtn.disabled = true;
+  updateCount(); syncInputDir();
+  input.focus();
+});
+
+copyBtn.addEventListener("click", async () => {
+  if (!lastTranslation) return;
+  try {
+    await navigator.clipboard.writeText(lastTranslation);
+  } catch (_) {
+    const ta = document.createElement("textarea");
+    ta.value = lastTranslation;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  copyLabel.textContent = "کۆپی کرا";
+  setTimeout(() => { copyLabel.textContent = "کۆپی بکە"; }, 2000);
+});
+
+/* Examples: real sentences, click to fill + translate */
+const EXAMPLES = [
+  {label:"سڵاو، چۆنیت؟ ئەمڕۆ ڕۆژێکی خۆشە", text:"سڵاو، چۆنیت؟ ئەمڕۆ ڕۆژێکی خۆشە.", target:"en"},
+  {label:"Hello, how are you today?", text:"Hello, how are you today?", target:"ckb"},
+  {label:"مرحبا، كيف حالك اليوم؟", text:"مرحبا، كيف حالك اليوم؟", target:"ckb"},
+  {label:"حکومەتی هەرێمی کوردستان پلانێکی نوێی ڕاگەیاند", text:"حکومەتی هەرێمی کوردستان پلانێکی نوێی ڕاگەیاند بۆ باشترکردنی قوتابخانە و نەخۆشخانەکان.", target:"en"}
+];
+const chipsBox = document.getElementById("exampleChips");
+for (const ex of EXAMPLES) {
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.className = "chip";
+  chip.textContent = ex.label;
+  chip.addEventListener("click", () => {
+    input.value = ex.text;
+    sourceSel.value = "auto";
+    targetSel.value = ex.target;
+    updateCount(); syncInputDir(); translate();
+  });
+  chipsBox.appendChild(chip);
+}
+</script>
+</body>
+</html>

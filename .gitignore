@@ -1,0 +1,7 @@
+model/
+.venv/
+__pycache__/
+*.log
+state.json
+*.png
+.env
