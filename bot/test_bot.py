@@ -376,6 +376,38 @@ class TestBatch2(unittest.TestCase):
                                  expected)
 
 
+class TestBatchWeatherTransport(unittest.TestCase):
+    def test_new_phrases(self):
+        cases = [
+            ("What is the weather like today?", "en", "ckb",
+             "کەشوهەوا ئەمڕۆ چۆنە؟"),
+            ("بەفر دەبارێت", "ckb", "en", "It is snowing"),
+            ("I need a taxi", "en", "ckb", "پێویستم بە تەکسییەکە"),
+            ("لە ڕێگام", "ckb", "ar", "أنا في الطريق"),
+            ("I am learning Kurdish", "en", "ckb", "فێری کوردی دەبم"),
+            ("نەورۆزت پیرۆز بێت", "ckb", "en", "Happy newroz"),
+            ("Winter", "en", "ckb", "زستان"),
+            ("زستان", "ckb", "tr", "Kış"),
+            ("Can you repeat that?", "en", "ckb",
+             "دەتوانیت دووبارەی بکەیتەوە؟"),
+            ("مۆبایلەکەم ون کردووە", "ckb", "en", "I lost my phone"),
+        ]
+        for text, src, tgt, expected in cases:
+            with self.subTest(text=text, src=src, tgt=tgt):
+                self.assertEqual(core.phrase_translate(text, src, tgt),
+                                 expected)
+
+    def test_new_corrections(self):
+        for wrong, right in {"بەفرر": "بەفر", "قەرەبالغ": "قەرەباڵغ",
+                             "موبایلەکەم": "مۆبایلەکەم",
+                             "هاتوچو": "هاتوچۆ", "رێگام": "ڕێگام",
+                             "نەورۆزز": "نەورۆز"}.items():
+            with self.subTest(wrong=wrong):
+                result = core.correct_sorani(wrong)
+                self.assertEqual(result.text, right)
+                self.assertTrue(result.changed)
+
+
 class TestCoreAllLanguages(unittest.TestCase):
     def test_core_coverage(self):
         self.assertEqual(set(core.CORE_PHRASES), set(core.LANGUAGES))
