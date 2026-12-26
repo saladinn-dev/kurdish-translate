@@ -5,13 +5,18 @@ Used by bot.py (Telegram) and reusable by a website: no Telegram, network
 or model dependencies, pure standard library.
 
 Provides:
-  LANGUAGES            40 languages: code -> (Sorani name, English name,
-                       NLLB-200 code, Google code)
+  LANGUAGES            41 languages/dialects: code -> (Sorani name,
+                       English name, NLLB-200 code, Google code)
   detect_language()    script + lexicon heuristic language detection
   correct_sorani()     "did you mean" spelling correction for Sorani input
   phrase_translate()   common-expression dictionary (en/ar/fa/tr <-> ckb)
                        that overrides the translation model
-  post_edit_sorani()   naturalness fixes for Sorani model output
+  protect_idioms()     cycle B pre-processing: longest-match-first idiom /
+                       proverb recognition replaced by protected
+                       placeholders so the model never translates them
+                       word-for-word; restore_idioms() puts the real
+                       meaning back after translation
+  post_edit_sorani()   post-translation polisher for Sorani model output
 """
 
 import collections
@@ -589,10 +594,186 @@ MISSPELLINGS = {
     'ڕۆنن': 'ڕۆن',
     'هەنگوين': 'هەنگوین',
     'میوەە': 'میوە',
+    # Nightly 2026-12-25 20:43 typo corrections
+    'دەمەیت': 'دەمەوێت',
+    'دەمەوی': 'دەمەوێت',
+    'دەمەویت': 'دەمەوێت',
+    'نامەویت': 'نامەوێت',
+    'کیردوا': 'کردووە',
+    'کردوا': 'کردووە',
+    'کردوە': 'کردووە',
+    'دەروات': 'دەڕوات',
+    'دەروم': 'دەڕۆم',
+    'دەرویت': 'دەڕۆیت',
+    'برۆ': 'بڕۆ',
+    'برۆین': 'بڕۆین',
+    'دەجم': 'دەچم',
+    'بجم': 'بچم',
+    'ئەجم': 'ئەچم',
+    'ئەروم': 'ئەڕۆم',
+    'ئەخوم': 'ئەخۆم',
+    'باشه': 'باشە',
+    'گرانه': 'گرانە',
+    'هەرزانه': 'هەرزانە',
+    'درەنگه': 'درەنگە',
+    'تەواوه': 'تەواوە',
+    'ڕاسته': 'ڕاستە',
+    'دلەکەم': 'دڵەکەم',
+    'بازارم': 'بازاڕم',
+    'مالەوەم': 'ماڵەوەم',
+    'سەرچاووم': 'سەرچاوم',
+    'گیانەکەمم': 'گیانەکەم',
+    'دیت': 'دێت',
+    'بیم': 'بێم',
+    'گەیشتمم': 'گەیشتم',
+    'ئەمشەوو': 'ئەمشەو',
+    'لوچی': 'لۆچی',
+    'ئەنگو': 'ئەنگۆ',
+    'سپیدە': 'سپێدە',
+    'شەف': 'شەڤ',
+    'هەولێرمم': 'هەولێرم',
+    'دەبیت': 'دەبێت',
+    'دەکیت': 'دەکەیت',
+    'دەلیت': 'دەڵێیت',
+    'خەومم': 'خەوم',
+    'پەلەە': 'پەلە',
+    # Nightly 2026-12-25 21:43 typo corrections
+    'وەلام': 'وەڵام',
+    'وەلامم': 'وەڵامم',
+    'بینێرە': 'بنێرە',
+    'وێنەکه': 'وێنەکە',
+    'لینکەکه': 'لینکەکە',
+    'کوێیتت': 'کوێیت',
+    'دەگەیتت': 'دەگەیت',
+    'رێگادام': 'ڕێگادام',
+    'دواکەوتمم': 'دواکەوتم',
+    'قەیناکه': 'قەیناکە',
+    'بەراست': 'بەڕاست',
+    'گالتە': 'گاڵتە',
+    'گاڵتەە': 'گاڵتە',
+    'ئێستە': 'ئێستا',
+    'دواترر': 'دواتر',
+    'دەتبینمم': 'دەتبینم',
+    'ئاگادارمم': 'ئاگادارم',
+    'تاقەتت': 'تاقەت',
+    'شارزم': 'شارژم',
+    'مۆبایلەکه': 'مۆبایلەکە',
+    'کوژایەوەە': 'کوژایەوە',
+    'کرێکه': 'کرێکە',
+    'قەرەبالغە': 'قەرەباڵغە',
+    'ئەکەیتت': 'ئەکەیت',
+    'ئەچیتت': 'ئەچیت',
+    'ئەڤرو': 'ئەڤرۆ',
+    'سبەهیی': 'سبەهی',
+    'چیتت': 'چیت',
+    'نەکردوە': 'نەکردووە',
+    'تەلەفۆنمم': 'تەلەفۆنم',
+    'زەنگمم': 'زەنگم',
+    'بیرمچوو': 'بیرم چوو',
+    'لەبیرمچوو': 'لەبیرم چوو',
+    'شارژەکه': 'شارژەکە',
+    'دامبەزێنەە': 'دامبەزێنە',
+    'هێچم': 'هیچم',
+    'قسەە': 'قسە',
+    # Nightly 2026-12-25 22:43 typo corrections
+    'سەلامەتیت': 'سەلامەت بیت',
+    'دڵنیانیم': 'دڵنیا نیم',
+    'جارێکیتر': 'جارێکی تر',
+    'چاوەرێ': 'چاوەڕێ',
+    'پیرۆزبای': 'پیرۆزبایی',
+    'سەرکەوتوبیت': 'سەرکەوتوو بیت',
+    'خۆشحالم': 'خۆشحاڵم',
+    'مەبەستتت': 'مەبەستت',
+    'دوبارەبکەرەوە': 'دووبارەی بکەرەوە',
+    'هێشتە': 'هێشتا',
+    'کۆتای': 'کۆتایی',
+    'دەستپێکرد': 'دەستی پێکرد',
+    'پێکەوەە': 'پێکەوە',
+    'بەتەنیا': 'بە تەنیا',
+    'لەوانەیه': 'لەوانەیە',
+    'هەرگیزز': 'هەرگیز',
+    'چۆندەڕوات': 'چۆن دەڕوات',
+    'کارەکەتچۆنە': 'کارەکەت چۆنە',
+    'ماڵەوەچۆنن': 'ماڵەوە چۆنن',
+    'باشبوویت': 'باش بوویت',
+    'پەلەمەە': 'پەلەمە',
+    'کاتینییە': 'کاتی نییە',
+    'سبەیدەبینین': 'سبەی دەبینین',
+    'باشبخەوە': 'باش بخەوە',
+    'هیوادارمباشبیت': 'هیوادارم باش بیت',
+    'ئەوەکێیە': 'ئەوە کێیە',
+    'بۆچیواتکرد': 'بۆچی وات کرد',
+    'چۆندەزانیت': 'چۆن دەزانیت',
+    'هەمیشەە': 'هەمیشە',
+    'ئەمجارەە': 'ئەمجارە',
+    'ڕۆژێکیخۆش': 'ڕۆژێکی خۆش',
+    # Nightly 2026-12-25 23:43 typo corrections
+    'چادەخۆیتەوە': 'چا دەخۆیتەوە',
+    'قاوەدەخۆیتەوە': 'قاوە دەخۆیتەوە',
+    'برسیتەە': 'برسیتە',
+    'تینووتەە': 'تینووتە',
+    'ماندوویتت': 'ماندوویت',
+    'خەوتدێت': 'خەوت دێت',
+    'نانبخۆ': 'نان بخۆ',
+    'ئاوبخۆرەوە': 'ئاو بخۆرەوە',
+    'بڕۆئەوێ': 'بڕۆ ئەوێ',
+    'دێمەوەە': 'دێمەوە',
+    'دەگەریمەوە': 'دەگەڕێمەوە',
+    'مالئاوا': 'ماڵئاوا',
+    'بەخێربێیتەوەە': 'بەخێربێیتەوە',
+    'زورخراپە': 'زۆر خراپە',
+    'ناخوشە': 'ناخۆشە',
+    'تێگەیشتمم': 'تێگەیشتم',
+    'تێنەگەیشتمم': 'تێنەگەیشتم',
+    'دوبارەیبکەرەوە': 'دووبارەی بکەرەوە',
+    'هێواشقسە': 'هێواش قسە',
+    'کارەکەتچییە': 'کارەکەت چییە',
+    'خوێندکارمم': 'خوێندکارم',
+    'مامۆستامم': 'مامۆستام',
+    'پزیشکمم': 'پزیشکم',
+    'سلێمانیمم': 'سلێمانیم',
+    'دهۆکمم': 'دهۆکم',
+    'هەڵەبجەمم': 'هەڵەبجەم',
+    'ئامادەیتت': 'ئامادەیت',
+    'تەواوبوویت': 'تەواو بوویت',
+    'هێشتاتەواو': 'هێشتا تەواو',
+    'نزیکەتەواو': 'نزیکە تەواو',
+    'لۆنەهاتی': 'لۆ نەهاتی',
+    'ئەنگۆدەچنە': 'ئەنگۆ دەچنە',
+    'وەرەڤێرێ': 'وەرە ڤێرێ',
+    'ڕوونەە': 'ڕوونە',
+    'رابەە': 'رابە',
 }
 # Identity entries above are documentation/no-ops; drop them so that
 # "changed" detection stays honest.
 MISSPELLINGS = {k: v for k, v in MISSPELLINGS.items() if k != v}
+# Audit 2026-12-25 (user order): keys that are themselves correct valid
+# Kurdish words must never be "corrected" (e.g. دەستت = your hand,
+# پردە = curtain, برۆ = eyebrow, گۆل = lake, مال = property,
+# زور = force, سەفەر = travel, هەینی = Friday). They are also added to
+# the valid lexicon below so fuzzy correction leaves them alone.
+_VALID_NOT_MISSPELLINGS = set("""سەفەر نەقد هەینی مەلەکە پردە کاتژمێرە جێگە برۆ گۆل مال زور چۆنی ئەجم ئەروم ئەخوم ئێستە هێشتە سەلامەتیت دەستپێکرد بەتەنیا زەردە قاوەی پەمەی دەستت حەمامم هونەرمان یاریەکە باشبوویت دەبیت چۆنیتە چیە وڵاتت جوانن ببورە ڕاستت دەمم شۆربە جانتە حەجز پێلاو دیت بیم بینێرە بەراست کۆتای بازار سپیدە""".split())
+for _valid in _VALID_NOT_MISSPELLINGS:
+    MISSPELLINGS.pop(_valid, None)
+# Audit cycle 1 (2026-12-26, quality before quantity): further keys that
+# are valid Kurdish words / possessive forms / dialect forms, or whose
+# "correction" would change meaning. Zero false positives wins over
+# catching a possible typo: شەقامم = my street, تاقەتت = your patience,
+# بازارم = my bazaar (بازار is a valid variant), دەمەوی/چونی = dialect
+# forms, دەلیت = delete (loanword), دەکیت = ambiguous form.
+_AUDIT_REMOVED = set("شەقامم تاقەتت بازارم دەمەوی چونی دەلیت دەکیت".split())
+for _valid in _AUDIT_REMOVED:
+    MISSPELLINGS.pop(_valid, None)
+# زەردەە is a double-ە typo of زەردە (it is yellow), not of زەرد:
+# dropping the copula would change the meaning.
+if "زەردەە" in MISSPELLINGS:
+    MISSPELLINGS["زەردەە"] = "زەردە"
+# Multi-word keys can never match whole-word token correction; they are
+# handled (where unambiguous) by _MULTIWORD_JOINS below. سەرم دێشێ is a
+# valid colloquial form and is dropped entirely.
+for _mw in [k for k in MISSPELLINGS if " " in k]:
+    MISSPELLINGS.pop(_mw, None)
+
 
 # --- Sorani wordlist -------------------------------------------------------
 # Base vocabulary; suffixed forms are generated below so that correctly
@@ -643,6 +824,7 @@ _BASE_WORDS = """
 وەڵام ڕوونکردنەوە نموونە هەڵە ڕاست دروست خراپ باشتر باشترین خراپتر
 خراپترین گەورەتر گەورەترین بچووکتر بچووکترین زیاتر زۆرتر کەمتر کەم
 هەندێ هەمووی نیوە چارەک بەش تەواو نیوەتەواو سەرەتایی کۆتاییی
+سپییە ڕەشە سوورە شینە سەوزە زەردەیە شەممەیە هەینییە یەکشەممەیە
 هەولێر سلێمانی کەرکووک دهۆک هەڵەبجە ڕانیە سۆران زاخۆ ئاکرێ چەمچەماڵ
 کۆیە شەقڵاوە ئامێدی بەغدا بەسرە موسڵ تاران ئەنقەرە ئیستانبوڵ لەندەن
 پاریس بەرلین ڕۆما مەدرید نیویۆرک واشنتۆن دوبەی قاهیرە بەیروت دیمەشق
@@ -703,12 +885,165 @@ _NOUNS = """
 ئایین ژیان مردن خۆشەویستی ئاشتی ئازادی تەندروستی دەرمان لەش سەر دەست
 چاو دڵ ڕوو قژ جل کراس پانتۆڵ پێڵاو کڵاو ناو تەمەن ڕۆژ شەو هەفتە
 مانگ ساڵ کات شوێن شت کەس دەنگ ڕووناکی تاریکی سنوور ئاڵا پایتەخت
-دەستشۆر حەمام چێشتخانە ژووری نوستن هۆڵ بالکۆن سەربان حەوشە
+دەستشۆر حەمام چێشتخانە ژووری نوستن هۆڵ بالکۆن سەربان حەوشە بەرد خاک گرد دۆڵ دەشت گۆم کانیاو چەم دارستان بێستان کێڵگە
+# Cycle C 2026-12-26: animals/nature nouns whose ێک forms were
+# fuzzy-"corrected" into other words (سەگێک->سەرێک, هەور->هەر).
+هەور سەگ مەڕ باڵندە پشیلە ئەسپ بزن کەروێشک
+# Cycle A 2026-12-26 02:43: کوڕەکە/کچەکە/پیاوەکە/ژنەکان/وانەکان/
+# میوەم were fuzzy-"corrected" into other words.
+کوڕ کچ پیاو ژن وانە میوە
 """
 
 
+
+# Valid Kurdish vocabulary that fuzzy correction must never alter.
+# Includes pronoun+preposition forms (پێم، پێت...), negative imperatives
+# (نەکڕی، مەکڕە...), nature/body/everyday words missing from base list.
+_VALID_EXTRA = """
+پێم پێت پێی پێمان پێتان پێیان لێم لێت لێی لێمان لێتان لێیان بۆم بۆت بۆی
+بۆمان بۆتان بۆیان لەگەڵم لەگەڵت لەگەڵی لەگەڵمان لەگەڵتان لەگەڵیان
+بەرد بەردەکە بەردەکان بەردێک بەردم بەردت نەکڕی مەکڕە مەکڕن نەچیت مەچۆ
+مەچن نەکەیت مەکە مەکەن نەڵێیت مەڵێ نەخۆیت مەخۆ نەڕۆیت مەڕۆ نەبینیت
+نەزانیت نەتوانیت نەهێیت مەیە نەبیت نەبێت نابێت ناکرێت دەکرێت
+خاک بەرد دارەبەڕوو گەڵا لق ڕەگ قەد تووە بەڕوو هەنجیر هەڵووژە قەیسی
+شێو دۆڵ دەشت گرد تەپۆڵکە کانیاو چەم ئاوەڕۆ گۆم دەریاچە کەنار کەناراو
+دوورگە نیمچەدوورگە بیابان دارستان مێرگ کێڵگە باخ بێستان گەنمەشامی
+هەرزن برنجەجاڕ چەڵتووک گەنم جۆ نیسک نۆک فاسۆلیا پاقڵە کولەکە باینجان
+بیبەر خەیار کاڵەک شووتی ترۆزی هەنار ترێ سێو هەرمێ قۆخ هەڵووژە گێلاس
+بەهێ لیمۆ پرتەقاڵ مۆز ئەناناس مانگۆ کیوی
+سەر چاو گوێ لووت دەم زمان ددان لێو چەناگە مل شان قۆڵ دەست پەنجە
+ناخۆن سنگ پشت سک کەمەر ڕان ئەژنۆ قاچ پێ پێیەکان خوێن دڵ جگەر
+گورچیلە سییەکان مێشک ئێسک پێست قژ ڕیش سمێڵ برۆ برژانگ
+مام باوەگەورە دایەگەورە باپیر نەنک خاڵۆ پور ئامۆزا خاڵۆزا پورزا
+برازا خوشکەزا زاوا بووک خەسوو خەزوور هاوسەر هاوژین دراوسێ میوان
+هاوکار هاوپۆل هاوڕێ هاوسەفەر هاودەم
+ئەسپ کەر هێستر مانگا گا بەرخ مەڕ بزن سەگ پشیلە کەروێشک مشک ڕێوی
+گورگ ورچ شێر پلنگ هەڵۆ کۆتر چۆلەکە قاز مراوی مریشک کەڵەشێر بوق
+مار دووپشک جاڵجاڵۆکە مێش مێشوولە هەنگ پەپوولە کرم ماسی قرش نەهەنگ
+بڕۆ بێنە بهێنە بینە وەرگرە بدەرە بگرە بەردە دابنێ هەڵبگرە دابخە
+بکەرەوە بنووسە بخوێنە ببیستە ببینە بخۆ بخۆرەوە بنۆشە دانیشە هەستە
+بوەستە بگەڕێوە بکە بڵێ مەڵێ مەکە مەخۆ مەڕۆ مەچۆ
+دەبم دەبیت دەبێت دەبین دەبن دەبێ دەشێ دەکرێ ناکرێ بووم بوویت بوو
+بووین بوون هەم هەیت هەیە هەین هەن نیم نیت نییە نین بم بیت بێت بین بن
+ئەچم ئەچیت ئەچێت ئەچین ئەچن ئەڕۆم ئەڕۆیت ئەڕوات ئەخۆم ئەخۆیت ئەخوات
+ئەکەم ئەکەیت ئەکات ئەڵێم ئەڵێیت ئەڵێت ئەبینم ئەزانم ئەتوانم ئەمەوێت
+دەستپێکرد دەستیپێکرد سەلامەتی سەلامەتیت بەتەنیا تەنیا تەنها هەرگیز
+هەمیشە زۆربەی هەندێکی کەمێکی هیچی هەمووی گشتی تایبەت
+ڕاستت چەپت دەستت پێت سەرت چاوت گوێت دەمت دڵت ماڵت ماڵم ماڵی
+وڵاتم وڵاتت وڵاتی شارم شارت شاری گوندم گوندت گوندی ناوم ناوت ناوی
+برام برات برای خوشکم خوشکت خوشکی دایکم دایکت دایکی باوکم باوکت باوکی
+منداڵم منداڵت منداڵی هاوڕێم هاوڕێت هاوڕێی کتێبم کتێبت کتێبی
+قەڵەم دەفتەر کاغەز نامە پاکەت سندووق جانتا کیسە بتڵ پەرداخ کوپ
+قاپ کەوچک چەتاڵ چەقۆ مەنجەڵ تاوە ساج تەنوور کوورە
+""" + " ".join(sorted(_VALID_NOT_MISSPELLINGS)) + """
+"""
+
+# --- Protected whitelist (cycle 1, 2026-12-26) -----------------------------
+# Common correct Sorani words that correction must NEVER alter: pronouns,
+# clitic prepositions, particles, question words, common verb forms,
+# everyday nouns/adjectives. Checked before MISSPELLINGS and before
+# fuzzy matching; any whitelist word is also removed from MISSPELLINGS.
+_PROTECTED_PRONOUNS = """
+من تۆ ئەو ئێمە ئێوە ئەوان خۆم خۆت خۆی خۆمان خۆتان خۆیان ئەم ئەوە ئەمانە
+ئەوانە هەموومان هەمووتان هەموویان کەسێک هیچکەس هەرکەس
+پێم پێت پێی پێمان پێتان پێیان لێم لێت لێی لێمان لێتان لێیان بۆم بۆت بۆی
+بۆمان بۆتان بۆیان لەگەڵم لەگەڵت لەگەڵی لەگەڵمان لەگەڵتان لەگەڵیان
+دەستم دەستت دەستی دەستمان دەستتان دەستیان سەرم سەرت سەری دڵم دڵت دڵی
+ماڵم ماڵت ماڵی ناوم ناوت ناوی برام برات برای خوشکم خوشکت خوشکی دایکم
+دایکت دایکی باوکم باوکت باوکی منداڵم منداڵت منداڵی هاوڕێم هاوڕێت هاوڕێی
+وڵاتم وڵاتت وڵاتی شارم شارت شاری گوندم گوندت گوندی کتێبم کتێبت کتێبی
+چاوم چاوت چاوی دەمم دەمت دەمی قاچم قاچت قاچی ڕاستت چەپت تاقەتت شەقامم
+بازارم بازارت بازاری بازارەکە بازاڕم بازاڕت بازاڕی
+"""
+_PROTECTED_PARTICLES = """
+و لە بۆ کە بە دە نە نا بەڵێ نەخێر ئەگەر بەڵام یان هەروەها لەگەڵ لەسەر
+لەناو بەرەو پێش دوای پێشەوە ژێر سەرەوە خوارەوە نێوان دەربارەی بەبێ وەک
+هەتا تاکو کاتێک چونکە بۆیە ئینجا هێشتا هەمیشە هەرگیز تەنها تەنیا بەڵکو
+هەیە نییە دەبێت دەکرێت ناکرێت دەبێ دەشێ نابێ بووە دەبێتەوە هەرچەندە
+چی کێ چۆن کەی کوێ کام چەند بۆچی کامەیان چۆنە چۆنیت چییە کوێیە کوێیت
+کەیە چەندە کێیە
+ئەمڕۆ سبەی دوێنێ ئێستا دواتر ئەمشەو بەیانی ئێوارە نیوەڕۆ نیوەشەو
+بەرەبەیان هەفتە مانگ ساڵ ڕۆژ شەو کات کاتژمێر هەینی شەممە یەکشەممە
+دووشەممە سێشەممە چوارشەممە پێنجشەممە
+یەک دوو سێ چوار پێنج شەش حەوت هەشت نۆ دە یازدە دوازدە بیست سی چل
+پەنجا شەست حەفتا هەشتا نەوەد سەد هەزار ملیۆن یەکەم دووەم سێیەم
+زۆر کەم هەندێک هەموو هەر هیچ نیوە چارەک بەش تەواو زیاتر کەمتر
+"""
+_PROTECTED_VERBS = """
+دەچم دەچیت دەچێت دەچین دەچن چووم چوویت چوو چووین چوون دێم دێیت دێت
+دێین دێن هاتم هاتیت هات هاتین هاتن دەکەم دەکەیت دەکات دەکەین دەکەن
+کردم کردت کردی کردمان کردتان کردیان کردووە کردوومە نەکردووە دەڵێم
+دەڵێیت دەڵێت دەڵێین دەڵێن گوتم گوتت گوتی دەبینم دەبینیت دەبینێت بینیم
+بینیت بینی دەزانم دەزانیت دەزانێت زانیم زانیت زانی نازانم دەتوانم
+دەتوانیت دەتوانێت توانیم ناتوانم ناتوانیت ناتوانێت دەمەوێت دەتەوێت
+دەیەوێت دەمانەوێت دەتانەوێت دەیانەوێت نامەوێت دەخۆم دەخۆیت دەخوات
+خواردم خواردت خواردی دەڕۆم دەڕۆیت دەڕوات ڕۆیشتم دەگەڕێمەوە گەڕامەوە
+دەکڕم دەکڕیت دەکڕێت کڕیم نەکڕی مەکڕە مەکڕن دەفرۆشم دەفرۆشیت فرۆشتم
+دەخوێنم دەخوێنیت دەخوێنێت خوێندم دەنووسم دەنووسیت نووسیم دەبیستم
+دەبیستیت بیستم دەخەوم دەخەویت خەوتم هەڵدەستم دانیشتم وەستام ڕاوەستام
+دەژیم دەژیت ژیام دەمرم دەمرێت مرد دەهێنم دەهێنیت هێنام دەبەم دەبەیت
+بردم دەدەم دەدەیت دام دەگرم دەگریت گرتم دەکەوم دەکەویت کەوتم دەگەم
+گەیشتم دەگەیت دەگات ناگەم دەترسم ترسام هیوادارم دڵنیام گومان
+خۆشمدەوێت خۆشتدەوێت حەز دەکەمەوە دەچمەوە دێمەوە دەکاتەوە
+هەم هەیت هەیە هەین هەن نیم نیت نییە نین بم بیت بێت بین بن بووم بوویت
+بوو بووین بوون دەبم دەبیت دەبێت دەبین دەبن نابم نابیت نابێت
+وەرە بچۆ دانیشە هەستە بوەستە بڕۆ بگەڕێوە بکە مەکە بڵێ مەڵێ بخۆ بێنە
+بهێنە ببینە مەخۆ بخۆرەوە بنووسە بخوێنە ببیستە بدە وەرگرە بگرە بەردە
+بکەرەوە دابخە هەڵبگرە دابنێ ببە بنێرە مەڕۆ مەچۆ مەچن نەچیت نەکەیت
+نەڵێیت نەخۆیت نەڕۆیت نەبینیت نەزانیت نەتوانیت نەهێیت مەیە نەبیت نەبێت
+ئەچم ئەچیت ئەچێت ئەچین ئەچن ئەڕۆم ئەڕۆیت ئەڕوات ئەخۆم ئەخۆیت ئەخوات
+ئەکەم ئەکەیت ئەکات ئەڵێم ئەڵێیت ئەڵێت ئەبینم ئەزانم ئەتوانم ئەمەوێت
+دەستپێکرد دەستیپێکرد دەبارێت دەبارا باری دەئێشێت دێشێت دەخوێنن دەنووسن
+دەبینن دەزانن دەتوانن دەخۆن دەڕۆن دەگەڕێنەوە هاتوون ڕۆیشتوون گەڕاونەتەوە
+ساڵیت تەمەنیت ساڵیمە
+گەڕایەوە گەڕایتەوە گەڕاینەوە گەڕانەوە گەڕاوەتەوە ڕۆیشت ڕۆیشتن
+هاتنەوە چوونەوە نەهات نەڕۆیشت نەچوو خوارد خواردووە بیستووە
+برژاوە کوڵاوە بپۆشە بپۆشن پۆشی دەپۆشێت بکەوم بکەویت بکەوێت
+بکەوین بکەون دەخەوێت دەخەون هەڵدەستێت هەڵدەستن هەڵستا
+دەنووسێت دەبیستێت دەفرۆشێت دەهێنێت دەشۆرێت دەڕوانێت دەکەوێت دەشێت
+"""
+_PROTECTED_NOUNS_ADJ = """
+بەرد بەردەکە بەردەکان بەردێک خاک دار گەڵا لق ڕەگ چیا دۆڵ دەشت گرد
+ڕووبار دەریا گۆم کانیاو چەم دارستان بێستان کێڵگە باخ ئاسمان زەوی خۆر
+مانگ ئەستێرە هەوا باران بەفر ئاگر ئاو با گەرما سەرما
+ماڵ شار گوند وڵات زمان کتێب دەفتەر قەڵەم جانتا کلیل دەرگا پەنجەرە ژوور
+مێز کورسی جێگا ئۆتۆمبێل مۆبایل کۆمپیوتەر تەلەفزیۆن پارە نرخ دوکان بازاڕ
+بازار قوتابخانە نەخۆشخانە مزگەوت کڵێسا هۆتێل چێشتخانە فرۆکەخانە ڕێگا
+پرد پردە گەڕەک کۆڵان بینا باخچە گوڵ نان چا قاوە شیر پەنیر هێلکە گۆشت
+مریشک ماسی سێو ترێ هەنار خەیار تەماتە پیاز پەتاتە برنج هەنگوین
+دایک باوک برا خوشک منداڵ هاوڕێ مامۆستا قوتابی پزیشک فەرمانبەر سەرۆک
+وەزیر هاوسەر خێزان گەل نەتەوە دەوڵەت حکومەت پەرلەمان دادگا یاسا
+ئاسایش هەواڵ چیرۆک شیعر گۆرانی فیلم وێنە نامە وشە ڕستە پرسیار وەڵام
+کێشە چارەسەر یارمەتی کار گەشت سەفەر یاری وەرزش هونەر زانست مێژوو
+کەلتوور ئایین ژیان مردن خۆشەویستی ئاشتی ئازادی تەندروستی دەرمان لەش
+سەر دەست چاو دڵ ڕوو قژ جل کراس پانتۆڵ پێڵاو کڵاو ناو تەمەن شوێن شت
+کەس دەنگ ڕووناکی تاریکی سنوور ئاڵا پایتەخت حەمام دەستشۆر برۆ گۆل مال
+زور سەفەر هەینی مەلەکە جێگە چیە ببورە جوانن ڕاستت
+باش خراپ گەورە بچووک جوان نایاب گەرم سارد نوێ کۆن تازە پاک پیس بەرز
+نزم درێژ کورت بەهێز لاواز زیرەک دڵخۆش دڵتەنگ تووڕە ترساو ئازا ڕاستگۆ
+میهرەبان توند نەرم ڕەق سووک قورس پڕ بەتاڵ کراوە داخراو خێرا هێواش
+هەرزان گران ئاسان نزیک دوور ڕاست چەپ سوور شین سەوز زەرد زەردە سپی ڕەش
+قاوەیی پەمەیی مۆر نارنجی خۆڵەمێشی باشم باشیت باشە برسی تینوو ماندوو
+نەخۆش ئامادە دڵنیا خۆشحاڵ برسیمە تینوومە ماندووم دڵخۆشم دڵتەنگم
+نەخۆشم خەمبارم سڵاو سوپاس تکایە بەخێربێیت بەخێربێن خواحافیز پیرۆزە
+پیرۆز جەژن نەورۆز دەستخۆش قەیناکە ئەنگۆ لۆچی
+سپییە ڕەشە سوورە شینە سەوزە زەردەیە شەممەیە هەینییە یەکشەممەیە
+هەولێر سلێمانی کەرکووک دهۆک هەڵەبجە ڕانیە سۆران زاخۆ ئاکرێ چەمچەماڵ
+کۆیە شەقڵاوە ئامێدی بەغدا کوردستان کوردی سۆرانی کرمانجی هەورامی
+گەمژەیە نارنجییە بەردەوام بەردەوامە بەردەوامم بەردەوامیت بەردەوامین بەردەوامن
+"""
+PROTECTED_WORDS = (
+    set(_PROTECTED_PRONOUNS.split()) | set(_PROTECTED_PARTICLES.split())
+    | set(_PROTECTED_VERBS.split()) | set(_PROTECTED_NOUNS_ADJ.split())
+    | set(_VALID_EXTRA.split()) | _VALID_NOT_MISSPELLINGS)
+# A protected word must never sit in the misspelling dictionary.
+for _w in PROTECTED_WORDS:
+    MISSPELLINGS.pop(_w, None)
+
+
 def _build_wordlist():
-    words = set(_BASE_WORDS.split())
+    words = (set(_BASE_WORDS.split()) | set(_VALID_EXTRA.split())
+             | PROTECTED_WORDS)
     # Nouns with definite / possessive / plural suffixes, so correctly
     # spelled inflected forms are recognised and left alone.
     suffixes = ["", "ەکە", "ەکەم", "ەکەت", "ەکەی", "ەکان", "ەکانم",
@@ -716,22 +1051,32 @@ def _build_wordlist():
                 "ە", "ان", "ەکەمان", "ەکەتان", "ەکەیان", "ەکانمان"]
     for noun in set(_NOUNS.split()):
         for suf in suffixes:
+            # قاوە+ە / جانتا+ە / ماسی+ی are typos, not inflections:
+            # never generate a vowel-initial suffix after a vowel.
+            if suf and suf[0] in "ەێۆوای" and noun[-1] in "ەێۆوای":
+                continue
             words.add(noun + suf)
         for suf in ["ێک", "ێکی", "ێکە", "ێکم"]:
             words.add(noun + suf)
         if noun[-1] in "اەۆێی":
             for suf in ["کە", "کەم", "کەت", "کەی", "کان", "یە", "یەک",
-                        "یەکم", "یەکت", "یەکەی", "یەکان", "ی"]:
+                        "یەکم", "یەکت", "یەکەی", "یەکان",
+                        "کەمان", "کەتان", "کەیان", "کانمان",
+                        "کانتان", "کانیان"]:
+                # ماسی+ی / گۆرانی+ی alone are typos; ماسییەکە is valid.
                 words.add(noun + suf)
     # Common adjectives / nouns with copula endings (باشم، ماندووم، نەخۆشم…)
     for stem in "باش خراپ ماندوو برسی تینوو دڵخۆش دڵتەنگ نەخۆش ئامادە دڵنیا خۆشحاڵ تووڕە ترساو گەورە بچووک جوان زیرەک بەهێز لاواز".split():
         for end in ["م", "یت", "ە", "ین", "ن", "بووم", "بوویت", "بوو",
                     "یە", "ی", "یەتی"]:
+            if end[0] in "ەێۆوای" and stem[-1] in "ەێۆوای":
+                continue  # گەورە+ە is a typo, not an inflection
             words.add(stem + end)
     words |= set(MISSPELLINGS.values())
     # Copula/directional final ە on any known form (هەولێرە، دەچمە،
     # ماڵەکەمە) is a real inflection, never a misspelling.
-    words |= {w + "ە" for w in list(words) if not w.endswith("ە")}
+    words |= {w + "ە" for w in list(words)
+              if w[-1] not in "ەێۆوای"}
     return words
 
 
@@ -796,15 +1141,18 @@ def _threshold(length):
 def _correct_token(token):
     """Return (corrected_token, meaningful_change)."""
     normalized = normalize_sorani_chars(token)
+    # Zero false positives: a protected or known-valid whole word is
+    # never altered (only Arabic-keyboard letter normalisation, which
+    # is not shown as a correction). This check comes FIRST, before
+    # the misspelling dictionary and before fuzzy matching.
+    if normalized in PROTECTED_WORDS or normalized in SORANI_WORDS:
+        return normalized, False
     if normalized in MISSPELLINGS:
         fixed = MISSPELLINGS[normalized]
         return fixed, fixed != normalized
     if token in MISSPELLINGS:
         fixed = MISSPELLINGS[token]
         return fixed, fixed != normalized
-    if normalized in SORANI_WORDS:
-        # Only Arabic-keyboard letter normalisation, if anything.
-        return normalized, False
     if len(normalized) < 3 or not re.fullmatch(r"[ء-يٮ-ە]+", normalized):
         return normalized, False
     cap = _threshold(len(normalized))
@@ -822,6 +1170,8 @@ def _correct_token(token):
     scored.sort()
     best_dist, best = scored[0]
     if normalized[:-1] == best and normalized[-1] in _VOWELS:
+        return normalized, False
+    if best == normalized + "ە":
         return normalized, False
     # Ambiguous correction (another word just as close): leave it alone.
     if len(scored) > 1 and scored[1][0] - best_dist < 0.25 \
@@ -842,6 +1192,10 @@ _MULTIWORD_JOINS = {
     "لە گەڵ": "لەگەڵ", "لەبەر ئەوەی": "لەبەرئەوەی",
     "هیوا دارم": "هیوادارم", "پێنج شەممە": "پێنجشەممە",
     "ئەنجام ئەدەین": "ئەنجام دەدەین",
+    "تۆپی پی": "تۆپی پێ", "چێشت لێنەر": "چێشتلێنەر",
+    "ناوەندی شارر": "ناوەندی شار",
+    "وێستگەي شەمەندەفەر": "وێستگەی شەمەندەفەر",
+    "باخچەي گشتی": "باخچەی گشتی", "تايەكم هەیە": "تایەکم هەیە",
 }
 
 class Correction(collections.namedtuple(
@@ -860,9 +1214,18 @@ def correct_sorani(text):
     """
     meaningful = False
     original = text
+    # A known Hawrami/Gorani phrase is not misspelled Sorani
+    # (سڵام، سپاس، ئیسە وەروە وارۆ): never "correct" it.
+    _gorani = globals().get("GORANI_ROWS") or []
+    if _gorani and _phrase_key(text) in {
+            _phrase_key(g) for g, _, _ in _gorani}:
+        return Correction(text, False, False)
     for wrong, right in _MULTIWORD_JOINS.items():
-        if wrong in text:
-            text = text.replace(wrong, right)
+        # Whole-phrase boundaries only: never rewrite inside a word.
+        pattern = (r"(?<![ء-يٮ-ە])" + re.escape(wrong)
+                   + r"(?![ء-يٮ-ە])")
+        text, n = re.subn(pattern, right, text)
+        if n:
             meaningful = True
     tokens = _TOKEN_RE.findall(text)
     out = []
@@ -874,7 +1237,7 @@ def correct_sorani(text):
         # چۆنە means "how is it" in general, but after a greeting (or
         # alone) the user almost always means چۆنیت "how are you".
         if normalize_sorani_chars(token) == "چۆنە" and (
-                prev_corrected in ("سڵاو", None) and len(tokens) <= 3):
+                prev_corrected == "سڵاو" and len(tokens) <= 3):
             corrected, changed = "چۆنیت", True
         else:
             corrected, changed = _correct_token(token)
@@ -1909,6 +2272,184 @@ _PHRASE_ROWS = [
     ('خوێکەم بدەرێ', 'pass me the salt', 'مرر لي الملح', 'نمک را به من بده', 'tuzu bana uzat'),
     ('هەنگوینەکە شیرینە', 'the honey is sweet', 'العسل حلو', 'عسل شیرین است', 'bal tatlı'),
     ('نانی بەیانی ئامادەیە', 'breakfast is ready', 'الفطور جاهز', 'صبحانه آماده است', 'kahvaltı hazır'),
+    # Nightly 2026-12-25 20:43 colloquial/market/dialect phrases
+    ('دەمەوێت|دەمەوێ|ئەمەوێ', 'i want it|i want', 'أريده', 'می\u200cخواهمش', 'istiyorum'),
+    ('نامەوێت|نامەوێ', "i do not want it|i don't want it", 'لا أريده', 'نمی\u200cخواهمش', 'istemiyorum'),
+    ('ئەمەم دەوێت|ئەمەم ئەوێت', 'i want this one', 'أريد هذا', 'این را می\u200cخواهم', 'bunu istiyorum'),
+    ('ئەوەم دەوێت|ئەوەم ئەوێت', 'i want that one', 'أريد ذلك', 'آن را می\u200cخواهم', 'şunu istiyorum'),
+    ('یەکێکی ترم دەوێت', 'i want another one', 'أريد واحدا آخر', 'یکی دیگر می\u200cخواهم', 'başka bir tane istiyorum'),
+    ('داشکاندن هەیە؟|داشکان هەیە؟', 'is there a discount', 'هل يوجد خصم', 'تخفیف دارید', 'indirim var mı'),
+    ('کەمێک هەرزانتر بکە|نرخەکەی کەم بکە|کەمێکی لێ کەم بکە', 'make it a bit cheaper|lower the price a bit', 'اجعله أرخص قليلا', 'کمی ارزان\u200cتر کن', 'biraz daha ucuz yap'),
+    ('پارەم پێ نییە', "i don't have money on me|i have no money with me", 'ليس معي مال', 'پول همراهم نیست', 'yanımda para yok'),
+    ('بە کارت دەبێت؟|کارت وەردەگرن؟', 'do you accept card|can i pay by card', 'هل تقبلون البطاقة', 'کارت قبول می\u200cکنید', 'kart kabul ediyor musunuz'),
+    ('باقییەکەم بدەرەوە', 'give me my change', 'أعطني الباقي', 'بقیه پولم را بده', 'para üstümü ver'),
+    ('قەبارەی گەورەتر هەیە؟', 'do you have a bigger size', 'هل لديك مقاس أكبر', 'سایز بزرگ\u200cتر دارید', 'daha büyük bedeni var mı'),
+    ('ڕەنگێکی تر هەیە؟', 'do you have another color', 'هل لديك لون آخر', 'رنگ دیگری دارید', 'başka rengi var mı'),
+    ('سەرچاوم|بەسەرچاو', 'with pleasure|at your service', 'على عيني', 'به روی چشم', 'baş üstüne'),
+    ('گیانەکەم|چاوەکەم|دڵەکەم', 'my dear', 'عزيزي', 'عزیزم', 'canım'),
+    ('کاکە', 'brother (respectful address)', 'أخي', 'داداش', 'abi'),
+    ('دەی با بڕۆین|دەی بڕۆین', "come on, let's go", 'هيا بنا نذهب', 'بیا برویم', 'hadi gidelim'),
+    ('باشە باشە|تەواو باشە', 'okay okay|alright alright', 'حسنا حسنا', 'باشه باشه', 'tamam tamam'),
+    ('واز بێنە|وازی لێ بێنە', 'let it go|forget it', 'دعك منه', 'ولش کن', 'boş ver'),
+    ('قسە مەکە|بێدەنگ بە', "don't talk|be quiet", 'لا تتكلم|اسكت', 'حرف نزن|ساکت باش', 'konuşma|sessiz ol'),
+    ('گوێم لێ بگرە|گوێ بگرە', 'listen to me', 'اسمعني', 'به حرفم گوش کن', 'beni dinle'),
+    ('سەیر بکە|تەماشا بکە', 'look', 'انظر', 'نگاه کن', 'bak'),
+    ('خەوم دێت|خەوم دێ', "i am sleepy|i'm sleepy", 'أشعر بالنعاس', 'خوابم می\u200cآید', 'uykum geliyor'),
+    ('سەرم قاڵە', "i am busy|i'm busy", 'أنا مشغول', 'سرم شلوغ است', 'başım kalabalık'),
+    ('کارم هەیە', 'i have work', 'عندي عمل', 'کار دارم', 'işim var'),
+    ('لە ماڵەوەم|لە ماڵم', "i am at home|i'm at home", 'أنا في البيت', 'در خانه\u200cام', 'evdeyim'),
+    ('لە دەرەوەم', "i am out|i'm out", 'أنا في الخارج', 'بیرونم', 'dışarıdayım'),
+    ('لە بازاڕم', "i am at the market|i'm at the market", 'أنا في السوق', 'در بازارم', 'pazardayım'),
+    ('گەیشتم', 'i arrived|i have arrived', 'وصلت', 'رسیدم', 'vardım'),
+    ('ئێستا دێم', "i am coming now|i'm coming now", 'أنا قادم الآن', 'الان می\u200cآیم', 'şimdi geliyorum'),
+    ('ناتوانم بێم', "i cannot come|i can't come", 'لا أستطيع المجيء', 'نمی\u200cتوانم بیایم', 'gelemiyorum'),
+    ('درەنگە|زۆر درەنگە', "it is late|it's late", 'تأخر الوقت', 'دیر شده', 'geç oldu'),
+    ('پەلە بکە|خێرا بکە', 'hurry up', 'أسرع', 'عجله کن', 'acele et'),
+    ('هێواش بڕۆ|هێواشتر بڕۆ', 'go slowly|drive slowly', 'اذهب ببطء', 'آهسته برو', 'yavaş git'),
+    ('ئاگات لە خۆت بێت', 'take care of yourself', 'اعتن بنفسك', 'مواظب خودت باش', 'kendine dikkat et'),
+    ('دڵنیا بە', 'rest assured|be sure', 'كن مطمئنا', 'مطمئن باش', 'emin ol'),
+    ('ڕاستە|ڕاست دەکەیت', 'that is right|you are right', 'هذا صحيح|أنت محق', 'درست است|حق با توست', 'doğru|haklısın'),
+    ('درۆ مەکە', "do not lie|don't lie", 'لا تكذب', 'دروغ نگو', 'yalan söyleme'),
+    ('بێگومان|هەڵبەت', 'of course|certainly', 'بالتأكيد', 'البته', 'elbette'),
+    ('دوێنێ شەو', 'last night', 'الليلة الماضية', 'دیشب', 'dün gece'),
+    ('ئەمشەو دێیت؟', 'are you coming tonight', 'هل تأتي الليلة', 'امشب می\u200cآیی', 'bu gece geliyor musun'),
+    ('ئەچم بۆ بازاڕ|دەچم بۆ بازاڕ', 'i am going to the market', 'أذهب إلى السوق', 'به بازار می\u200cروم', 'pazara gidiyorum'),
+    ('ئەڕۆم بۆ ماڵەوە|دەڕۆم بۆ ماڵەوە|دەچمە ماڵێ', 'i am going home', 'أذهب إلى البيت', 'به خانه می\u200cروم', 'eve gidiyorum'),
+    ('ئەخۆم|دەخۆم', 'i am eating|i eat', 'أنا آكل', 'می\u200cخورم', 'yiyorum'),
+    ('ئەمەوێ بچم|دەمەوێت بچم', 'i want to go', 'أريد أن أذهب', 'می\u200cخواهم بروم', 'gitmek istiyorum'),
+    ('لۆچی؟|بۆچی؟', 'why', 'لماذا', 'چرا', 'neden'),
+    ('ئەنگۆ چۆنن؟|ئێوە چۆنن؟', 'how are you all', 'كيف حالكم', 'حالتان چطور است', 'nasılsınız'),
+    ('لە هەولێرم', "i am in erbil|i'm in erbil", 'أنا في أربيل', 'در اربیلم', "erbil'deyim"),
+    ('چۆنیت؟|تو چاوانی؟|ئەحوالت چۆنە؟', 'how are you', 'كيف حالك', 'چطوری', 'nasılsın'),
+    ('باشم|ئەز باشم', "i am fine|i'm fine", 'أنا بخير', 'خوبم', 'iyiyim'),
+    ('بەیانی باش|سپێدە باش', 'good morning', 'صباح الخير', 'صبح بخیر', 'günaydın'),
+    ('شەوباش|شەڤ باش', 'good night', 'تصبح على خير', 'شب بخیر', 'iyi geceler'),
+    # Nightly 2026-12-25 21:43 chat/colloquial/dialect phrases
+    ('چیت کرد؟|چیت کردووە؟', 'what did you do|what have you done', 'ماذا فعلت', 'چکار کردی', 'ne yaptın'),
+    ('هیچم نەکردووە', "i have not done anything|i haven't done anything", 'لم أفعل شيئا', 'هیچ کاری نکردم', 'hiçbir şey yapmadım'),
+    ('وەڵامم بدەرەوە', 'reply to me|answer me', 'رد علي', 'جوابم را بده', 'bana cevap ver'),
+    ('نامەم بۆ بنێرە|نامەیەکم بۆ بنێرە', 'send me a message', 'أرسل لي رسالة', 'برایم پیام بفرست', 'bana mesaj gönder'),
+    ('تەلەفۆنم بۆ بکە|زەنگم بۆ لێ بدە', 'call me', 'اتصل بي', 'به من زنگ بزن', 'beni ara'),
+    ('وێنەکە بنێرە', 'send the photo', 'أرسل الصورة', 'عکس را بفرست', 'fotoğrafı gönder'),
+    ('لینکەکە بنێرە', 'send the link', 'أرسل الرابط', 'لینک را بفرست', 'bağlantıyı gönder'),
+    ('ئێستا لە کوێیت؟', 'where are you now', 'أين أنت الآن', 'الان کجایی', 'şimdi neredesin'),
+    ('کەی دەگەیت؟|کەی ئەگەیت؟', 'when will you arrive', 'متى تصل', 'کی می\u200cرسی', 'ne zaman varacaksın'),
+    ('لە ڕێگادام', "i am on my way|i'm on my way", 'أنا في الطريق', 'در راهم', 'yoldayım'),
+    ('دواکەوتم|دوا کەوتم', 'i am running late|i got delayed', 'تأخرت', 'دیر کردم', 'geciktim'),
+    ('قەیناکە|قەینا', "it is okay|no problem|it's fine", 'لا بأس', 'اشکالی ندارد', 'sorun değil'),
+    ('بەڕاست؟', 'really', 'حقا', 'واقعا', 'gerçekten mi'),
+    ('گاڵتە دەکەیت|گاڵتە ئەکەیت', "you are joking|you're joking", 'أنت تمزح', 'شوخی می\u200cکنی', 'şaka yapıyorsun'),
+    ('بەجدی؟', 'seriously', 'بجدية', 'جدی', 'ciddi misin'),
+    ('هەر ئێستا', 'right now', 'الآن فورا', 'همین الان', 'hemen şimdi'),
+    ('دواتر قسە دەکەین|دواتر قسە ئەکەین', "we will talk later|we'll talk later", 'نتحدث لاحقا', 'بعدا صحبت می\u200cکنیم', 'sonra konuşuruz'),
+    ('سبەی دەتبینم|سبەی ئەتبینم', 'see you tomorrow', 'أراك غدا', 'فردا می\u200cبینمت', 'yarın görüşürüz'),
+    ('ئاگادارم بکەرەوە', 'let me know', 'أعلمني', 'خبرم کن', 'bana haber ver'),
+    ('بیرم چوو|لەبیرم چوو', 'i forgot', 'نسيت', 'یادم رفت', 'unuttum'),
+    ('لەبیرم مەکە', "do not forget me|don't forget me", 'لا تنسني', 'فراموشم نکن', 'beni unutma'),
+    ('تاقەتم نییە', "i do not feel like it|i don't feel like it", 'ليس لدي رغبة', 'حوصله ندارم', 'keyfim yok'),
+    ('شارژم نییە', 'i have no charge|my battery is dead', 'ليس لدي شحن', 'شارژ ندارم', 'şarjım yok'),
+    ('مۆبایلەکەم کوژایەوە', 'my phone turned off|my phone died', 'انطفأ هاتفي', 'موبایلم خاموش شد', 'telefonum kapandı'),
+    ('لێرە دامبەزێنە', 'drop me off here', 'أنزلني هنا', 'اینجا پیاده\u200cام کن', 'beni burada indir'),
+    ('کرێکە چەندە؟', 'how much is the fare', 'كم الأجرة', 'کرایه چقدر است', 'ücret ne kadar'),
+    ('بە پێ دەچم|بە پێ ئەچم', "i will go on foot|i'll walk", 'سأذهب مشيا', 'پیاده می\u200cروم', 'yürüyerek gideceğim'),
+    ('قەرەباڵغە|قەرەباڵغی هەیە', 'it is crowded|there is traffic', 'إنه مزدحم', 'شلوغ است', 'kalabalık'),
+    ('چ دەکەی؟|چ ئەکەی؟', 'what are you doing', 'ماذا تفعل', 'چکار می\u200cکنی', 'ne yapıyorsun'),
+    ('بۆ کوێ ئەچیت؟', 'where are you going', 'إلى أين تذهب', 'کجا می\u200cروی', 'nereye gidiyorsun'),
+    ('بیرت ئەکەم', 'i miss you', 'اشتقت إليك', 'دلم برایت تنگ شده', 'seni özlüyorum'),
+    ('لە کێندەرێیت؟', 'where are you', 'أين أنت', 'کجایی', 'neredesin'),
+    ('لۆ وایە؟', 'why is it like that', 'لماذا هكذا', 'چرا اینطوری است', 'neden böyle'),
+    ('تو چ دکەی؟', 'what are you doing', 'ماذا تفعل', 'چکار می\u200cکنی', 'ne yapıyorsun'),
+    ('ئەز ل مالێ مە', 'i am at home', 'أنا في البيت', 'در خانه\u200cام', 'evdeyim'),
+    ('ئەڤرۆ', 'today', 'اليوم', 'امروز', 'bugün'),
+    ('سبەهی', 'tomorrow', 'غدا', 'فردا', 'yarın'),
+    ('ئەز دێ چم', 'i will go', 'سأذهب', 'خواهم رفت', 'gideceğim'),
+    # Nightly 2026-12-25 22:43 daily/social/dialect phrases
+    ('سەلامەت بیت', 'stay safe|take care', 'ابق سالما', 'سلامت باشی', 'güvende kal'),
+    ('باش بوویت؟', 'are you better|have you recovered', 'هل تحسنت', 'بهتر شدی', 'daha iyi misin'),
+    ('چۆن دەڕوات؟|چۆن ئەڕوات؟', 'how is it going', 'كيف تسير الأمور', 'چطور پیش می\u200cرود', 'nasıl gidiyor'),
+    ('کارەکەت چۆنە؟', 'how is your work', 'كيف عملك', 'کارت چطور است', 'işin nasıl'),
+    ('ماڵەوە چۆنن؟', 'how is the family', 'كيف الأهل', 'خانواده چطورند', 'ailen nasıl'),
+    ('دەستخۆش|دەستت خۆش بێت', 'well done|good job', 'أحسنت', 'آفرین', 'aferin'),
+    ('دڵنیا نیم', "i am not sure|i'm not sure", 'لست متأكدا', 'مطمئن نیستم', 'emin değilim'),
+    ('هەرگیز', 'never', 'أبدا', 'هرگز', 'asla'),
+    ('هەمیشە', 'always', 'دائما', 'همیشه', 'her zaman'),
+    ('جارێکی تر', 'once again|one more time', 'مرة أخرى', 'یک بار دیگر', 'bir kez daha'),
+    ('ئەمجارە', 'this time', 'هذه المرة', 'این بار', 'bu sefer'),
+    ('بە تەنیا', 'alone|by myself', 'وحدي', 'تنها', 'yalnız'),
+    ('پێکەوە', 'together', 'معا', 'با هم', 'birlikte'),
+    ('هێشتا', 'still|yet', 'ما زال', 'هنوز', 'hâlâ'),
+    ('تازە', 'just now|newly', 'للتو', 'تازه', 'yeni'),
+    ('کۆتایی هات', 'it ended|it is over', 'انتهى', 'تمام شد', 'bitti'),
+    ('دەستی پێکرد', 'it started|it began', 'بدأ', 'شروع شد', 'başladı'),
+    ('پەلەمە', "i am in a hurry|i'm in a hurry", 'أنا في عجلة', 'عجله دارم', 'acelem var'),
+    ('کاتی نییە', 'there is no time', 'لا يوجد وقت', 'وقت نیست', 'zaman yok'),
+    ('ئەمڕۆ ناتوانم', "i cannot today|i can't today", 'لا أستطيع اليوم', 'امروز نمی\u200cتوانم', 'bugün yapamam'),
+    ('سبەی دەبینین|سبەی ئەبینین', 'see you tomorrow|we will meet tomorrow', 'نلتقي غدا', 'فردا می\u200cبینیم', 'yarın görüşürüz'),
+    ('ئەمشەو باش بخەوە', 'sleep well tonight', 'نم جيدا الليلة', 'امشب خوب بخواب', 'bu gece iyi uyu'),
+    ('ڕۆژێکی خۆش', 'have a nice day', 'يوم سعيد', 'روز خوبی داشته باش', 'iyi günler'),
+    ('هەفتەیەکی باش', 'have a good week', 'أسبوع سعيد', 'هفته خوبی داشته باش', 'iyi haftalar'),
+    ('ساڵی نوێ پیرۆز', 'happy new year', 'سنة جديدة سعيدة', 'سال نو مبارک', 'mutlu yıllar'),
+    ('ڕۆژی لەدایکبوونت پیرۆز', 'happy birthday', 'عيد ميلاد سعيد', 'تولدت مبارک', 'doğum günün kutlu olsun'),
+    ('پیرۆزبایی', 'congratulations', 'تهانينا', 'تبریک', 'tebrikler'),
+    ('سەرکەوتوو بیت', 'good luck|may you succeed', 'بالتوفيق', 'موفق باشی', 'başarılar'),
+    ('هیوادارم باش بیت', 'i hope you are well', 'أرجو أن تكون بخير', 'امیدوارم خوب باشی', 'umarım iyisindir'),
+    ('خۆشحاڵم بە بینینت', 'happy to see you|glad to see you', 'سعيد برؤيتك', 'از دیدنت خوشحالم', 'seni gördüğüme sevindim'),
+    ('زۆر لەمێژە نەمبینیویت', 'long time no see', 'لم أرك منذ زمن', 'خیلی وقت است ندیدمت', 'uzun zamandır görüşmüyoruz'),
+    ('ئەوە کێیە؟', 'who is that', 'من هذا', 'او کیست', 'o kim'),
+    ('بۆچی وات کرد؟', 'why did you do that', 'لماذا فعلت ذلك', 'چرا این کار را کردی', 'neden öyle yaptın'),
+    ('چۆن دەزانیت؟|چۆن ئەزانیت؟', 'how do you know', 'كيف تعرف', 'از کجا می\u200cدانی', 'nereden biliyorsun'),
+    ('تێناگەم لە مەبەستت', 'i do not understand what you mean', 'لا أفهم قصدك', 'منظورت را نمی\u200cفهمم', 'ne demek istediğini anlamıyorum'),
+    ('بە دەنگی بەرز قسە بکە', 'speak louder', 'تحدث بصوت أعلى', 'بلندتر صحبت کن', 'daha yüksek sesle konuş'),
+    ('ئەمڕۆ ئەچمە بازاڕ', 'today i go to the market', 'اليوم أذهب إلى السوق', 'امروز به بازار می\u200cروم', 'bugün pazara gidiyorum'),
+    ('لۆ نایەی؟', 'why are you not coming', 'لماذا لا تأتي', 'چرا نمی\u200cآیی', 'neden gelmiyorsun'),
+    ('ئەنگۆ لە کوێن؟', 'where are you all', 'أين أنتم', 'شما کجایید', 'siz neredesiniz'),
+    ('ئەز دێ سبەهی هێم', 'i will come tomorrow', 'سآتي غدا', 'فردا خواهم آمد', 'yarın geleceğim'),
+    ('تو چاوانی ئەڤرۆ؟', 'how are you today', 'كيف حالك اليوم', 'امروز چطوری', 'bugün nasılsın'),
+    ('گەلەک سوپاس', 'thank you very much', 'شكرا جزيلا', 'خیلی ممنون', 'çok teşekkürler'),
+    # Nightly 2026-12-25 23:43 home/chat/dialect phrases
+    ('چا دەخۆیتەوە؟|چا ئەخۆیتەوە؟', 'would you like tea|do you drink tea', 'هل تشرب الشاي', 'چای می‌خوری', 'çay içer misin'),
+    ('قاوە دەخۆیتەوە؟|قاوە ئەخۆیتەوە؟', 'would you like coffee|do you drink coffee', 'هل تشرب القهوة', 'قهوه می‌خوری', 'kahve içer misin'),
+    ('برسییت؟|برسیتە؟', 'are you hungry', 'هل أنت جائع', 'گرسنه‌ای', 'aç mısın'),
+    ('تینوویت؟|تینووتە؟', 'are you thirsty', 'هل أنت عطشان', 'تشنه‌ای', 'susadın mı'),
+    ('ماندوویت؟', 'are you tired', 'هل أنت متعب', 'خسته‌ای', 'yorgun musun'),
+    ('خەوت دێت؟', 'are you sleepy', 'هل تشعر بالنعاس', 'خوابت می‌آید', 'uykun mu geliyor'),
+    ('نان بخۆ', 'eat|have some bread', 'كل خبزا', 'نان بخور', 'ekmek ye'),
+    ('ئاو بخۆرەوە', 'drink some water', 'اشرب الماء', 'آب بخور', 'su iç'),
+    ('بڕۆ ئەوێ', 'go there', 'اذهب هناك', 'برو آنجا', 'oraya git'),
+    ('ئێستا دێمەوە', 'i am coming back now', 'سأعود الآن', 'الان برمی‌گردم', 'şimdi dönüyorum'),
+    ('دەگەڕێمەوە|ئەگەڕێمەوە', 'i will come back|i am coming back', 'سأعود', 'برمی‌گردم', 'geri döneceğim'),
+    ('ماڵئاوا', 'farewell', 'وداعا', 'خداحافظ', 'hoşça kal'),
+    ('بەخێربێیتەوە', 'welcome back', 'مرحبا بعودتك', 'خوش برگشتی', 'tekrar hoş geldin'),
+    ('زۆر خراپە', 'it is very bad', 'إنه سيئ جدا', 'خیلی بد است', 'çok kötü'),
+    ('خۆشە', 'it is nice|it is pleasant', 'إنه لطيف', 'خوش است', 'güzel'),
+    ('ناخۆشە', 'it is unpleasant', 'إنه غير لطيف', 'ناخوش است', 'hoş değil'),
+    ('ئاسانە', 'it is easy', 'إنه سهل', 'آسان است', 'kolay'),
+    ('قورسە', 'it is difficult|it is heavy', 'إنه صعب', 'سخت است', 'zor'),
+    ('تێگەیشتم', 'i understood|i get it', 'فهمت', 'فهمیدم', 'anladım'),
+    ('تێنەگەیشتم', 'i did not understand', 'لم أفهم', 'نفهمیدم', 'anlamadım'),
+    ('دووبارەی بکەرەوە|دووبارە بیڵێ', 'repeat it|say it again', 'كرر ذلك', 'دوباره بگو', 'tekrar söyle'),
+    ('هێواش قسە بکە', 'speak slowly', 'تحدث ببطء', 'آهسته صحبت کن', 'yavaş konuş'),
+    ('کارەکەت چییە؟', 'what is your job', 'ما عملك', 'کارت چیست', 'işin ne'),
+    ('خوێندکارم', 'i am a student', 'أنا طالب', 'دانشجو هستم', 'öğrenciyim'),
+    ('مامۆستام', 'i am a teacher', 'أنا معلم', 'معلم هستم', 'öğretmenim'),
+    ('پزیشکم', 'i am a doctor', 'أنا طبيب', 'پزشک هستم', 'doktorum'),
+    ('لە سلێمانیم', 'i am in sulaymaniyah', 'أنا في السليمانية', 'در سلیمانیه‌ام', 'süleymaniye’deyim'),
+    ('لە دهۆکم', 'i am in duhok', 'أنا في دهوك', 'در دهوکم', 'duhok’tayım'),
+    ('لە هەڵەبجەم', 'i am in halabja', 'أنا في حلبجة', 'در حلبچه‌ام', 'halepçe’deyim'),
+    ('ئەمڕۆ چ دەکەیت؟|ئەمڕۆ چ ئەکەیت؟', 'what are you doing today', 'ماذا تفعل اليوم', 'امروز چکار می‌کنی', 'bugün ne yapıyorsun'),
+    ('سبەی چ دەکەیت؟|سبەی چ ئەکەیت؟', 'what are you doing tomorrow', 'ماذا تفعل غدا', 'فردا چکار می‌کنی', 'yarın ne yapıyorsun'),
+    ('کەی دەست پێدەکەین؟', 'when do we start', 'متى نبدأ', 'کی شروع می‌کنیم', 'ne zaman başlıyoruz'),
+    ('تەواو بوویت؟', 'are you done|have you finished', 'هل انتهيت', 'تمام شدی', 'bitirdin mi'),
+    ('ئامادەیت؟', 'are you ready', 'هل أنت جاهز', 'آماده‌ای', 'hazır mısın'),
+    ('با دەست پێبکەین', "let us start|let's start", 'لنبدأ', 'شروع کنیم', 'başlayalım'),
+    ('هێشتا تەواو نەبووە', 'it is not finished yet', 'لم ينته بعد', 'هنوز تمام نشده', 'henüz bitmedi'),
+    ('نزیکە تەواو بێت', 'it is almost finished', 'قارب على الانتهاء', 'نزدیک است تمام شود', 'bitmek üzere'),
+    ('لۆ نەهاتی؟', 'why did you not come', 'لماذا لم تأت', 'چرا نیامدی', 'neden gelmedin'),
+    ('ئەنگۆ دەچنە کوێ؟', 'where are you all going', 'إلى أين تذهبون', 'کجا می‌روید', 'nereye gidiyorsunuz'),
+    ('وەرە ڤێرێ', 'come here', 'تعال هنا', 'بیا اینجا', 'buraya gel'),
+    ('ڕوونە', 'sit down', 'اجلس', 'بنشین', 'otur'),
+    ('رابە', 'stand up', 'قف', 'بلند شو', 'kalk'),
+    ('چا دخوەی؟', 'would you like tea', 'هل تشرب الشاي', 'چای می‌خوری', 'çay içer misin'),
 ]
 _PHRASE_LANGS = ("ckb", "en", "ar", "fa", "tr")
 
@@ -2152,6 +2693,25 @@ GORANI_ROWS = [
     # Batch 2026-12-25 #10 Hawrami (known patterns)
     ('ئیسە نان مەخۆ', 'ئێستا نان دەخۆم', 'now i eat bread'),
     ('سبەی چا مەنۆشوو', 'سبەی چا دەخۆمەوە', 'tomorrow i drink tea'),
+    # Nightly 2026-12-25 20:43 Hawrami (known patterns)
+    ('ئیسە چا مەنۆشوو', 'ئێستا چا دەخۆمەوە', 'now i drink tea'),
+    ('ئارۆ نان مەخۆ', 'ئەمڕۆ نان دەخۆم', 'today i eat bread'),
+    ('سبەی نان مەخۆ', 'سبەی نان دەخۆم', 'tomorrow i eat bread'),
+    # Nightly 2026-12-25 21:43 Hawrami (known patterns)
+    ('ئارۆ چا مەنۆشوو', 'ئەمڕۆ چا دەخۆمەوە', 'today i drink tea'),
+    ('سبەی هەوا وەشا', 'سبەی هەوا خۆشە', 'tomorrow the weather is good'),
+    # Nightly 2026-12-25 22:43 Hawrami (known patterns)
+    ('ئیسە هەوا وەشا', 'ئێستا هەوا خۆشە', 'now the weather is good'),
+    ('ئارۆ هەوا گەرمەن', 'ئەمڕۆ هەوا گەرمە', 'today the weather is hot'),
+    ('سبەی هەوا سەردەن', 'سبەی هەوا ساردە', 'tomorrow the weather is cold'),
+    # Nightly 2026-12-25 23:43 Hawrami (known patterns)
+    ('ئیسە هەوا گەرمەن', 'ئێستا هەوا گەرمە', 'now the weather is hot'),
+    ('ئارۆ هەوا سەردەن', 'ئەمڕۆ هەوا ساردە', 'today the weather is cold'),
+    ('سبەی هەوا گەرمەن', 'سبەی هەوا گەرمە', 'tomorrow the weather is hot'),
+    # Cycle C 2026-12-26 Hawrami (established patterns only)
+    ('ئیسە هەوا سەردەن', 'ئێستا هەوا ساردە', 'now the weather is cold'),
+    ('ئیسە وەروە وارۆ', 'ئێستا بەفر دەبارێت', 'it is snowing now'),
+    ('سبەی وەروە وارۆ', 'سبەی بەفر دەبارێت', 'tomorrow it will snow'),
 ]
 
 _GORANI_INDEX = {}
@@ -2218,21 +2778,268 @@ _TEMPLATE_PATTERNS = [
     ("ckb", "ar", r"(.+) لە کوێیە", "أين {x}؟"),
     ("ckb", "fa", r"(.+) لە کوێیە", "{x} کجاست؟"),
     ("ckb", "tr", r"(.+) لە کوێیە", "{x} nerede?"),
+    ("ku", "ckb", r"navê min (.+) ye", "ناوم {x}ە"),
+    ("ku", "ckb", r"ناڤێ من (.+ە)یە", "ناوم {x}یە"),
+    ("ku", "ckb", r"ناڤێ من (.+?)(?:یە|ە)", "ناوم {x}ە"),
 ]
 _TEMPLATES = [(s, t, re.compile("^" + p + "$", re.IGNORECASE), fmt)
               for s, t, p, fmt in _TEMPLATE_PATTERNS]
 
 
+# --- Idioms & proverbs (cycle B, 2026-12-26) ------------------------------
+# (src, tgt, source expression, meaning in target). Only common, verified
+# idioms/proverbs/terms whose word-for-word translation would be wrong;
+# never invented forms. Matching is longest-match-first on whole-phrase
+# boundaries (protect_idioms), so "وقف إطلاق النار" wins over the shorter
+# "إطلاق النار" inside it, and "spill the beans" never matches inside a
+# longer word. Exact whole-input hits also go through phrase_translate().
+IDIOM_ROWS = [
+    # English idioms -> Sorani (meaning, not word-for-word)
+    ("en", "ckb", "spill the beans", "نهێنییەکە ئاشکرا بکە"),
+    ("en", "ckb", "let the cat out of the bag", "نهێنییەکە ئاشکرا کرد"),
+    ("en", "ckb", "bite the bullet", "خۆت ڕابگرە و بە ئازارەکەدا بچۆ"),
+    ("en", "ckb", "break the ice", "کەشە ساردەکە بشکێنە و دەست بە قسە بکە"),
+    ("en", "ckb", "piece of cake", "زۆر ئاسانە"),
+    ("en", "ckb", "hit the books", "دەست بکە بە خوێندن"),
+    ("en", "ckb", "hit the sack", "دەچم بخەوم"),
+    ("en", "ckb", "hit the hay", "دەچم بخەوم"),
+    ("en", "ckb", "under the weather", "هەست بە باشی ناکەم"),
+    ("en", "ckb", "once in a blue moon", "زۆر بە دەگمەن"),
+    ("en", "ckb", "break a leg", "سەرکەوتوو بیت"),
+    ("en", "ckb", "cost an arm and a leg", "زۆر گرانە"),
+    ("en", "ckb", "raining cats and dogs", "بارانێکی بەخوڕ دەبارێت"),
+    ("en", "ckb", "the ball is in your court",
+     "ئێستا نۆرەی تۆیە بڕیار بدەیت"),
+    ("en", "ckb", "by the book", "بەپێی یاسا و ڕێساکان"),
+    ("en", "ckb", "on the same page", "هەمان تێگەیشتنمان هەیە"),
+    ("en", "ckb", "kill two birds with one stone",
+     "بە یەک کار دوو ئامانج بەدەست بهێنە"),
+    ("en", "ckb", "actions speak louder than words",
+     "کردار لە قسە بەهێزترە"),
+    ("en", "ckb", "better late than never",
+     "درەنگ گەیشتن باشترە لە هەرگیز نەگەیشتن"),
+    ("en", "ckb", "practice makes perfect", "ڕاهێنان مرۆڤ دەکاتە شارەزا"),
+    ("en", "ckb", "time flies", "کات بە خێرایی دەڕوات"),
+    ("en", "ckb", "no pain no gain", "بەبێ ماندووبوون سەرکەوتن نییە"),
+    ("en", "ckb", "off the record", "بە نهێنی و بۆ بڵاوکردنەوە نییە"),
+    ("en", "ckb", "in the long run", "لە درێژخایەندا"),
+    ("en", "ckb", "at the end of the day", "لە کۆتاییدا"),
+    ("en", "ckb", "take your time", "بە ئارامی، پەلە مەکە"),
+    ("en", "ckb", "never mind", "گرنگ نییە"),
+    ("en", "ckb", "speak of the devil", "هەر ئێستا باسمان دەکردیت"),
+    ("en", "ckb", "get cold feet", "لە کۆتا ساتدا ترسا و پاشگەز بووەوە"),
+    ("en", "ckb", "a blessing in disguise",
+     "بەختێکی شاراوە لە ناو ناخۆشییەکەدا"),
+    # Cycle B 2026-12-26: inflected forms people actually write.
+    ("en", "ckb", "spilled the beans", "نهێنییەکە ئاشکرا کرد"),
+    ("en", "ckb", "spilling the beans", "نهێنییەکە ئاشکرا دەکات"),
+    ("en", "ckb", "spills the beans", "نهێنییەکە ئاشکرا دەکات"),
+    ("en", "ckb", "broke the ice",
+     "کەشە ساردەکە شکێنرا و دەست بە قسە کرا"),
+    ("en", "ckb", "breaking the ice",
+     "کەشە ساردەکە دەشکێنێت و دەست بە قسە دەکات"),
+    ("en", "ckb", "costs an arm and a leg", "زۆر گرانە"),
+    ("en", "ckb", "cost me an arm and a leg", "زۆر گران بوو"),
+    ("en", "ckb", "cost you an arm and a leg", "زۆر گران بوو"),
+    ("en", "ckb", "cost him an arm and a leg", "زۆر گران بوو"),
+    ("en", "ckb", "cost her an arm and a leg", "زۆر گران بوو"),
+    ("en", "ckb", "cost us an arm and a leg", "زۆر گران بوو"),
+    ("en", "ckb", "cost them an arm and a leg", "زۆر گران بوو"),
+    ("en", "ckb", "got cold feet",
+     "لە کۆتا ساتدا ترسا و پاشگەز بووەوە"),
+    ("en", "ckb", "getting cold feet",
+     "لە کۆتا ساتدا دەترسێت و پاشگەز دەبێتەوە"),
+    # Kurdish proverbs / sayings -> English (meaning kept)
+    ("ckb", "en", "بەرد لە جێی خۆی سەنگینە",
+     "A stone is heavy in its own place "
+     "(a person is valued in their own place)"),
+    ("ckb", "en", "دەست دەست دەشوات",
+     "One hand washes the other (people help each other)"),
+    ("ckb", "en", "دەست دەست دەشواتەوە",
+     "One hand washes the other (people help each other)"),
+    ("ckb", "en", "کات زێڕە", "Time is gold"),
+    ("ckb", "en", "تەندروستی سامانە", "Health is wealth"),
+    ("ckb", "en", "دۆستی باش لە ڕۆژی تەنگانەدا دەردەکەوێت",
+     "A friend in need is a friend indeed"),
+    ("ckb", "en", "هەموو شتێک کاتێکی هەیە",
+     "Everything has its time"),
+    # Arabic political terms -> Sorani (fixed terms, not word-for-word;
+    # انفراجة is a breakthrough, never هەڵوەشاندنەوە)
+    ("ar", "ckb", "الحكومة أعلنت وقف إطلاق النار",
+     "حکومەت ئاگربەستی ڕاگەیاند"),
+    ("ar", "ckb", "وقف إطلاق النار", "ئاگربەست"),
+    ("ar", "ckb", "إطلاق النار", "تەقەکردن"),
+    ("ar", "ckb", "انفراجة سياسية", "شکانی بنبەستی سیاسی"),
+    ("ar", "ckb", "انفراجة", "شکانی بنبەست"),
+    ("ar", "ckb", "مجلس الأمن", "ئەنجومەنی ئاسایش"),
+    ("ar", "ckb", "الأمم المتحدة", "نەتەوە یەکگرتووەکان"),
+    ("ar", "ckb", "حقوق الإنسان", "مافەکانی مرۆڤ"),
+    ("ar", "ckb", "حرية التعبير", "ئازادیی دەربڕین"),
+    ("ar", "ckb", "الانتخابات البرلمانية", "هەڵبژاردنی پەرلەمانی"),
+    ("ar", "ckb", "تشكيل الحكومة", "پێکهێنانی حکومەت"),
+    ("ar", "ckb", "الأزمة الاقتصادية", "قەیرانی ئابووری"),
+    ("ar", "ckb", "السلام العادل", "ئاشتیی دادپەروەرانە"),
+    ("ar", "ckb", "حل الدولتين", "چارەسەری دوو دەوڵەت"),
+    ("ar", "ckb", "حق العودة", "مافی گەڕانەوە"),
+    ("ar", "ckb", "الضفة الغربية", "کەناری ڕۆژئاوا"),
+    ("ar", "ckb", "قطاع غزة", "کەرتی غەززە"),
+    ("ar", "ckb", "الشرق الأوسط", "ڕۆژهەڵاتی ناوەڕاست"),
+    ("ar", "ckb", "جامعة الدول العربية", "کۆمەڵەی وڵاتانی عەرەبی"),
+    # Kurmanji sentences -> Sorani (authentic common forms only)
+    ("ku", "ckb", "silav tu çawa yî", "سڵاو، چۆنیت؟"),
+    ("ku", "ckb", "tu çawa yî", "چۆنیت؟"),
+    ("ku", "ckb", "ez baş im spas", "باشم، سوپاس"),
+    ("ku", "ckb", "ez baş im", "باشم"),
+    ("ku", "ckb", "tu ji ku yî", "خەڵکی کوێیت؟"),
+    ("ku", "ckb", "navê te çi ye", "ناوت چییە؟"),
+    ("ku", "ckb", "ez ji kurdistanê me", "من خەڵکی کوردستانم"),
+    ("ku", "ckb", "rojbaş", "ڕۆژت باش"),
+    ("ku", "ckb", "êvarbaş", "ئێوارەت باش"),
+    ("ku", "ckb", "gelek spas", "زۆر سوپاس"),
+    ("ku", "ckb", "bibore", "ببوورە"),
+    ("ku", "ckb", "ez ji te hez dikim", "خۆشم دەوێیت"),
+    # Cycle C 2026-12-26 Kurmanji bridge (common authentic forms)
+    ("ku", "ckb", "silav", "سڵاو"),
+    ("ku", "ckb", "spas", "سوپاس"),
+    ("ku", "ckb", "belê", "بەڵێ"),
+    ("ku", "ckb", "şevbaş", "شەوت شاد"),
+    ("ku", "ckb", "bi xêr hatî", "بەخێربێیت"),
+    ("ku", "ckb", "xatirê te", "خواحافیز"),
+    # Cycle C 2026-12-26 Kurmanji bridge (common authentic forms)
+    ("ku", "ckb", "çawa yî", "چۆنیت؟"),
+    ("ku", "ckb", "tu çi dikî", "چی دەکەیت؟"),
+    ("ku", "ckb", "çi dikî", "چی دەکەیت؟"),
+    ("ku", "ckb", "ez te hez dikim", "خۆشم دەوێیت"),
+    ("ku", "ckb", "spas dikim", "سوپاس دەکەم"),
+    ("ku", "ckb", "îro hewa xweş e", "ئەمڕۆ هەوا خۆشە"),
+    ("ku", "ckb", "dê", "دایک"),
+    ("ku", "ckb", "birayê min", "براکەم"),
+    ("ku", "ckb", "xwişka min", "خوشکەکەم"),
+    # Badini in Arabic script
+    ("ku", "ckb", "سڵاڤ", "سڵاو"),
+    ("ku", "ckb", "چەوانی", "چۆنیت؟"),
+    ("ku", "ckb", "ئەز باشم", "باشم"),
+    ("ku", "ckb", "بخێرهاتی", "بەخێربێیت"),
+    ("ku", "ckb", "گەلەک سوپاس", "زۆر سوپاس"),
+]
+_IDIOM_INDEX = {}
+for _src, _tgt, _expr, _meaning in IDIOM_ROWS:
+    _IDIOM_INDEX.setdefault((_src, _tgt, _phrase_key(_expr)), _meaning)
+# Longest first, so a longer expression always wins over one inside it.
+_IDIOMS_BY_PAIR = {}
+for _src, _tgt, _expr, _meaning in IDIOM_ROWS:
+    _IDIOMS_BY_PAIR.setdefault((_src, _tgt), []).append((_expr, _meaning))
+for _pair in _IDIOMS_BY_PAIR:
+    _IDIOMS_BY_PAIR[_pair].sort(key=lambda e: len(e[0]), reverse=True)
+
+_PLACEHOLDER_RE = re.compile(r"⟦\s*KT(\d+)\s*⟧", re.IGNORECASE)
+
+
+# Arabic orthographic variants people type interchangeably.
+_AR_VARIANTS = {"إ": "[إا]", "أ": "[أا]", "آ": "[آا]", "ا": "[اإأآ]",
+                "ة": "[ةه]", "ي": "[يى]", "ى": "[ىي]"}
+_AR_DIACRITICS = "[\u064b-\u0652\u0670\u0640]*"
+# Attached Arabic proclitics and their Sorani sense (ar -> ckb rows).
+_AR_PROCLITIC_CKB = {"و": "و ", "ف": "جا ", "ب": "بە ", "ل": "بۆ "}
+
+
+def _idiom_pattern(expr, src=None):
+    if src == "ar":
+        words = []
+        for i, word in enumerate(expr.split()):
+            if i == 0 and word.startswith("ال"):
+                # للأمم المتحدة: ل + الأمم contracts, dropping the ا.
+                words.append("(?:ال|(?(pre)ل))" + "".join(
+                    _AR_VARIANTS.get(ch, re.escape(ch)) + _AR_DIACRITICS
+                    for ch in word[2:]))
+            else:
+                words.append("".join(
+                    _AR_VARIANTS.get(ch, re.escape(ch)) + _AR_DIACRITICS
+                    for ch in word))
+        # ووقف إطلاق النار / بمجلس الأمن: the proclitic is glued to the
+        # expression; without this the longest match is blocked and a
+        # shorter inner expression (إطلاق النار) wins with wrong sense.
+        return re.compile(r"(?<!\w)(?P<pre>[وفبل])?"
+                          + r"[\s\-]+".join(words) + r"(?!\w)")
+    parts = [re.escape(p) for p in expr.split()]
+    return re.compile(r"(?<!\w)" + r"[\s\-]+".join(parts) + r"(?!\w)",
+                      re.IGNORECASE)
+
+
+def protect_idioms(text, src, tgt):
+    """Pre-processing: replace idioms/proverbs with protected placeholders.
+
+    Returns (protected_text, {placeholder: meaning}). Longest-match-first
+    on whole-phrase boundaries; the translation model only ever sees the
+    placeholder, never the idiom itself, so it cannot translate it
+    word-for-word. Restore with restore_idioms() after translation.
+    """
+    entries = _IDIOMS_BY_PAIR.get((src, tgt))
+    if not entries or not text:
+        return text, {}
+    placeholders = {}
+    protected = text
+    taken = [int(n) for n in
+             re.findall(r"⟦\s*KT(\d+)\s*⟧", text, re.IGNORECASE)]
+    counter = [max(taken) + 1 if taken else 0]
+    for expr, meaning in entries:
+        def _sub(m, meaning=meaning):
+            token = f"⟦KT{counter[0]}⟧"
+            counter[0] += 1
+            pre = m.groupdict().get("pre") if m.re.groupindex else None
+            if pre and tgt == "ckb":
+                meaning = _AR_PROCLITIC_CKB[pre] + meaning
+            placeholders[token] = meaning
+            return token
+        protected = _idiom_pattern(expr, src).sub(_sub, protected)
+    return protected, placeholders
+
+
+def restore_idioms(text, placeholders):
+    """Post-processing: put protected idiom meanings back into output."""
+    if not text or not placeholders:
+        return text
+
+    def _sub(m):
+        return placeholders.get(f"⟦KT{m.group(1)}⟧", m.group(0))
+    return _PLACEHOLDER_RE.sub(_sub, text)
+
+
+def _clause_translate(text, src, tgt):
+    """Translate a combined sentence clause by clause, or return None.
+
+    Only when EVERY clause is a known phrase/idiom (قەیناکە، لە ڕێگادام);
+    a single unknown clause returns None so the model handles the whole
+    sentence instead of a half-dictionary mix.
+    """
+    parts = [p.strip() for p in re.split(r"[،,؛;]+", text) if p.strip()]
+    if len(parts) < 2:
+        return None
+    out = []
+    for part in parts:
+        hit = phrase_translate(part, src, tgt)
+        if not hit:
+            return None
+        out.append(hit.rstrip("؟?!."))
+    joiner = "، " if tgt in ("ckb", "gor", "ar", "fa", "ur", "ps") else ", "
+    return joiner.join(out)
+
+
 def phrase_translate(text, src, tgt):
     """Return the dictionary translation of a common expression, or None.
 
-    Covers en/ar/fa/tr <-> ckb (and cross pairs among them). Lookup is
+    Covers en/ar/fa/tr <-> ckb (and cross pairs among them), idioms and
+    proverbs (IDIOM_ROWS, meaning not word-for-word), Kurmanji sentences,
+    and combined clauses where every clause is known. Lookup is
     punctuation/case-insensitive; a few templates handle a variable part
     ("where is X", "my name is X", …).
     """
     if src == tgt:
         return None
     key = _phrase_key(text)
+    hit = _IDIOM_INDEX.get((src, tgt, key))
+    if hit:
+        return _capitalise(hit, tgt)
     if src == "gor" or tgt == "gor":
         hit = _GORANI_INDEX.get((src, tgt, key))
         if hit:
@@ -2241,7 +3048,10 @@ def phrase_translate(text, src, tgt):
         return _capitalise(hit, tgt) if hit else None
     if src not in _PHRASE_LANGS or tgt not in _PHRASE_LANGS:
         hit = _CORE_INDEX.get((src, tgt, key))
-        return _capitalise(hit, tgt) if hit else None
+        if hit:
+            return _capitalise(hit, tgt)
+        # Fall through: templates (ku navê min X ye) and clause
+        # translation below also serve pairs outside _PHRASE_LANGS.
     hit = _PHRASES.get((src, tgt, key)) or _CORE_INDEX.get((src, tgt, key))
     if hit:
         return _capitalise(hit, tgt)
@@ -2258,7 +3068,7 @@ def phrase_translate(text, src, tgt):
                 # translated too (where is the hospital -> نەخۆشخانەکە…).
                 x_hit = _PHRASES.get((src, tgt, _phrase_key(x)))
                 return _capitalise(fmt.format(x=x_hit or x), tgt)
-    return None
+    return _clause_translate(text, src, tgt)
 
 
 def _capitalise(text, tgt):
@@ -2272,19 +3082,48 @@ def _capitalise(text, tgt):
 # Post-editing Sorani model output for naturalness
 # ---------------------------------------------------------------------------
 _POST_EDIT_WORDS = {
-    "سلاو": "سڵاو", "سلەو": "سڵاو", "تکایه": "تکایە", "زور": "زۆر",
-    "خوش": "خۆش", "مال": "ماڵ", "بازار": "بازاڕ", "ماموستا": "مامۆستا",
-    "باشەم": "باشم", "چیە": "چییە", "نیە": "نییە", "کویە": "کوێیە",
+    "سلاو": "سڵاو", "سلەو": "سڵاو", "تکایه": "تکایە",
+    "خوش": "خۆش", "ماموستا": "مامۆستا",
+    "باشەم": "باشم", "کویە": "کوێیە",
     "لەکوێ": "لە کوێ", "بۆکوێ": "بۆ کوێ", "ئەمرو": "ئەمڕۆ",
     "بچوک": "بچووک", "هەولير": "هەولێر", "نەخوشخانە": "نەخۆشخانە",
     "قوتابخانه": "قوتابخانە", "هاورێ": "هاوڕێ",
 }
 
 
+# Arabic/Persian residue the model sometimes leaves in Sorani output.
+# Whole-word only, and only words that are not valid Sorani themselves
+# (من، و، لە are never touched). Applied before character normalisation
+# so Arabic spellings (في، اليوم) are still recognisable.
+_RESIDUE_WORDS = {
+    "في": "لە", "إلى": "بۆ", "على": "لەسەر", "هذا": "ئەمە",
+    "هذه": "ئەمە", "هو": "ئەو", "هي": "ئەو",
+    "اليوم": "ئەمڕۆ", "غدا": "سبەی", "غداً": "سبەی", "أمس": "دوێنێ",
+    "شكرا": "سوپاس", "شكراً": "سوپاس", "مرحبا": "سڵاو", "نعم": "بەڵێ",
+    "انفراجة": "شکانی بنبەست", "الانفراجة": "شکانی بنبەستەکە",
+    "نیست": "نییە", "می‌شود": "دەبێت", "برای": "بۆ", "این": "ئەم",
+    "آن": "ئەو", "امروز": "ئەمڕۆ", "فردا": "سبەی", "ممنون": "سوپاس",
+    "خیلی": "زۆر", "خوب": "باش", "چطور": "چۆن",
+    "اگر": "ئەگەر", "اما": "بەڵام",
+}
+
+
 def post_edit_sorani(text):
-    """Fix common unnatural Sorani in model output."""
+    """Post-translation polisher: fix common unnatural Sorani output.
+
+    Arabic/Persian residue, duplicated words (بەربەست و بەربەست),
+    greeting form, and punctuation spacing. Never rewrites a valid
+    Sorani word: short emphatic repeats (زۆر زۆر) and proverb repeats
+    (دەست دەست دەشوات) are left alone.
+    """
     if not text:
         return text
+    # سلام is also a person's name (سلام هات); only a greeting-position
+    # سلام (punctuation, end, or چۆنیت/علیکم after it) becomes سڵاو.
+    text = re.sub(r"^سلام(?=\s*[،!؟.]|\s+(?:چۆنیت|چۆنی|علیکم)(?!\w)"
+                  r"|\s*$)", "سڵاو", text)
+    for residue, sorani in _RESIDUE_WORDS.items():
+        text = re.sub(rf"(?<!\w){re.escape(residue)}(?!\w)", sorani, text)
     text = normalize_sorani_chars(text)
     for wrong, right in _POST_EDIT_WORDS.items():
         text = re.sub(
@@ -2292,17 +3131,23 @@ def post_edit_sorani(text):
             rf"(?=(?:یە|ەکە|ەکان|ەکەم|ەکەت|م|ت|ی)?(?![ء-يٮ-ە]))",
             right, text)
     # Greeting: چۆنە -> چۆنیت only in greeting position, not "how is this".
-    if text.startswith("سڵاو"):
-        text = text.replace("چۆنە", "چۆنیت")
-    text = re.sub(r"^چۆنە(?=[؟?!.\s]|$)", "چۆنیت", text)
-    text = re.sub(r"(تۆ\s+)چۆنە", r"\1چۆنیت", text)
-    text = text.replace("بەخێر بێیت", "بەخێربێیت")
-    text = text.replace("بەخێر بێن", "بەخێربێن")
-    text = text.replace("سوپاس بۆ تۆ", "سوپاست دەکەم")
-    text = text.replace("سوپاس بۆ ئێوە", "سوپاستان دەکەم")
+    text = re.sub(r"^(سڵاو[\s،]*(?:هاوڕێ|برا|خوشک|ئەمڕۆ|ئێستا)?[\s،]*)چۆنە(?!\w)",
+                  r"\1چۆنیت", text)
+    text = re.sub(r"(تۆ\s+)چۆنە(?!\w)", r"\1چۆنیت", text)
+    text = re.sub(r"بەخێر بێیت(?!\w)", "بەخێربێیت", text)
+    text = re.sub(r"بەخێر بێن(?!\w)", "بەخێربێن", text)
+    text = re.sub(r"سوپاس بۆ تۆ(?!\w)", "سوپاست دەکەم", text)
+    text = re.sub(r"سوپاس بۆ ئێوە(?!\w)", "سوپاستان دەکەم", text)
+    # Duplicated words from the model: بەربەست و بەربەست -> بەربەست.
+    # Length guards keep emphasis (زۆر زۆر) and proverbs (دەست دەست).
+    for _ in range(2):
+        text = re.sub(r"(?<!\w)(\w{4,})\s+و\s+\1(?!\w)", r"\1", text)
+        text = re.sub(r"(?<!\w)(\w{5,})\s+\1(?!\w)", r"\1", text)
     # Punctuation spacing and model artefacts.
     text = re.sub(r"\s+([؟?!.،,؛:])", r"\1", text)
+    text = re.sub(r"([،؛])(?=[^\s\d])", r"\1 ", text)
     text = re.sub(r"([؟?!])\1+", r"\1", text)
+    text = re.sub(r"([،؛:])\1+", r"\1", text)
     text = re.sub(r"\.{3,}", "…", text)
     text = re.sub(r"[ \t]{2,}", " ", text)
     text = re.sub(r"^\s*(ckb_Arab|ckb|kurdish)[:\-]\s*", "", text,
@@ -2338,7 +3183,7 @@ _ARABIC_WORDS = {
 _LATIN_STOPWORDS = {
     "en": "the and is are was were to of in for on with that this it as at be have has will would can could should i you he she we they my your not but".split(),
     "tr": "ve bir bu da de ne için gibi çok daha en hiç kadar sonra önce ben sen biz siz onlar nasıl neden evet hayır teşekkür merhaba bugün yarın dün".split(),
-    "ku": "û ev ew ez tu em hûn ewên ji bo li ser di de ye ne ku çi çawa kengî spas silav îro sibê duh gelek baş".split(),
+    "ku": "û ev ew ez tu em hûn ewên ji bo li ser di de ye ne ku çi çawa kengî spas silav îro sibê duh gelek baş navê min te rojbaş şevbaş êvarbaş bibore belê hez dikim kurdistanê xatirê hatî dikî xweş hewa xwişka birayê dê yî".split(),
     "az": "və bu da də nə üçün kimi çox daha ən heç qədər sonra əvvəl mən sən biz siz onlar necə niyə bəli xeyr təşəkkür salam bu gün sabah dünən".split(),
     "de": "der die das und ist sind war waren zu von in für auf mit dass dies es als an sein haben hat wird würde kann könnte sollte ich du er sie wir ihr mein dein nicht aber".split(),
     "fr": "le la les et est sont était à de dans pour sur avec que ce il elle nous vous ils mon ton ne pas mais je tu merci bonjour aujourd'hui demain hier".split(),
@@ -2441,8 +3286,20 @@ def detect_language(text):
         if _phrase_key(text) in {_phrase_key(g) for g, _, _ in GORANI_ROWS}:
             return "gor"
         if words & {"وەشەنی", "چەنی", "باشەنی", "خاسەنا", "سپاس",
-                    "نەمەزانوو", "ئارۆ", "هێزی", "گەرەکەنی", "گەرەکەنە"}:
+                    "نەمەزانوو", "ئارۆ", "هێزی", "گەرەکەنی", "گەرەکەنە",
+                    # Cycle C 2026-12-26: distinctive Hawrami words
+                    # (وەش=خۆش, وەروە=بەفر, یانە=ماڵ) in new combos.
+                    "وەش", "وەشا", "وەشەنا", "وەروە", "واران", "سڵام",
+                    "تاتە", "ئەدا", "واڵە", "براڵە", "کناچێ",
+                    "چێش", "نامێت", "وەشم"} and not words & {
+                "زۆر", "دەکەم", "دەکات", "دەچم", "دەبێت", "نییە", "هەیە"}:
             return "gor"
+        # Badini (Kurmanji in Arabic script): سڵاڤ/چەوانی/ناڤێ/ئەز are
+        # not Sorani spellings; reading them as Sorani mangled them
+        # (چەوانی؟ -> چاوانی؟, ناڤێ من -> نابێ من).
+        if words & {"سڵاڤ", "چەوانی", "چەوان", "بخێرهاتی", "بخێرهاتن",
+                    "ناڤێ", "ناڤ", "ئەز", "گەلەک"}:
+            return "ku"
         chars = set(text)
         if chars & _URDU_CHARS and not (chars & _SORANI_CHARS):
             return "ur"
@@ -2464,7 +3321,7 @@ def detect_language(text):
         return best[1] if best[0] > 0 else "ar"
     # Latin script
     lowered = text.lower()
-    if re.search(r"[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]", lowered):
+    if re.search(r"[ăđơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]", lowered):
         return "vi"
     scores = {code: len(words & stop) for code, stop in _LATIN_STOPWORDS.items()}
     # Diacritic hints
@@ -2477,6 +3334,12 @@ def detect_language(text):
         scores["az"] = scores.get("az", 0) + 3
     if set(lowered) & set("êîû") and set(lowered) & set("şç"):
         scores["ku"] = scores.get("ku", 0) + 2
+    # Distinctive Kurmanji words beat the ş->Turkish hint above
+    # (ez baş im / rojbaş / şevbaş are Kurmanji, not Turkish).
+    if words & {"ez", "rojbaş", "şevbaş", "êvarbaş", "silav", "navê",
+                "çawa", "kurdistanê", "xatirê", "xwişka", "birayê",
+                "dikî"}:
+        scores["ku"] = scores.get("ku", 0) + 3
     if set(lowered) & set("łżźń"):
         scores["pl"] = scores.get("pl", 0) + 3
     if set(lowered) & set("řěůďťň"):

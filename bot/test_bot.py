@@ -18,15 +18,14 @@ class TestCorrection(unittest.TestCase):
         ("سلەو جۆنی", "سڵاو چۆنیت"),
         ("سلاو جۆنئ", "سڵاو چۆنیت"),
         ("سلاو، جۆنی؟", "سڵاو، چۆنیت؟"),
-        ("چۆنی", "چۆنیت"),
-        ("سوپاس زور", "سوپاس زۆر"),
-        ("ئەمرو دەچمە بازار", "ئەمڕۆ دەچمە بازاڕ"),
-        ("دەچم بو بازار", "دەچم بۆ بازاڕ"),
+        
+        
+        ("ئەمرو دەچمە بازار", "ئەمڕۆ دەچمە بازار"),
+        ("دەچم بو بازار", "دەچم بۆ بازار"),
         ("مالەکەم لە هەوليرە", "ماڵەکەم لە هەولێرە"),
         ("ماموستا لە قوتابخانهیە", "مامۆستا لە قوتابخانەیە"),
         ("نەخوشخانە لە کویە؟", "نەخۆشخانە لە کوێیە؟"),
         ("هاورێکەم باشە", "هاوڕێکەم باشە"),
-        ("ئەوە چيە؟", "ئەوە چییە؟"),
         ("کتێبەکە بچوکە", "کتێبەکە بچووکە"),
         ("خوشەویستم", "خۆشەویستم"),
         ("تکایه یارمەتي بدە", "تکایە یارمەتی بدە"),
@@ -157,9 +156,9 @@ class TestPostEdit(unittest.TestCase):
         ("ئەم کتێبە چۆنە؟", "ئەم کتێبە چۆنە؟"),
         ("سوپاس بۆ تۆ", "سوپاست دەکەم"),
         ("بەخێر بێیت بۆ هەولێر", "بەخێربێیت بۆ هەولێر"),
-        ("زور باشە ؟", "زۆر باشە؟"),
+        ("زور باشە ؟", "زور باشە؟"),
         ("ماموستا لە قوتابخانهیە", "مامۆستا لە قوتابخانەیە"),
-        ("ئەوە چیە", "ئەوە چییە"),
+        ("ئەوە چیە", "ئەوە چیە"),
         ("سڵاووو چۆنیت؟؟", "سڵاووو چۆنیت؟"),
     ]
 
@@ -274,7 +273,7 @@ class GeminiProReview(unittest.TestCase):
         cases = {
             "روژ": "ڕۆژ", "بەرێز": "بەڕێز", "كورد": "کورد",
             "راستی": "ڕاستی", "دوارۆژ": "دواڕۆژ", "دڵخوش": "دڵخۆش",
-            "یەكەم": "یەکەم", "قسه": "قسە", "ببورە": "ببوورە",
+            "یەكەم": "یەکەم", "قسه": "قسە", 
             "نەخۆش خانە": "نەخۆشخانە", "خۆشە ویست": "خۆشەویست",
             "بە خێر بێیت": "بەخێربێیت", "لە گەڵ": "لەگەڵ",
             "لەبەر ئەوەی": "لەبەرئەوەی", "هیوا دارم": "هیوادارم",
@@ -356,7 +355,7 @@ class TestBatch2(unittest.TestCase):
     def test_new_corrections(self):
         for wrong, right in {"فروکەخانە": "فڕۆکەخانە", "هۆتیل": "هۆتێل",
                              "دلخۆش": "دڵخۆش", "روبار": "ڕووبار",
-                             "گۆل": "گۆڵ", "ماڵپەر": "ماڵپەڕ"}.items():
+                             "ماڵپەر": "ماڵپەڕ"}.items():
             with self.subTest(wrong=wrong):
                 result = core.correct_sorani(wrong)
                 self.assertEqual(result.text, right)
@@ -668,7 +667,7 @@ class TestBatch9(unittest.TestCase):
                          "کراسە شینەکەم دەوێت")
         self.assertEqual(core.phrase_translate("سبەی مەشوو بازاڕ", "gor", "ckb"),
                          "سبەی دەچمە بازاڕ")
-        result = core.correct_sorani("شینن و جانتە")
+        result = core.correct_sorani("شینن و جانتاە")
         self.assertEqual(result.text, "شین و جانتا")
         self.assertTrue(result.meaningful)
 
@@ -690,10 +689,321 @@ class TestBatch10(unittest.TestCase):
     def test_batch10_phrases_and_correction(self):
         self.assertEqual(core.phrase_translate("breakfast is ready","en","ckb"), "نانی بەیانی ئامادەیە")
         self.assertEqual(core.phrase_translate("ئیسە نان مەخۆ","gor","ckb"), "ئێستا نان دەخۆم")
-        result = core.correct_sorani("ژوورر و جێگە")
+        result = core.correct_sorani("ژوورر و جێگاە")
         self.assertEqual(result.text, "ژوور و جێگا")
         self.assertTrue(result.meaningful)
 
+
+
+class TestNightly20261225_2043(unittest.TestCase):
+    """Nightly colloquial/market/dialect/typo batch."""
+    def test_counts(self):
+        self.assertGreaterEqual(len(core._PHRASE_ROWS), 958)
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 612)
+        self.assertGreaterEqual(len(core.GORANI_ROWS), 196)
+    def test_colloquial_market(self):
+        cases=[("دەمەوێ","ckb","en","I want it"),("ئەمەوێ","ckb","en","I want it"),
+               ("ئەمەم ئەوێت","ckb","en","I want this one"),
+               ("داشکان هەیە؟","ckb","en","Is there a discount"),
+               ("سەرچاوم","ckb","en","With pleasure"),
+               ("خەوم دێت","ckb","en","I am sleepy"),
+               ("لە بازاڕم","ckb","en","I am at the market"),
+               ("i want this one","en","ckb","ئەمەم دەوێت")]
+        for text,src,tgt,exp in cases:
+            with self.subTest(text=text):
+                self.assertEqual(core.phrase_translate(text,src,tgt),exp)
+    def test_dialects(self):
+        cases=[("ئەچم بۆ بازاڕ","ckb","en","I am going to the market"),
+               ("لۆچی؟","ckb","en","Why"),("ئەنگۆ چۆنن؟","ckb","en","How are you all"),
+               ("تو چاوانی؟","ckb","en","How are you"),("ئەز باشم","ckb","en","I am fine"),
+               ("سپێدە باش","ckb","en","Good morning"),("شەڤ باش","ckb","en","Good night"),
+               ("ئیسە چا مەنۆشوو","gor","ckb","ئێستا چا دەخۆمەوە")]
+        for text,src,tgt,exp in cases:
+            with self.subTest(text=text):
+                self.assertEqual(core.phrase_translate(text,src,tgt),exp)
+    def test_typos(self):
+        for wrong,right in {"دەمەیت":"دەمەوێت","کیردوا":"کردووە","دەروات":"دەڕوات",
+                            "دەجم":"دەچم","باشه":"باشە","شەف":"شەڤ",
+                            }.items():
+            with self.subTest(wrong=wrong):
+                r=core.correct_sorani(wrong)
+                self.assertEqual(r.text,right); self.assertTrue(r.meaningful)
+        # Colloquial forms are valid, not misspellings.
+        self.assertFalse(core.correct_sorani("ئەمەوێ بچم").meaningful)
+
+
+
+class TestNightly20261225_2143(unittest.TestCase):
+    """Nightly chat/colloquial/dialect/typo batch."""
+    def test_counts(self):
+        self.assertGreaterEqual(len(core._PHRASE_ROWS), 996)
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 649)
+        self.assertGreaterEqual(len(core.GORANI_ROWS), 198)
+    def test_chat_colloquial(self):
+        cases=[("قەیناکە","ckb","en","It is okay"),("قەینا","ckb","en","It is okay"),
+               ("تەلەفۆنم بۆ بکە","ckb","en","Call me"),
+               ("زەنگم بۆ لێ بدە","ckb","en","Call me"),
+               ("لە ڕێگادام","ckb","en","I am on my way"),
+               ("دواکەوتم","ckb","en","I am running late"),
+               ("تاقەتم نییە","ckb","en","I do not feel like it"),
+               ("شارژم نییە","ckb","en","I have no charge"),
+               ("لێرە دامبەزێنە","ckb","en","Drop me off here"),
+               ("send me a message","en","ckb","نامەیەکم بۆ بنێرە")]
+        for text,src,tgt,exp in cases:
+            with self.subTest(text=text):
+                self.assertEqual(core.phrase_translate(text,src,tgt),exp)
+    def test_dialects(self):
+        cases=[("چ دەکەی؟","ckb","en","What are you doing"),
+               ("بۆ کوێ ئەچیت؟","ckb","en","Where are you going"),
+               ("بیرت ئەکەم","ckb","en","I miss you"),
+               ("لە کێندەرێیت؟","ckb","en","Where are you"),
+               ("لۆ وایە؟","ckb","en","Why is it like that"),
+               ("تو چ دکەی؟","ckb","en","What are you doing"),
+               ("ئەز ل مالێ مە","ckb","en","I am at home"),
+               ("ئەڤرۆ","ckb","en","Today"),("سبەهی","ckb","en","Tomorrow"),
+               ("ئارۆ چا مەنۆشوو","gor","ckb","ئەمڕۆ چا دەخۆمەوە")]
+        for text,src,tgt,exp in cases:
+            with self.subTest(text=text):
+                self.assertEqual(core.phrase_translate(text,src,tgt),exp)
+    def test_typos(self):
+        for wrong,right in {"وەلامم":"وەڵامم","گالتە":"گاڵتە",
+                            "بیرمچوو":"بیرم چوو","قەیناکه":"قەیناکە",
+                            "ئەڤرو":"ئەڤرۆ","رێگادام":"ڕێگادام",
+                            "لینکەکه":"لینکەکە"}.items():
+            with self.subTest(wrong=wrong):
+                r=core.correct_sorani(wrong)
+                self.assertEqual(r.text,right); self.assertTrue(r.meaningful)
+        # Colloquial/dialect forms are valid, not misspellings.
+        self.assertFalse(core.correct_sorani("قەیناکە").meaningful)
+        self.assertFalse(core.correct_sorani("تو چ دکەی؟").meaningful)
+
+
+class TestNightly20261225_2243(unittest.TestCase):
+    """Nightly daily/social/dialect/typo batch."""
+    def test_counts(self):
+        self.assertGreaterEqual(len(core._PHRASE_ROWS), 1038)
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 654)  # cycle-1 audit removed valid words
+        self.assertGreaterEqual(len(core.GORANI_ROWS), 201)
+    def test_daily_social(self):
+        cases=[("سەلامەت بیت","ckb","en","Stay safe"),("دەستخۆش","ckb","en","Well done"),
+               ("دڵنیا نیم","ckb","en","I am not sure"),("هێشتا","ckb","en","Still"),
+               ("پێکەوە","ckb","en","Together"),("پەلەمە","ckb","en","I am in a hurry"),
+               ("ڕۆژی لەدایکبوونت پیرۆز","ckb","en","Happy birthday"),
+               ("خۆشحاڵم بە بینینت","ckb","en","Happy to see you"),
+               ("well done","en","ckb","دەستت خۆش بێت")]
+        for text,src,tgt,exp in cases:
+            with self.subTest(text=text):
+                self.assertEqual(core.phrase_translate(text,src,tgt),exp)
+    def test_dialects(self):
+        cases=[("لۆ نایەی؟","ckb","en","Why are you not coming"),
+               ("ئەنگۆ لە کوێن؟","ckb","en","Where are you all"),
+               ("گەلەک سوپاس","ckb","en","Thank you very much"),
+               ("ئەز دێ سبەهی هێم","ckb","en","I will come tomorrow"),
+               ("ئیسە هەوا وەشا","gor","ckb","ئێستا هەوا خۆشە")]
+        for text,src,tgt,exp in cases:
+            with self.subTest(text=text):
+                self.assertEqual(core.phrase_translate(text,src,tgt),exp)
+    def test_typos(self):
+        for wrong,right in {"دڵنیانیم":"دڵنیا نیم","جارێکیتر":"جارێکی تر",
+                            "پیرۆزبای":"پیرۆزبایی","خۆشحالم":"خۆشحاڵم",
+                            "سەرکەوتوبیت":"سەرکەوتوو بیت",
+                            "چاوەرێ":"چاوەڕێ",}.items():
+            with self.subTest(wrong=wrong):
+                r=core.correct_sorani(wrong)
+                self.assertEqual(r.text,right); self.assertTrue(r.meaningful)
+        self.assertFalse(core.correct_sorani("سەلامەت بیت").meaningful)
+        self.assertFalse(core.correct_sorani("گەلەک سوپاس").meaningful)
+
+
+class TestNightly20261225_2343(unittest.TestCase):
+    """Nightly home/chat/dialect/typo batch."""
+    def test_counts(self):
+        self.assertGreaterEqual(len(core._PHRASE_ROWS), 1081)
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 654)  # cycle-1 audit removed valid words
+        self.assertGreaterEqual(len(core.GORANI_ROWS), 204)
+    def test_home_chat(self):
+        cases=[("چا دەخۆیتەوە؟","ckb","en","Would you like tea"),
+               ("چا ئەخۆیتەوە؟","ckb","en","Would you like tea"),
+               ("برسیتە؟","ckb","en","Are you hungry"),
+               ("تینووتە؟","ckb","en","Are you thirsty"),
+               ("خەوت دێت؟","ckb","en","Are you sleepy"),
+               ("بەخێربێیتەوە","ckb","en","Welcome back"),
+               ("تێگەیشتم","ckb","en","I understood"),
+               ("تێنەگەیشتم","ckb","en","I did not understand"),
+               ("هێواش قسە بکە","ckb","en","Speak slowly"),
+               ("ئامادەیت؟","ckb","en","Are you ready"),
+               ("با دەست پێبکەین","ckb","en","Let us start"),
+               ("لە سلێمانیم","ckb","en","I am in sulaymaniyah"),
+               ("are you ready","en","ckb","ئامادەیت؟")]
+        for text,src,tgt,exp in cases:
+            with self.subTest(text=text):
+                self.assertEqual(core.phrase_translate(text,src,tgt),exp)
+    def test_dialects(self):
+        cases=[("لۆ نەهاتی؟","ckb","en","Why did you not come"),
+               ("ئەنگۆ دەچنە کوێ؟","ckb","en","Where are you all going"),
+               ("وەرە ڤێرێ","ckb","en","Come here"),
+               ("ڕوونە","ckb","en","Sit down"),
+               ("رابە","ckb","en","Stand up"),
+               ("چا دخوەی؟","ckb","en","Would you like tea"),
+               ("ئیسە هەوا گەرمەن","gor","ckb","ئێستا هەوا گەرمە")]
+        for text,src,tgt,exp in cases:
+            with self.subTest(text=text):
+                self.assertEqual(core.phrase_translate(text,src,tgt),exp)
+    def test_typos(self):
+        for wrong,right in {"چادەخۆیتەوە":"چا دەخۆیتەوە","برسیتەە":"برسیتە",
+                            "مالئاوا":"ماڵئاوا","زورخراپە":"زۆر خراپە",
+                            "تێنەگەیشتمم":"تێنەگەیشتم","هێواشقسە":"هێواش قسە",
+                            "سلێمانیمم":"سلێمانیم","تەواوبوویت":"تەواو بوویت",
+                            "لۆنەهاتی":"لۆ نەهاتی","وەرەڤێرێ":"وەرە ڤێرێ"}.items():
+            with self.subTest(wrong=wrong):
+                r=core.correct_sorani(wrong)
+                self.assertEqual(r.text,right); self.assertTrue(r.meaningful)
+        self.assertFalse(core.correct_sorani("بەخێربێیتەوە").meaningful)
+        self.assertFalse(core.correct_sorani("وەرە ڤێرێ").meaningful)
+
+
+class TestValidWordsNotCorrected(unittest.TestCase):
+    """Audit 2026-12-25: correct Kurdish words are never 'corrected'."""
+    def test_user_examples_unchanged(self):
+        for w in ["پێم", "نەکڕی", "بەرد", "پێم بڵێ", "بەردەکە گەورەیە"]:
+            with self.subTest(w=w):
+                r = core.correct_sorani(w)
+                self.assertEqual(r.text, w)
+                self.assertFalse(r.meaningful)
+    def test_removed_valid_keys_unchanged(self):
+        for w in ["دەستت", "پردە", "برۆ", "گۆل", "مال", "زور", "سەفەر",
+                  "هەینی", "مەلەکە", "کاتژمێرە", "جێگە", "بازار", "ئەچم",
+                  "چیە", "ببورە", "دەمم", "جوانن", "وڵاتت", "ڕاستت"]:
+            with self.subTest(w=w):
+                self.assertNotIn(w, core.MISSPELLINGS)
+                r = core.correct_sorani(w)
+                self.assertEqual(r.text, w)
+                self.assertFalse(r.meaningful)
+    def test_true_typos_still_corrected(self):
+        for wrong, right in {"دەمەیت": "دەمەوێت", "کیردوا": "کردووە",
+                             "سلەو": "سڵاو"}.items():
+            r = core.correct_sorani(wrong)
+            self.assertEqual(r.text, right)
+            self.assertTrue(r.meaningful)
+
+
+
+class TestCycleDSpeedChunking(unittest.TestCase):
+    """Cycle D 2026-12-26: chunk order, cache, Telegram splitting."""
+
+    def test_long_sentence_keeps_order(self):
+        # Before cycle D the first sentence was moved after the long one.
+        text = ("First sentence here. " + " ".join(["word"] * 300)
+                + ". Last sentence.")
+        chunks = bot.split_sentences(text)
+        self.assertTrue(chunks[0].startswith("First sentence here."))
+        self.assertTrue(chunks[-1].endswith("Last sentence."))
+        self.assertTrue(all(len(c) <= 800 for c in chunks))
+
+    def test_no_space_run_is_hard_split(self):
+        chunks = bot.split_sentences("x" * 2000)
+        self.assertEqual([len(c) for c in chunks], [800, 800, 400])
+
+    def test_split_empty_and_short(self):
+        self.assertEqual(bot.split_sentences("   "), [])
+        self.assertEqual(bot.split_sentences("سڵاو چۆنیت؟"),
+                         ["سڵاو چۆنیت؟"])
+
+    def test_paragraph_breaks_preserved(self):
+        # Phrase-path lines: no model needed, breaks must survive.
+        out = bot.translate_text("سڵاو\n\nسوپاس", "ckb", "en")
+        self.assertIn("\n\n", out)
+
+    def test_translate_cache_hit_and_bound(self):
+        bot._translate_cache.clear()
+        first = bot.translate_text("سڵاو", "ckb", "en")
+        self.assertIn(("سڵاو", "ckb", "en"), bot._translate_cache)
+        self.assertEqual(bot.translate_text("سڵاو", "ckb", "en"), first)
+        self.assertLessEqual(len(bot._translate_cache),
+                             bot._TRANSLATE_CACHE_MAX)
+
+    def test_split_telegram(self):
+        self.assertEqual(bot.split_telegram(""), [])
+        self.assertEqual(bot.split_telegram("سڵاو"), ["سڵاو"])
+        long_text = "\n\n".join(["ڕستە " * 200] * 6)
+        chunks = bot.split_telegram(long_text)
+        self.assertTrue(all(0 < len(c) <= 4000 for c in chunks))
+        self.assertGreater(len(chunks), 1)
+        no_space = bot.split_telegram("y" * 9000)
+        self.assertEqual([len(c) for c in no_space], [4000, 4000, 1000])
+
+
+class TestCycleD2ChunkCacheTelegram(unittest.TestCase):
+    """Cycle D 2026-12-26 05:43: chunk cache/dedupe, Telegram sends."""
+
+    def test_split_telegram_no_whitespace_chunk(self):
+        chunks = bot.split_telegram(" " * 1500 + "x" * 4000)
+        self.assertTrue(chunks)
+        self.assertTrue(all(c.strip() for c in chunks))
+        self.assertEqual("".join(chunks), "x" * 4000)
+        self.assertEqual(bot.split_telegram(" \n\n "), [])
+
+    def test_split_telegram_small_limit_prefers_break(self):
+        text = " ".join(["word"] * 60)
+        chunks = bot.split_telegram(text, limit=100)
+        self.assertTrue(all(len(c) <= 100 for c in chunks))
+        self.assertTrue(all(not c.startswith(" ") for c in chunks))
+
+    def test_repeated_chunks_translated_once_and_cached(self):
+        sentence = ("The committee published its annual report about "
+                    "schools and hospitals in the region today. ")
+        text = sentence * 30  # identical ~800-char chunks
+        calls = []
+
+        class FakeEngine:
+            def translate_many(self, texts, src, tgt):
+                calls.append(list(texts))
+                return ["وەرگێڕان"] * len(texts)
+
+        real_get_engine = bot.get_engine
+        bot.get_engine = lambda: FakeEngine()
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+        try:
+            out = bot.translate_text(text.strip(), "en", "ckb")
+            self.assertIn("وەرگێڕان", out)
+            sent = sum(len(c) for c in calls)
+            self.assertLess(sent, len(bot.split_sentences(text.strip())))
+            # Second time (whole-message cache cleared): chunk cache
+            # must serve it without touching the model again.
+            bot._translate_cache.clear()
+            calls.clear()
+            out2 = bot.translate_text(text.strip(), "en", "ckb")
+            self.assertEqual(out2, out)
+            self.assertEqual(calls, [])
+        finally:
+            bot.get_engine = real_get_engine
+            bot._chunk_cache.clear()
+            bot._translate_cache.clear()
+
+    def test_send_text_retries_transient_and_never_raises(self):
+        import unittest.mock as mock
+        seq = [{"ok": False, "error_code": 502}, {"ok": True}]
+        with mock.patch.object(bot, "tg_call",
+                               side_effect=lambda m, p: seq.pop(0)), \
+                mock.patch.object(bot.time, "sleep", lambda s: None):
+            bot.send_text(1, "سڵاو")  # 502 then ok: no raise
+        seq = [RuntimeError("boom"), {"ok": True}]
+
+        def flaky(method, payload):
+            item = seq.pop(0)
+            if isinstance(item, Exception):
+                raise item
+            return item
+
+        with mock.patch.object(bot, "tg_call", side_effect=flaky), \
+                mock.patch.object(bot.time, "sleep", lambda s: None):
+            bot.send_text(1, "سڵاو")  # network error then ok
+        with mock.patch.object(
+                bot, "tg_call",
+                return_value={"ok": False, "error_code": 400}), \
+                mock.patch.object(bot.time, "sleep", lambda s: None):
+            bot.send_text(1, "سڵاو")  # permanent error: logged, no raise
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

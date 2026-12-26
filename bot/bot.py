@@ -56,6 +56,8 @@ from kurdish_core import (  # noqa: E402
     GORANI_NOT_FOUND_NOTE,
     phrase_translate,
     post_edit_sorani,
+    protect_idioms,
+    restore_idioms,
 )
 
 # ---------------------------------------------------------------------------
@@ -82,22 +84,33 @@ class NLLBEngine:
         )
         self.lock = threading.Lock()
 
-    def translate(self, text, src, tgt):
+    def translate_many(self, texts, src, tgt):
+        """Translate several chunks in ONE CTranslate2 batch (cycle D)."""
+        if not texts:
+            return []
         src_code = LANGUAGES[src][2]
         tgt_code = LANGUAGES[tgt][2]
-        pieces = self.sp.encode(text, out_type=str)
-        source = [src_code] + pieces + ["</s>"]
+        sources = [
+            [src_code] + self.sp.encode(t, out_type=str) + ["</s>"]
+            for t in texts
+        ]
         with self.lock:
             results = self.translator.translate_batch(
-                [source],
-                target_prefix=[[tgt_code]],
+                sources,
+                target_prefix=[[tgt_code]] * len(texts),
                 beam_size=4,
                 max_decoding_length=512,
             )
-        out = results[0].hypotheses[0]
-        if out and out[0] == tgt_code:
-            out = out[1:]
-        return self.sp.decode(out).strip()
+        outs = []
+        for result in results:
+            out = result.hypotheses[0]
+            if out and out[0] == tgt_code:
+                out = out[1:]
+            outs.append(self.sp.decode(out).strip())
+        return outs
+
+    def translate(self, text, src, tgt):
+        return self.translate_many([text], src, tgt)[0]
 
 
 class WebFallbackEngine:
@@ -121,6 +134,8 @@ class WebFallbackEngine:
                 result = fn(text, src, tgt)
                 if result:
                     self.cache[key] = result
+                    while len(self.cache) > 256:  # bounded (cycle D)
+                        self.cache.pop(next(iter(self.cache)))
                     return result
             except Exception as exc:  # noqa: BLE001
                 errors.append(str(exc))
@@ -166,23 +181,47 @@ def get_engine():
     return _engine or None
 
 
-def split_sentences(text, max_len=800):
-    """Split long text into chunks the model can handle well."""
-    parts = re.split(r"(?<=[.!؟?。！？\n])\s+", text.strip())
-    chunks, current = [], ""
-    for part in parts:
-        if len(part) > max_len:  # very long sentence: hard-split on spaces
-            words, buf = part.split(" "), ""
-            for w in words:
-                if len(buf) + len(w) + 1 > max_len and buf:
-                    chunks.append(buf)
-                    buf = w
-                else:
-                    buf = f"{buf} {w}".strip()
+def _hard_split(part, max_len):
+    """Split an over-long sentence on spaces; a single token longer
+    than max_len (long URL etc.) is cut so the model never silently
+    truncates an oversized chunk (cycle D)."""
+    chunks, buf = [], ""
+    for word in part.split(" "):
+        while len(word) > max_len:
             if buf:
                 chunks.append(buf)
-            continue
-        if len(current) + len(part) + 1 > max_len and current:
+                buf = ""
+            chunks.append(word[:max_len])
+            word = word[max_len:]
+        if buf and len(buf) + len(word) + 1 > max_len:
+            chunks.append(buf)
+            buf = word
+        else:
+            buf = f"{buf} {word}".strip()
+    if buf:
+        chunks.append(buf)
+    return chunks
+
+
+def split_sentences(text, max_len=800):
+    """Split long text into chunks the model can handle well.
+
+    Order is always preserved: the pending buffer is flushed before a
+    long sentence is hard-split (before cycle D the sentence before a
+    long one was moved after it, scrambling long messages)."""
+    text = text.strip()
+    if not text:
+        return []
+    parts = [p.strip() for p in
+             re.split(r"(?<=[.!؟?。！？])\s+", text) if p.strip()]
+    chunks, current = [], ""
+    for part in parts:
+        if len(part) > max_len:
+            if current:
+                chunks.append(current)
+                current = ""
+            chunks.extend(_hard_split(part, max_len))
+        elif current and len(current) + len(part) + 1 > max_len:
             chunks.append(current)
             current = part
         else:
@@ -192,7 +231,57 @@ def split_sentences(text, max_len=800):
     return chunks or [text]
 
 
+# Cycle D: bounded LRU cache so a repeated message never re-runs the
+# CPU model. Only successful, non-empty results are stored.
+_translate_cache = collections.OrderedDict()
+_translate_cache_lock = threading.Lock()
+_TRANSLATE_CACHE_MAX = 512
+# Per-chunk cache: a sentence/line seen before (same long message or an
+# earlier one) never re-runs the model. Kept separate from the whole-
+# message cache so a plain model result for a chunk can never shadow
+# the idiom/phrase handling translate_text() would apply to it alone.
+_chunk_cache = collections.OrderedDict()
+_CHUNK_CACHE_MAX = 1024
+
+
+def _chunk_cache_get(text, src, tgt):
+    with _translate_cache_lock:
+        hit = _chunk_cache.get((text, src, tgt))
+        if hit is not None:
+            _chunk_cache.move_to_end((text, src, tgt))
+        return hit
+
+
+def _chunk_cache_put(text, src, tgt, value):
+    if not value:
+        return
+    with _translate_cache_lock:
+        _chunk_cache[(text, src, tgt)] = value
+        _chunk_cache.move_to_end((text, src, tgt))
+        while len(_chunk_cache) > _CHUNK_CACHE_MAX:
+            _chunk_cache.popitem(last=False)
+
+
 def translate_text(text, src, tgt):
+    if src == tgt:
+        return text
+    key = (text, src, tgt)
+    with _translate_cache_lock:
+        hit = _translate_cache.get(key)
+        if hit is not None:
+            _translate_cache.move_to_end(key)
+            return hit
+    result = _translate_text_uncached(text, src, tgt)
+    if result and len(text) <= 2000:
+        with _translate_cache_lock:
+            _translate_cache[key] = result
+            _translate_cache.move_to_end(key)
+            while len(_translate_cache) > _TRANSLATE_CACHE_MAX:
+                _translate_cache.popitem(last=False)
+    return result
+
+
+def _translate_text_uncached(text, src, tgt):
     if src == tgt:
         return text
     # Common expressions come from the phrase dictionary, not the model.
@@ -201,21 +290,70 @@ def translate_text(text, src, tgt):
         return phrase
     if src == "gor" or tgt == "gor":
         return GORANI_NOT_FOUND_NOTE
+    # Cycle B pre-processing: idioms/proverbs become protected
+    # placeholders; only the text around them reaches the model, then
+    # the real meaning is restored (never word-for-word).
+    protected, placeholders = protect_idioms(text, src, tgt)
+    if placeholders:
+        parts = re.split(
+            "(" + "|".join(re.escape(k) for k in placeholders) + ")",
+            protected)
+        out_parts = []
+        for part in parts:
+            if part in placeholders or not part.strip(" ؟?!.،,؛:"):
+                out_parts.append(part)
+            else:
+                out_parts.append(translate_text(part.strip(), src, tgt))
+        result = restore_idioms(" ".join(p for p in out_parts if p),
+                                placeholders)
+        result = re.sub(r"\s+([؟?!.،,؛:])", r"\1", result).strip()
+        if tgt == "ckb":
+            result = post_edit_sorani(result)
+        return result
     engine = get_engine()
-    out_chunks = []
-    for chunk in split_sentences(text):
-        chunk_phrase = phrase_translate(chunk, src, tgt)
-        if chunk_phrase:
-            out_chunks.append(chunk_phrase)
+    # Cycle D: keep the user's line/paragraph breaks. Each block is
+    # chunked and translated; sentence chunks join with a space,
+    # blocks rejoin with their original break (blank line stays blank).
+    blocks = re.split(r"(\n[ \t]*\n|\n)", text.strip())
+    out_blocks = []
+    for block in blocks:
+        if block.startswith("\n"):
+            out_blocks.append("\n\n" if block.count("\n") > 1 else "\n")
             continue
-        if engine is not None:
+        block = block.strip()
+        if not block:
+            continue
+        chunks = split_sentences(block)
+        resolved = [phrase_translate(c, src, tgt) for c in chunks]
+        # Cycle D: identical chunks are translated once, and a chunk
+        # already in the chunk cache skips the model entirely.
+        unique = {}
+        for i, r in enumerate(resolved):
+            if not r:
+                hit = _chunk_cache_get(chunks[i], src, tgt)
+                if hit:
+                    resolved[i] = hit
+                else:
+                    unique.setdefault(chunks[i], []).append(i)
+        if unique and engine is not None:
+            texts = list(unique)
             try:
-                out_chunks.append(engine.translate(chunk, src, tgt))
-                continue
+                done = engine.translate_many(texts, src, tgt)
+                for chunk_text, value in zip(texts, done):
+                    if value:
+                        _chunk_cache_put(chunk_text, src, tgt, value)
+                        for i in unique[chunk_text]:
+                            resolved[i] = value
             except Exception as exc:  # noqa: BLE001
                 print(f"[engine] local translate failed: {exc}", flush=True)
-        out_chunks.append(_fallback.translate(chunk, src, tgt))
-    result = "\n".join(c for c in out_chunks if c).strip()
+        for chunk_text, idxs in unique.items():
+            if not resolved[idxs[0]]:
+                value = _fallback.translate(chunk_text, src, tgt)
+                _chunk_cache_put(chunk_text, src, tgt, value)
+                for i in idxs:
+                    resolved[i] = value
+        out_blocks.append(" ".join(c for c in resolved if c))
+    result = "".join(out_blocks).strip()
     if tgt == "ckb":
         result = post_edit_sorani(result)
     return result
@@ -309,23 +447,58 @@ def rate_limited(user_id, limit=20, window=60):
     return False
 
 
+def split_telegram(text, limit=4000):
+    """Split into <=limit chunks for Telegram's 4096-char cap, preferring
+    paragraph, then line, then space breaks; never an empty chunk and
+    always forward progress (cycle D)."""
+    if not text or not text.strip():
+        return []
+    # Prefer a natural break, but not so early that chunks get tiny;
+    # scaled so a small limit still prefers breaks over hard cuts.
+    min_cut = min(1000, max(1, limit // 4))
+    chunks = []
+    text = text.strip()
+    while len(text) > limit:
+        cut = -1
+        for sep in ("\n\n", "\n", " "):
+            idx = text.rfind(sep, 0, limit)
+            if idx >= min_cut:
+                cut = idx
+                break
+        if cut < min_cut:
+            piece, text = text[:limit], text[limit:]
+        else:
+            piece, text = text[:cut], text[cut:].lstrip(" \n")
+        if piece.strip():  # Telegram rejects whitespace-only messages
+            chunks.append(piece.strip())
+    if text.strip():
+        chunks.append(text.strip())
+    return chunks
+
+
 def send_text(chat_id, text, reply_markup=None):
     """Send text, chunking to Telegram's 4096-char limit."""
-    chunks = []
-    while len(text) > 4000:
-        cut = text.rfind("\n", 0, 4000)
-        if cut < 1000:
-            cut = text.rfind(" ", 0, 4000)
-        if cut < 1000:
-            cut = 4000
-        chunks.append(text[:cut])
-        text = text[cut:].lstrip()
-    chunks.append(text)
+    chunks = split_telegram(text)
     for i, chunk in enumerate(chunks):
         payload = {"chat_id": chat_id, "text": chunk}
         if reply_markup and i == len(chunks) - 1:
             payload["reply_markup"] = reply_markup
-        result = tg_call("sendMessage", payload)
+        result = {}
+        for attempt in range(2):
+            try:
+                result = tg_call("sendMessage", payload)
+            except Exception as exc:  # noqa: BLE001 - network blip
+                result = {"ok": False, "error_code": 0,
+                          "description": str(exc)}
+            if result.get("ok"):
+                break
+            code = result.get("error_code") or 0
+            if attempt == 0 and (code == 429 or code >= 500 or code == 0):
+                wait = min(10, (result.get("parameters") or {})
+                           .get("retry_after", 2)) if code == 429 else 2
+                time.sleep(wait)
+                continue
+            break
         if not result.get("ok"):
             print(f"[tg] sendMessage failed: {result}", flush=True)
 

@@ -21,15 +21,30 @@ def literal_assignments(path, names):
 
 data = literal_assignments(os.path.join(ROOT, "bot", "kurdish_core.py"),
                            {"LANGUAGES", "MISSPELLINGS", "_PHRASE_ROWS",
-                            "GORANI_ROWS", "CORE_PHRASES"})
+                            "GORANI_ROWS", "CORE_PHRASES", "IDIOM_ROWS"})
+# Valid words audited out of MISSPELLINGS in kurdish_core.py must not
+# reappear in the static site (AST parse sees the raw dict).
+_src = open(os.path.join(ROOT, "bot", "kurdish_core.py"), encoding="utf-8").read()
+_m = re.search(r'_VALID_NOT_MISSPELLINGS = set\("""(.*?)"""\.split\(\)\)', _src, re.S)
+_valid = set(_m.group(1).split()) if _m else set()
+# Cycle-1 audit removals + protected whitelist must also stay out.
+for _name in ("_AUDIT_REMOVED", "_PROTECTED_PRONOUNS",
+              "_PROTECTED_PARTICLES", "_PROTECTED_VERBS",
+              "_PROTECTED_NOUNS_ADJ", "_VALID_EXTRA"):
+    _mm = re.search(_name + r' = (?:set\()?(?:"""(.*?)"""|"(.*?)")',
+                    _src, re.S)
+    if _mm:
+        _valid |= set((_mm.group(1) or _mm.group(2)).split())
+_valid |= {k for k in data.get("MISSPELLINGS", {}) if " " in k}
 langs = [[c, v[0], v[3]] for c, v in data["LANGUAGES"].items()]
 payload = {
     "languages": langs,
     "phrases": data.get("_PHRASE_ROWS", []),
     "misspellings": {k: v for k, v in data.get("MISSPELLINGS", {}).items()
-                     if k != v},
+                     if k != v and k not in _valid},
     "gorani": data.get("GORANI_ROWS", []),
     "core": data.get("CORE_PHRASES", {}),
+    "idioms": data.get("IDIOM_ROWS", []),
 }
 html = open(os.path.join(ROOT, "website", "index.html"), encoding="utf-8").read()
 head = html.split("<script>")[0]
@@ -95,9 +110,23 @@ const CORE = {};
     }
   }
 }
+const IDIOMS={};
+for(const [s,t,expr,meaning] of (DATA.idioms||[])){
+  const k=s+"|"+t+"|"+keyOf(expr);
+  if(!(k in IDIOMS))IDIOMS[k]=meaning;
+}
 function phraseLookup(text,src,tgt){
   const k=src+"|"+tgt+"|"+keyOf(text);
-  let hit=PHRASES[k]||GORANI[k]||CORE[k];
+  let hit=IDIOMS[k]||PHRASES[k]||GORANI[k]||CORE[k];
+  if(!hit){
+    const parts=text.split(/[،,؛;]+/).map(x=>x.trim()).filter(Boolean);
+    if(parts.length>1){
+      const out=parts.map(x=>phraseLookup(x,src,tgt));
+      if(out.every(Boolean))
+        hit=out.map(x=>x.replace(/[؟?!.]+$/,""))
+          .join(["ckb","gor","ar","fa","ur","ps"].includes(tgt)?"، ":", ");
+    }
+  }
   if(hit && (tgt==="en"||tgt==="tr")) hit=hit.charAt(0).toUpperCase()+hit.slice(1);
   return hit||null;
 }
@@ -298,4 +327,5 @@ print("docs/index.html bytes", len(out.encode()),
       "phrases", len(payload["phrases"]),
       "misspellings", len(payload["misspellings"]),
       "gorani", len(payload["gorani"]),
+      "idioms", len(payload["idioms"]),
       "languages", len(payload["languages"]))
