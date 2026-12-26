@@ -4,7 +4,7 @@ Sorani Kurdish translator: Telegram bot + website, 41 languages/dialects
 (including Gorani/Hawrami), authentic natural Kurdish with spelling
 correction («مەبەستت ئەوە بوو؟»).
 
-- **Website (public):** https://aramtayar7-dev.github.io/kurdish-translate/
+- **Website (public):** /
   — static GitHub Pages build in `docs/index.html` (embedded phrase
   dictionary + correction + Gorani, free MyMemory fallback for other text).
   Rebuild with `python3 build_static.py`.
