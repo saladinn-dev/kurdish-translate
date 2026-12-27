@@ -737,7 +737,7 @@ class TestNightly20261225_2143(unittest.TestCase):
     """Nightly chat/colloquial/dialect/typo batch."""
     def test_counts(self):
         self.assertGreaterEqual(len(core._PHRASE_ROWS), 996)
-        self.assertGreaterEqual(len(core.MISSPELLINGS), 649)
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 644)  # cycle A 14:43 audit removed سەرسامم/لووتت valid forms
         self.assertGreaterEqual(len(core.GORANI_ROWS), 198)
     def test_chat_colloquial(self):
         cases=[("قەیناکە","ckb","en","It is okay"),("قەینا","ckb","en","It is okay"),
@@ -782,7 +782,7 @@ class TestNightly20261225_2243(unittest.TestCase):
     """Nightly daily/social/dialect/typo batch."""
     def test_counts(self):
         self.assertGreaterEqual(len(core._PHRASE_ROWS), 1038)
-        self.assertGreaterEqual(len(core.MISSPELLINGS), 654)  # cycle-1 audit removed valid words
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 644)  # cycle A 14:43 audit removed سەرسامم/لووتت valid forms
         self.assertGreaterEqual(len(core.GORANI_ROWS), 201)
     def test_daily_social(self):
         cases=[("سەلامەت بیت","ckb","en","Stay safe"),("دەستخۆش","ckb","en","Well done"),
@@ -819,7 +819,7 @@ class TestNightly20261225_2343(unittest.TestCase):
     """Nightly home/chat/dialect/typo batch."""
     def test_counts(self):
         self.assertGreaterEqual(len(core._PHRASE_ROWS), 1081)
-        self.assertGreaterEqual(len(core.MISSPELLINGS), 654)  # cycle-1 audit removed valid words
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 644)  # cycle A 14:43 audit removed سەرسامم/لووتت valid forms
         self.assertGreaterEqual(len(core.GORANI_ROWS), 204)
     def test_home_chat(self):
         cases=[("چا دەخۆیتەوە؟","ckb","en","Would you like tea"),
@@ -985,12 +985,12 @@ class TestCycleD2ChunkCacheTelegram(unittest.TestCase):
         import unittest.mock as mock
         seq = [{"ok": False, "error_code": 502}, {"ok": True}]
         with mock.patch.object(bot, "tg_call",
-                               side_effect=lambda m, p: seq.pop(0)), \
+                               side_effect=lambda m, p, timeout=35: seq.pop(0)), \
                 mock.patch.object(bot.time, "sleep", lambda s: None):
             bot.send_text(1, "سڵاو")  # 502 then ok: no raise
         seq = [RuntimeError("boom"), {"ok": True}]
 
-        def flaky(method, payload):
+        def flaky(method, payload, timeout=35):
             item = seq.pop(0)
             if isinstance(item, Exception):
                 raise item
@@ -1005,5 +1005,584 @@ class TestCycleD2ChunkCacheTelegram(unittest.TestCase):
                 mock.patch.object(bot.time, "sleep", lambda s: None):
             bot.send_text(1, "سڵاو")  # permanent error: logged, no raise
 
+
+class TestCycleD3CrossBlockBatch(unittest.TestCase):
+    """Cycle D 2026-12-26 09:43: batch across lines, partial failure."""
+
+    def setUp(self):
+        self._engine = bot.get_engine
+        self._fallback = bot._fallback
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+
+    def tearDown(self):
+        bot.get_engine = self._engine
+        bot._fallback = self._fallback
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+
+    def test_many_lines_one_batch_breaks_kept(self):
+        calls = []
+
+        class FakeEngine:
+            def translate_many(self, texts, src, tgt):
+                calls.append(list(texts))
+                return [f"T{i}" for i in range(len(texts))]
+
+        bot.get_engine = lambda: FakeEngine()
+        lines = "\n".join(
+            f"The committee met in city number {i} to discuss the "
+            f"new school building project and its annual budget."
+            for i in range(40))
+        out = bot.translate_text(lines, "en", "ckb")
+        # 40 lines -> sub-batches of 32+8, not 40 single calls.
+        self.assertEqual([len(c) for c in calls], [32, 8])
+        self.assertEqual(out.count("\n"), 39)  # line breaks preserved
+
+    def test_fallback_failure_keeps_chunk_not_whole_message(self):
+        class EmptyEngine:
+            def translate_many(self, texts, src, tgt):
+                return [""] * len(texts)
+
+        class BoomFallback:
+            def translate(self, text, src, tgt):
+                raise RuntimeError("cooling down")
+
+        bot.get_engine = lambda: EmptyEngine()
+        bot._fallback = BoomFallback()
+        # Nothing translatable at all -> raise (apology, not echo).
+        with self.assertRaises(RuntimeError):
+            bot.translate_text(
+                "The weather is sunny today in the high mountains "
+                "near the old village and the wide river.", "en", "ckb")
+        # Mixed: cached chunk survives, failed chunk stays original.
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+        good = ("People are walking in the park near the river "
+                "this morning.")
+        bot._chunk_cache_put(good, "en", "ckb", "خەڵک دەڕۆن")
+        out = bot.translate_text(
+            good + "\nThe weather is sunny today in the high "
+            "mountains near the old village.", "en", "ckb")
+        self.assertIn("خەڵک دەڕۆن", out)
+        self.assertIn("sunny", out)  # original kept, message not lost
+        # The kept-original chunk must not be cached as a translation.
+        self.assertIsNone(bot._chunk_cache_get(
+            "The weather is sunny today in the high mountains "
+            "near the old village.", "en", "ckb"))
+
+    def test_engine_down_not_retried_per_block(self):
+        calls = []
+
+        class RaiseEngine:
+            def translate_many(self, texts, src, tgt):
+                calls.append(len(texts))
+                raise RuntimeError("model oom")
+
+        class OkFallback:
+            def translate(self, text, src, tgt):
+                # distinct values: the Sorani polisher collapses
+                # many identical repeated lines by design
+                return "وەرگێڕان " + text.split()[2]
+
+        bot.get_engine = lambda: RaiseEngine()
+        bot._fallback = OkFallback()
+        text = "\n".join(
+            f"Sentence number {i} talks about the history of the "
+            f"old city and its people many years ago."
+            for i in range(30))
+        out = bot.translate_text(text, "en", "ckb")
+        self.assertEqual(len(calls), 1)  # one failed batch, not 30
+        self.assertEqual(out.count("وەرگێڕان"), 30)
+
+
+class TestCycleD1343TelegramUtf16(unittest.TestCase):
+    """Cycle D 2026-12-26 13:43: UTF-16 split, bounded rate map,
+    cache-key normalization."""
+
+    def test_split_telegram_emoji_within_utf16_cap(self):
+        chunks = bot.split_telegram("😀" * 5000)
+        self.assertEqual([bot._utf16_len(c) for c in chunks],
+                         [4000, 4000, 2000])
+        mixed = bot.split_telegram("وشە 😀 " * 1500)
+        self.assertTrue(all(bot._utf16_len(c) <= 4000 for c in mixed))
+        self.assertTrue(all(c.strip() for c in mixed))
+
+    def test_rate_map_prunes_expired_users(self):
+        import time as _time
+        bot._rate.clear()
+        old = _time.time() - 3600
+        for i in range(1500):
+            bot._rate[str(i)] = [old]
+        self.assertFalse(bot.rate_limited("new-user"))
+        self.assertLessEqual(len(bot._rate), 2)
+        bot._rate.clear()
+
+    def test_cache_key_whitespace_normalized(self):
+        self.assertEqual(bot._cache_key_text("  hello   world \t "),
+                         "hello world")
+        self.assertEqual(bot._cache_key_text("a  b\n\nc   d"),
+                         "a b\n\nc d")
+        bot._chunk_cache.clear()
+        bot._chunk_cache_put("hello   world", "en", "ckb", "سڵاو جیهان")
+        self.assertEqual(bot._chunk_cache_get("hello world", "en", "ckb"),
+                         "سڵاو جیهان")
+        bot._chunk_cache.clear()
+
+
+class TestCycleD1743SpeedTelegram(unittest.TestCase):
+    """Cycle D 2026-12-26 17:43: correction memo/prune, partial-result
+    cache, MyMemory error guard, caption, rate notice, send stop."""
+
+    def setUp(self):
+        self._engine = bot.get_engine
+        self._fallback = bot._fallback
+        self._send = bot.send_text
+        self._tg = bot.tg_call
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+
+    def tearDown(self):
+        bot.get_engine = self._engine
+        bot._fallback = self._fallback
+        bot.send_text = self._send
+        bot.tg_call = self._tg
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+        bot._rate.clear()
+        bot._rate_notice.clear()
+
+    def test_correction_unchanged_and_memoised(self):
+        # Unknown-but-correct long words stay untouched (zero false
+        # positives) and the second lookup is served from the memo.
+        for word in ("باشترکردنی", "پلانێکی", "ڕاگەیەندرا"):
+            self.assertEqual(core._correct_token(word), (word, False))
+            self.assertIn(word, core._CORRECT_CACHE)
+            self.assertEqual(core._correct_token(word), (word, False))
+        self.assertEqual(core.correct_sorani("سلەو جۆنی").text,
+                         "سڵاو چۆنیت")
+        long_ckb = ("حکومەتی هەرێمی کوردستان پلانێکی نوێی ڕاگەیاند "
+                    "بۆ باشترکردنی قوتابخانە و نەخۆشخانەکان لە هەموو "
+                    "شارەکاندا. ") * 20
+        result = core.correct_sorani(long_ckb.strip())
+        self.assertEqual(result.text, long_ckb.strip())
+        self.assertFalse(result.meaningful)
+        self.assertLessEqual(len(core._CORRECT_CACHE),
+                             core._CORRECT_CACHE_MAX)
+
+    def test_partial_result_not_cached(self):
+        class EmptyEngine:
+            def translate_many(self, texts, src, tgt):
+                return [""] * len(texts)
+
+        class BoomFallback:
+            def translate(self, text, src, tgt):
+                raise RuntimeError("cooling down")
+
+        class OkFallback:
+            def translate(self, text, src, tgt):
+                return "وەرگێڕدرا"
+
+        bot.get_engine = lambda: EmptyEngine()
+        bot._fallback = BoomFallback()
+        good = ("People are walking in the park near the river "
+                "this morning.")
+        bad = ("The weather is sunny today in the high mountains "
+               "near the old village.")
+        bot._chunk_cache_put(good, "en", "ckb", "خەڵک دەڕۆن")
+        out = bot.translate_text(good + "\n" + bad, "en", "ckb")
+        self.assertIn("sunny", out)  # partial: original kept
+        self.assertEqual(len(bot._translate_cache), 0)  # not cached
+        # Next identical message retries and now succeeds fully.
+        bot._fallback = OkFallback()
+        out = bot.translate_text(good + "\n" + bad, "en", "ckb")
+        self.assertIn("وەرگێڕدرا", out)
+        self.assertNotIn("sunny", out)
+        self.assertEqual(len(bot._translate_cache), 1)
+
+    def test_mymemory_error_not_a_translation(self):
+        fb = bot.WebFallbackEngine()
+        fb._get_json = lambda url: {
+            "responseStatus": "403",
+            "responseData": {"translatedText":
+                             "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED "
+                             "QUERY : 500 CHARS"}}
+        self.assertEqual(fb._mymemory("hello", "en", "ckb"), "")
+        fb._get_json = lambda url: {
+            "responseStatus": 200,
+            "responseData": {"translatedText": "سڵاو"}}
+        self.assertEqual(fb._mymemory("hello", "en", "ckb"), "سڵاو")
+
+    def test_caption_translated_and_rate_notice_once(self):
+        import time as _time
+        sent = []
+        bot.send_text = lambda chat_id, text, reply_markup=None: \
+            sent.append(text)
+        bot.tg_call = lambda method, payload=None, timeout=35: \
+            {"ok": True}
+        msg = {"chat": {"id": 111, "type": "private"},
+               "from": {"id": 910001}, "caption": "Good morning"}
+        bot.handle_message(msg, {"offset": 0, "users": {}})
+        self.assertIn("بەیانی باش", sent[0])
+        # Rate-limited user gets one warning, not one per message.
+        bot._rate["910002"] = [_time.time()] * 20
+        for _ in range(3):
+            bot.handle_message(
+                {"chat": {"id": 111, "type": "private"},
+                 "from": {"id": 910002}, "text": "hello"},
+                {"offset": 0, "users": {}})
+        warnings = [t for t in sent if "هێواشتر" in t]
+        self.assertEqual(len(warnings), 1)
+
+    def test_send_text_stops_after_failed_chunk(self):
+        import unittest.mock as mock
+        calls = []
+
+        def fail(method, payload, timeout=35):
+            calls.append(payload["text"])
+            return {"ok": False, "error_code": 400}
+
+        long_text = "\n\n".join("وشە " * 900 for _ in range(3))
+        with mock.patch.object(bot, "tg_call", side_effect=fail), \
+                mock.patch.object(bot.time, "sleep", lambda s: None):
+            bot.send_text(1, long_text)
+        self.assertEqual(len(calls), 1)  # no chunks after the hole
+        # Two transient failures then success: third attempt sends.
+        seq = [{"ok": False, "error_code": 502},
+               {"ok": False, "error_code": 503}, {"ok": True}]
+        with mock.patch.object(bot, "tg_call",
+                               side_effect=lambda m, p, timeout=35: seq.pop(0)), \
+                mock.patch.object(bot.time, "sleep", lambda s: None):
+            bot.send_text(1, "سڵاو")
+        self.assertEqual(seq, [])
+
+
+class TestCycleD2143VerbatimSpeed(unittest.TestCase):
+    """Cycle D 2026-12-26 21:43: verbatim spans, no-letter passthrough,
+    idiom prefilter, length-sorted batches, fallback cap, token cap."""
+
+    def setUp(self):
+        self._engine = bot.get_engine
+        self._fallback = bot._fallback
+        self._send = bot.send_text
+        self._tg = bot.tg_call
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+
+    def tearDown(self):
+        bot.get_engine = self._engine
+        bot._fallback = self._fallback
+        bot.send_text = self._send
+        bot.tg_call = self._tg
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+        bot._rate.clear()
+
+    def _fake_engine(self, calls=None):
+        class FakeEngine:
+            def translate_many(self, texts, src, tgt):
+                if calls is not None:
+                    calls.append(list(texts))
+                return ["وەرگێڕدرا"] * len(texts)
+        bot.get_engine = lambda: FakeEngine()
+
+    def test_no_letter_passthrough_no_model(self):
+        calls = []
+        self._fake_engine(calls)
+        for text in ("😀😀😀", "12345", "+964 750 123 4567",
+                     "2026-12-26", "12:30", "★★★★★"):
+            self.assertEqual(bot.translate_text(text, "en", "ckb"), text)
+        self.assertEqual(calls, [])  # model never touched
+
+    def test_url_email_mention_code_preserved(self):
+        self._fake_engine()
+        out = bot.translate_text(
+            "Visit https://example.com/news?id=42. Tell me later "
+            "please.", "en", "ckb")
+        self.assertIn("https://example.com/news?id=42", out)
+        self.assertNotIn("⟦KT", out)
+        out = bot.translate_text(
+            "Send `print(x)` to ahmad@example.com or "
+            "@givara_channel_bot today please", "en", "ckb")
+        self.assertIn("`print(x)`", out)
+        self.assertIn("ahmad@example.com", out)
+        self.assertIn("@givara_channel_bot", out)
+        # Code block spacing/blank lines survive the polisher.
+        out = bot.translate_text(
+            "Run this:\n```\nx  =  1\n\n\ny = 2\n```\nDone now please",
+            "en", "ckb")
+        self.assertIn("x  =  1\n\n\ny = 2", out)
+        # Trailing sentence punctuation stays outside the link.
+        protected, verbatim = bot._extract_verbatim(
+            "see (https://example.com/a).")
+        self.assertEqual(list(verbatim.values()),
+                         ["https://example.com/a"])
+
+    def test_lone_link_or_emoji_echoed_without_header(self):
+        sent = []
+        bot.send_text = lambda chat_id, text, reply_markup=None: \
+            sent.append(text)
+        bot.tg_call = lambda method, payload=None, timeout=35: \
+            {"ok": True}
+        for i, text in enumerate(
+                ("https://example.com/news?id=42", "😀😀😀", "12345")):
+            bot.handle_message(
+                {"chat": {"id": 111, "type": "private"},
+                 "from": {"id": 920000 + i}, "text": text},
+                {"offset": 0, "users": {}})
+            self.assertEqual(sent[-1], text)  # no language header
+
+    def test_idiom_prefilter_still_matches(self):
+        # Turkish uppercase I/ı: lower() alone split this pair.
+        _, ph = core.protect_idioms("KOLAYLIKLAR DILERIM", "tr", "ckb")
+        self.assertEqual(len(ph), 1)
+        _, ph = core.protect_idioms(
+            "I can’t wrap my head around it", "en", "ckb")
+        self.assertEqual(len(ph), 1)
+        protected, ph = core.protect_idioms(
+            "Hello, how are you today?", "en", "ckb")
+        self.assertEqual(ph, {})
+        self.assertEqual(protected, "Hello, how are you today?")
+        # Arabic definite/proclitic forms still scan fully.
+        _, ph = core.protect_idioms("ومجلس الأمن الدولي", "ar", "ckb")
+        self.assertEqual(len(ph), 1)
+
+    def test_batches_sorted_by_length_order_kept(self):
+        calls = []
+
+        class FakeEngine:
+            def translate_many(self, texts, src, tgt):
+                calls.append(list(texts))
+                return [f"T{len(t)}" for t in texts]
+
+        bot.get_engine = lambda: FakeEngine()
+        lines = [
+            "The committee met in the city to discuss the new "
+            "school building project and its annual budget"
+            + " today" * i + "."
+            for i in range(40)]
+        out = bot.translate_text("\n".join(lines), "en", "ckb")
+        self.assertEqual([len(c) for c in calls], [32, 8])
+        for batch in calls:  # similar lengths together (less padding)
+            lengths = [len(t) for t in batch]
+            self.assertEqual(lengths, sorted(lengths, reverse=True))
+        # Message order is the input order, not the batch order.
+        self.assertEqual(out.split("\n"),
+                         [f"T{len(line)}" for line in lines])
+
+    def test_fallback_stops_after_two_failures(self):
+        class EmptyEngine:
+            def translate_many(self, texts, src, tgt):
+                return [""] * len(texts)
+
+        calls = []
+
+        class BoomFallback:
+            def translate(self, text, src, tgt):
+                calls.append(text)
+                raise RuntimeError("network down")
+
+        bot.get_engine = lambda: EmptyEngine()
+        bot._fallback = BoomFallback()
+        good = ("People are walking in the park near the river "
+                "this morning.")
+        bot._chunk_cache_put(good, "en", "ckb", "خەڵک دەڕۆن")
+        bad = [f"The weather report number {i} describes sunny "
+               f"mountains near the old village and river."
+               for i in range(6)]
+        out = bot.translate_text("\n".join([good] + bad), "en", "ckb")
+        self.assertIn("خەڵک دەڕۆن", out)
+        self.assertEqual(len(calls), 2)  # not 6 x 2 endpoints
+
+    def test_engine_splits_over_token_cap(self):
+        engine = object.__new__(bot.NLLBEngine)
+
+        class FakeSP:
+            def encode(self, text, out_type=str):
+                return list(text)  # one token per char
+
+            def decode(self, tokens):
+                return "".join(tokens)
+
+        seen = []
+
+        class FakeTranslator:
+            def translate_batch(self, sources, target_prefix,
+                                beam_size, max_decoding_length):
+                seen.extend(len(s) for s in sources)
+
+                class R:
+                    pass
+                out = []
+                for s, prefix in zip(sources, target_prefix):
+                    r = R()
+                    r.hypotheses = [prefix + s[1:-1]]
+                    out.append(r)
+                return out
+
+        engine.sp = FakeSP()
+        engine.translator = FakeTranslator()
+        import threading
+        engine.lock = threading.Lock()
+        out = engine.translate_many(["x" * 1000, "hello world"],
+                                    "en", "ckb")
+        self.assertTrue(all(n <= 422 for n in seen))  # 420 + src + </s>
+        self.assertEqual(out[0].count("x"), 1000)  # nothing truncated
+        self.assertEqual(out[1], "hello world")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class TestCycleD0143FormattingChunking(unittest.TestCase):
+    """Cycle D 2026-12-27 01:43: idiom line breaks, hashtag verbatim,
+    no-letter chunks, grapheme-safe Telegram split, abbreviation and
+    clause-aware chunking, exact commands, callback rate limit,
+    state backup."""
+
+    def setUp(self):
+        self._engine = bot.get_engine
+        self._send = bot.send_text
+        self._tg = bot.tg_call
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+        bot._rate.clear()
+
+    def tearDown(self):
+        bot.get_engine = self._engine
+        bot.send_text = self._send
+        bot.tg_call = self._tg
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+        bot._rate.clear()
+
+    def _fake_engine(self, calls=None):
+        class FakeEngine:
+            def translate_many(self, texts, src, tgt):
+                if calls is not None:
+                    calls.append(list(texts))
+                return [t.upper() for t in texts]
+        bot.get_engine = lambda: FakeEngine()
+
+    def test_idiom_keeps_line_and_paragraph_breaks(self):
+        self._fake_engine()
+        out = bot.translate_text(
+            "first line here\nbreak the ice\nlast line here",
+            "en", "ckb")
+        self.assertEqual(out.count("\n"), 2)
+        out = bot.translate_text(
+            "first para here\n\nbreak the ice", "en", "ckb")
+        self.assertIn("\n\n", out)
+        out = bot.translate_text(
+            "break the ice\n\nsecond para here", "en", "ckb")
+        self.assertIn("\n\n", out)
+
+    def test_hashtag_verbatim_number_sign_not(self):
+        self._fake_engine()
+        out = bot.translate_text(
+            "We visited #Erbil yesterday with friends", "en", "ckb")
+        self.assertIn("#Erbil", out)
+        self.assertNotIn("#ERBIL", out)
+        protected, verbatim = bot._extract_verbatim(
+            "see #هەولێر and #123 and a#b today")
+        self.assertEqual(list(verbatim.values()), ["#هەولێر"])
+
+    def test_no_letter_lines_skip_model(self):
+        calls = []
+        self._fake_engine(calls)
+        out = bot.translate_text(
+            "Hello there friend\n!!!\n12345\nHow are you today",
+            "en", "ckb")
+        flat = [t for batch in calls for t in batch]
+        self.assertNotIn("!!!", flat)
+        self.assertNotIn("12345", flat)
+        self.assertIn("12345", out)
+
+    def test_split_telegram_grapheme_safe_and_indent_kept(self):
+        family = "👨‍👩‍👧‍👦"
+        chunks = bot.split_telegram(family * 3000)
+        self.assertTrue(all(bot._utf16_len(c) <= 4000 for c in chunks))
+        for c in chunks:  # no chunk starts/ends mid-grapheme
+            self.assertFalse(c.startswith("\u200d"))
+            self.assertFalse(c.endswith("\u200d"))
+        self.assertEqual("".join(chunks), family * 3000)
+        flag = "🇮🇶"
+        chunks = bot.split_telegram(flag * 2500, limit=3999)
+        self.assertEqual("".join(chunks), flag * 2500)
+        self.assertTrue(all(len(c) % 2 == 0 for c in chunks))
+        code = "\n".join(f"    x{i} = {i}" for i in range(600))
+        chunks = bot.split_telegram(code)
+        self.assertGreater(len(chunks), 1)
+        self.assertTrue(chunks[1].startswith("    x"))
+
+    def test_abbreviation_not_a_chunk_boundary(self):
+        text = ("Dr. Smith met Mr. Jones in Washington. " * 30).strip()
+        chunks = bot.split_sentences(text)
+        for c in chunks:
+            self.assertFalse(c.endswith(("Dr.", "Mr.")))
+        text = ("The U.S. Army said e.g. this works well. " * 30).strip()
+        for c in bot.split_sentences(text):
+            self.assertFalse(c.endswith(("U.S.", "e.g.")))
+
+    def test_hard_split_breaks_at_clause_not_mid_item(self):
+        text = ", ".join(f"item number {i} from the market"
+                          for i in range(80))
+        chunks = bot.split_sentences(text)
+        self.assertTrue(all(len(c) <= 800 for c in chunks))
+        # Words preserved in order; chunks end at an item boundary.
+        self.assertEqual(" ".join(chunks).split(), text.split())
+        for c in chunks[:-1]:
+            self.assertTrue(c.endswith(","), c[-40:])
+
+    def test_exact_commands_and_to_usage(self):
+        sent = []
+        bot.send_text = lambda chat_id, text, reply_markup=None: \
+            sent.append(text)
+        bot.tg_call = lambda method, payload=None, timeout=35: \
+            {"ok": True}
+        state = {"offset": 0, "users": {}}
+        cases = [
+            ("/startxyz", "ئەو فەرمانە ناناسم"),
+            ("/helpme", "ئەو فەرمانە ناناسم"),
+            ("/start@givara_channel_bot", "سڵاو"),
+            ("/start payload", "سڵاو"),
+            ("/to en", "بەکارهێنان"),
+            ("/to xx سڵاو", "بەکارهێنان"),
+        ]
+        for i, (text, expect) in enumerate(cases):
+            bot._rate.clear()
+            bot.handle_message(
+                {"chat": {"id": 1, "type": "private"},
+                 "from": {"id": 930000 + i}, "text": text}, state)
+            self.assertIn(expect, sent[-1], text)
+
+    def test_callback_rate_limited(self):
+        sent = []
+        bot.send_text = lambda chat_id, text, reply_markup=None: \
+            sent.append(text)
+        bot.tg_call = lambda method, payload=None, timeout=35: \
+            {"ok": True}
+        state = {"offset": 0, "users": {}}
+        for i in range(30):
+            bot.handle_callback(
+                {"id": str(i), "data": "lang:en",
+                 "from": {"id": 940000},
+                 "message": {"chat": {"id": 1, "type": "private"}}},
+                state)
+        self.assertLessEqual(len(sent), 20)
+
+    def test_state_backup_recovers_offset(self):
+        import json
+        import tempfile
+        old = bot.STATE_FILE
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                bot.STATE_FILE = os.path.join(tmp, "state.json")
+                bot.save_state({"offset": 41, "users": {}})
+                bot.save_state({"offset": 42, "users": {}})
+                with open(bot.STATE_FILE, "w") as fh:
+                    fh.write("{corrupt")
+                self.assertEqual(bot.load_state()["offset"], 41)
+        finally:
+            bot.STATE_FILE = old
