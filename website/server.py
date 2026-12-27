@@ -210,8 +210,12 @@ class Handler(BaseHTTPRequestHandler):
                 "languages": len(LANGUAGES),
                 "kurdish_core": _kurdish_core is not None,
             })
-        elif path == "/favicon.ico":
-            self._send(204, b"", "image/x-icon")
+        elif path in ("/logo.jpg", "/favicon.ico"):
+            try:
+                with open(os.path.join(BASE_DIR, "logo.jpg"), "rb") as fh:
+                    self._send(200, fh.read(), "image/jpeg")
+            except OSError:
+                self._send(204, b"", "image/x-icon")
         else:
             self._send_json(404, {"error": "نەدۆزرایەوە"})
 

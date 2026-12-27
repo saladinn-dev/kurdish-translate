@@ -322,6 +322,169 @@ CORRECT_SENTENCES = [
     "واژۆکە لەسەر نامەکەیە", "چاپکەرەکە نوێیە", "فایلەکە لە کۆمپیوتەرەکەدایە",
     "ڕاپۆرتەکە تەواو بوو", "نامەکەم نارد", "کورسییەکە لە ژوورەکەیە",
     "پرۆژەکە گەورەیە", "پلانەکە ڕوونە", "بڕیارەکە دەرچوو",
+    # Cycle A 2026-12-27 06:43: clothing/animals/farm/body/weather/tools/music/sports/family/time/emotions/home
+    "پاڵتۆکەم گەرمە", "دەستکێشەکانم لە جانتاکەمە", "کڵاوەکەم لەسەر مێزەکەیە",
+    "قایشەکەم نوێیە", "گۆرەوییەکانم خاوێنن", "چاکەتەکەی براکەم شینە",
+    "کراسەکەی خوشکەکەم سوورە", "پێڵاوەکانم کۆنن", "ئەسپەکە خێرایە",
+    "بزنەکە شاخی هەیە", "کەرەکە بارەکەی هەڵگرت", "مریشکەکە هێلکەی کرد",
+    "کەڵەشێرەکە بەیانی دەخوێنێت", "سەگەکە دڵسۆزە", "گورگەکە لە دارستانەکەیە",
+    "کەروێشکەکە باز دەدات", "مشکەکە بچووکە", "باڵندەکان دەفڕن",
+    "هەڵۆکە بەرز دەفڕێت", "جووتیارەکە گەنم دەچێنێت", "کێڵگەکە سەوزە",
+    "تراکتۆرەکە لە کێڵگەکەیە", "باخەکەمان دارەکانی زۆرن", "زەوییەکە بەپیتە",
+    "ئاودێرییەکە دەستی پێکرد", "دروێنەکە لە هاویندایە", "برنجەکە لە ئاودا دەڕوێت",
+    "تەماتەکە لە باخچەکەیە", "پیازەکە توندە", "قۆڵم دێشێت",
+    "پێم بریندارە", "دانەکانم سپین", "لووتم گەورەیە",
+    "شانم پانە", "پەنجەکانم درێژن", "خوێنەکەم پاکە",
+    "پزیشکەکە نەخۆشەکەی بینی", "چارەسەرەکە سوودی هەیە", "ڤاکسینەکە پارێزگاری دەکات",
+    "هاوین گەرمە", "زستان ساردە", "بەهار خۆشە",
+    "پایز باراناوییە", "تەرزە دەبارێت", "بروسکەکە بەهێزە",
+    "هەورەگرمەکە دەنگی هەیە", "کەوانەکە ڕەنگاڕەنگە", "شەونمەکە لەسەر گەڵاکانە",
+    "بەستەڵەکەکە ڕێگاکەی گرتووە", "چەکوشەکە قورسە", "بزمارەکان لە سندووقەکەن",
+    "مەقەستەکە تیژە", "چەقۆکەم لە چێشتخانەکەیە", "پاچەکە لە باخچەکەیە",
+    "کەندووەکە قووڵە", "سەربانەکە نوێیە", "پلیکانییەکە درێژە",
+    "خشتەکان لەسەر زەوییەکەن", "چیمەنتۆکە ڕەق بووە", "بۆیاخەکە وشک بووە",
+    "دەفەکە دەنگی خۆشە", "تەمبوورەکە ئامێرێکی کۆنە", "شمشاڵەکە دەنگی نەرمە",
+    "وێنەکە جوانە", "نیگارکێشەکە وێنەی کێشا", "شیعرەکە درێژە",
+    "چیرۆکەکە خۆشە", "گۆرانییەکەم گوێ لێگرت", "هەڵپەڕکێکە دەستی پێکرد",
+    "شانۆکە پڕ بوو", "یاریزانەکە گۆڵی کرد", "یارییەکە درێژ بوو",
+    "مەلەکردنەکە سوودی هەیە", "ڕاکردنەکە ماندووی کردم", "پاڵەوانەکە بەهێزە",
+    "مەشقەکە ڕۆژانەیە", "جامەکە لە دەستی پاڵەوانەکەیە", "داپیرەم چیرۆک دەگێڕێتەوە",
+    "مامم لە هەولێر دەژیت", "خاڵم هاتە ماڵمان", "پوورم مامۆستایە",
+    "خاڵۆزاکەم لە زانکۆ دەخوێنێت", "ژنم لە ماڵەوەیە", "مێردەکەی خوشکەکەم باشە",
+    "کاتژمێرەکەم وەستاوە", "خولەکەکە تێپەڕی", "چرکەکە خێرا دەڕوات",
+    "مانگی ئایار خۆشە", "ساڵەکە تەواو بوو", "هەفتەکە دەستی پێکرد",
+    "نیوەڕۆ نان دەخۆم", "نیوەشەو خەوتم", "ئازایەتییەکەی دیارە",
+    "ڕاستگۆیی باشترینە", "میهرەبانییەکەی جوانە", "تووڕەیی خراپە",
+    "ئارامی باشە", "هیواکەم گەورەیە", "ترسەکەم کەم بووەوە",
+    "خۆشەویستییەکە ڕاستە", "ڕقەکە لە دڵم نییە", "شانازی بە خۆم دەکەم",
+    "باخچەکە گوڵی زۆرە", "کووچەکە تەنگە", "کۆڵانەکە خاوێنە",
+    "مزگەوتەکە نزیکە", "کڵێساکە کۆنە", "قاوەخانەکە پڕە",
+    "نەخۆشخانەکە دوورە",
+    # Cycle A 2026-12-27 10:43: holidays/school/money/village/cooking/nature/tech/books/colours/travel
+    "ڕەمەزان مانگی پیرۆزە", "نوێژەکە تەواو بوو", "بەربانگەکە ئامادەیە",
+    "پارشێوەکەم خوارد", "جەژنی قوربان پیرۆزە", "نەورۆز جەژنی کوردە",
+    "ئاگرەکەی نەورۆز کرایەوە", "ساڵی نوێ پیرۆزە", "ڕۆژووەکەم گرت",
+    "میوانەکان بۆ جەژن هاتن", "شیرینیی جەژنەکە خۆشە", "قوتابییەکان لە گۆڕەپانەکە یاری دەکەن",
+    "مامۆستاکە وانەکەی گوت", "تاقیکردنەوەکە ئاسان بوو", "دەفتەرەکەم پڕە",
+    "قەڵەمەکەم شکا", "زەنگەکە لێدرا", "پۆلەکە گەورەیە",
+    "تەختەڕەشەکە خاوێنە", "گەچەکە سپییە", "منداڵەکان لە باخچەکە یاری دەکەن",
+    "بووکەڵەکە جوانە", "تۆپەکە سوورە", "جۆلانەکە دەجووڵێت",
+    "خلیسکێنەکە بەرزە", "پشووی هاوین دەستی پێکرد", "هاوپۆلەکەم زیرەکە",
+    "هەژمارەکەم لە بانکەکەیە", "مووچەکەم وەرگرت", "نرخەکە گرانە",
+    "ئەمە هەرزانە", "دینارەکە کۆنە", "دۆلارەکە گران بووە",
+    "کارتەکەم لە جزدانەکەمە", "کرێی خانووەکە زۆرە", "خەرجییەکانم کەمن",
+    "پاشەکەوتەکەم گەورەیە", "بودجەکە تەواو بوو", "باجەکەم دا",
+    "دراوەکە گۆڕا", "ژمارە نهێنییەکەم لەبیرە", "گوندەکەمان لە شاخەکەیە",
+    "ڕێگای گوندەکە خۆڵە", "داربەڕووەکە گەورەیە", "مێرگەکە سەوزە",
+    "شوانەکە مەڕەکان دەلەوەڕێنێت", "تەنوورەکە گەرمە", "نانی تەنوور خۆشە",
+    "بێستانەکە سەوزە", "هەوارەکە ساردە", "کوێستانەکە بەفراوییە",
+    "دەشتاییەکە فراوانە", "چاڵاوەکە قووڵە", "ئاشی ئاوەکە کۆنە",
+    "چێشتەکە ئامادەیە", "برنجەکە کوڵا", "گۆشتەکە برژا",
+    "ماسییەکە سوورکرایەوە", "سەڵاتەکە تازەیە", "خوێیەکە کەمە",
+    "بیبەرەکە توندە", "ڕۆنەکە لە مەنجەڵەکەیە", "هێلکەکە کوڵاوە",
+    "چایەکە شیرینە", "شیرەکە تازەیە", "پەنیرەکە خۆشە",
+    "سەمونەکە گەرمە", "قاپەکان خاوێنن", "کەوچکەکە لەسەر مێزەکەیە",
+    "چەتاڵەکەم هێنا", "تاوەکە گەرم بوو", "ساردکەرەوەکە پڕە",
+    "شاخەکە بەرزە", "لووتکەکە بەفراوییە", "دەریاچەکە گەورەیە",
+    "تاڤگەکە جوانە", "گوڵەکە بۆنخۆشە", "بەردەکە قورسە",
+    "گردەکە سەوزە", "ئۆقیانووسەکە گەورەیە", "کەنارەکە خۆشە",
+    "کۆمپیوتەرەکە خێرایە", "ئینتەرنێتەکە خاوە", "وێنەکەم گرت",
+    "بەرنامەکە کرایەوە", "ئیمەیڵەکەم گەیشت", "ماڵپەڕەکە کراوەیە",
+    "لینکەکە کار ناکات", "ماوسەکە بچووکە", "کامێراکە باشە",
+    "ڕادیۆکە دەنگ دەدات", "کتێبەکەم خوێندەوە", "ڕۆمانەکە درێژە",
+    "هۆنراوەکە جوانە", "وەرگێڕانەکە باشە", "لاپەڕەکە سپییە",
+    "بەرگەکە ڕەنگاڕەنگە", "چاپەکەی نوێیە", "کۆڤارەکە مانگانەیە",
+    "ڕۆژنامەکەم خوێندەوە", "ڕەنگەکە پرتەقاڵییە", "کراسەکە پەمەییە",
+    "پانتۆڵەکە قاوەییە", "دیوارەکە خۆڵەمێشییە", "بازنەکە گەورەیە",
+    "چوارگۆشەکە ڕێکە", "خاڵەکە دیارە", "یەکەم جارە دەبینم",
+    "دووەم ڕۆژە", "فڕۆکەکە دەفڕێت", "فڕۆکەخانەکە قەرەباڵغە",
+    "پاسپۆرتەکەم ئامادەیە", "ڤیزاکە دەرچوو", "هۆتێلەکە پاکە",
+    "بلیتەکەم کڕی", "ڕێبوارەکە ماندووە",
+    # Cycle A 2026-12-27 14:43: farming/crafts/weather/body/school/transport/music-sport/emotions
+    "جووتیارەکە گەنمەکەی چاند", "تراکتۆرەکە لە کێڵگەکەدا وەستاوە", "ئامێرەکە زەوییەکەی کێڵا",
+    "بەرهەمەکە ئەمساڵ زۆرە", "دروێنەکە دەستی پێکرد", "خرمانەکە لە گوندەکەیە",
+    "تۆوەکان لە خاکەکەدا ڕوان", "ئاودێرییەکە کێڵگەکەی ئاودا", "کەندەڵانەکە قووڵە",
+    "جۆگەکە ئاوی تێدایە", "پەینەکە بۆ زەوییەکە باشە", "باخەوانەکە دارەکانی ئاودا",
+    "بەرەکە گەیشتووە", "هەنارەکە ترشە", "ترێیەکە شیرینە",
+    "دارتاشەکە دەرگاکەی دروست کرد", "ئاسنگەرەکە چەقۆکەی تیژ کرد", "بۆیاخەکە دیوارەکەی ڕەنگ کرد",
+    "وایەرەکە بڕاوە", "بۆرییەکە ئاو دەدەڵێنێت", "شیرەکە دڵۆپ دەکات",
+    "بزمارەکە لە دیوارەکەدایە", "مشارەکە دارەکەی بڕی", "دەزووەکە باریکە",
+    "دەرزییەکە تیژە", "بەرگدوورەکە کراسەکەی دووری", "پێڵاوەکەم کۆن بووە",
+    "زیپەکە گیر بووە", "گیرفانەکەم بەتاڵە", "هەورەکان ئاسمانیان داپۆشیوە",
+    "بروسکەکە ڕووناکی کرد", "بەفرەکە لە چیاکەدا ماوە", "سەهۆڵەکە لەسەر ڕووبارەکەیە",
+    "ڕەشەباکە توندە", "گەردەلوولەکە خۆڵی هەڵگرت", "خۆرەکە گەرمە",
+    "سێبەرەکە فێنکە", "هەواکە پاکە", "پلەی گەرمییەکە بەرزە",
+    "شێیەکە زۆرە", "وەرزەکە گۆڕا", "پایزەکە گەڵا دەڕێژێت",
+    "زستانەکە ساردە", "کەشوهەواکە گۆڕاوە", "سەرئێشەکەم زۆرە",
+    "ددانەکەم دەیەشێت", "قورگەکەم وشکە", "کۆکەکەم بەردەوامە",
+    "تاەکە بەرزە", "برینەکە ساڕێژ بوو", "خوێنەکە وەستا",
+    "ئێسکەکە شکاوە", "ماسولکەکەم دەیەشێت", "جگەڕەکە گەورەیە",
+    "گورچیلەکە کار دەکات", "دڵەکە لێدەدات", "سییەکان هەوا وەردەگرن",
+    "مێشکەکە بیر دەکاتەوە", "چاوەکەم سوور بووە", "گوێیەکەم دەیەشێت",
+    "لووتەکەم گیراوە", "زمانەکەم تاڵە", "پێستەکە وشکە",
+    "قژەکەم درێژە", "مامۆستاکە وانەکەی گوتەوە", "قوتابییەکە ئەرکەکەی نووسی",
+    "بیرکارییەکە قورسە", "جوگرافیاکە خۆشە", "زانستەکە سوودی هەیە",
+    "کیمیاکە لە تاقیگەکەدایە", "فیزیاکە باس لە جووڵە دەکات", "زیندەزانییەکە باس لە ژیان دەکات",
+    "وێنەکێشانەکە هونەرە", "وەرزشەکە تەندروستی دەپارێزێت", "دەفتەرەکەم پڕ بوو",
+    "زانکۆکە گەورەیە", "ئۆتۆمبێلەکە خێرایە", "پاسەکە درەنگ هات",
+    "تاکسییەکە وەستا", "شەمەندەفەرەکە گەیشت", "فڕۆکەکە فڕی",
+    "کەشتییەکە لە دەریاکەدایە", "شۆفێرەکە وریایە", "ڕێگاکە قیرتاو کراوە",
+    "تونێلەکە تاریکە", "چوارڕێیانەکە قەرەباڵغە", "هێڵەکە سپییە",
+    "نیشانەکە سوورە", "وێستگەکە دوورە", "بندەرەکە لە کەنارەکەیە",
+    "گەڕەکەکە ئارامە", "کۆڵانەکە تەنگە", "ئاوازەکە جوانە",
+    "دەفەکە دەنگی هەیە", "شمشاڵەکە دەنگ دەدات", "کەمانچەکە ئامێرێکی کۆنە",
+    "نیگارەکە ڕەنگاوڕەنگە", "پەیکەرەکە لە بەرد دروست کراوە", "فیلمەکە درێژ بوو",
+    "ڕاهێنەرەکە تووڕە بوو", "ناوبژیوانەکە فیکەی لێدا", "تیپەکە بردییەوە",
+    "یاریگاکە گەورەیە", "تۆپەکە خڕە", "مەلەوانەکە لە حەوزەکەدایە",
+    "شاخەوانەکە گەیشتە لووتکەکە", "مەدالیاکە زێڕە", "جامەکە بریقە دەدات",
+    "دڵخۆشییەکە گەورەیە", "خەمەکە قورسە", "تووڕەییەکە باش نییە",
+    "هیواکەم بەهێزە", "متمانەکە گرنگە", "ڕێزەکە پێویستە",
+    "شەرمەکەم زۆرە", "پێکەنینەکە خۆشە", "گریانەکە وەستا",
+    "فرمێسکەکە کەوت", "نیگەرانییەکەم زۆرە", "ئارامییەکە جوانە",
+    "سەبرەکە پێویستە", "بڕیارەکە درا", "هەوڵەکە سوودی هەبوو",
+    "سەرکەوتنەکە گەورەیە", "شکستەکە وانەیە", "ئامانجەکە ڕوونە",
+    # Cycle A 2026-12-27 18:43: animals/river/clothes/house/professions/health/family/city
+    "پشیلەکە لە سەر دیوارەکە دانیشتووە", "سەگەکە بە دەنگی بەرز دەڕشێت", "مریشکەکە هێلکەیەکی کرد",
+    "مەڕەکە لە مێرگەکەدا دەلەوەڕێت", "ئەسپەکە بە خێرایی ڕادەکات", "گاکە لە گەورەکەدایە",
+    "بەرخەکە شیر دەخواتەوە", "گورگەکە لە شاخەکە دەژی", "کەروێشکەکە گێزەر دەخوات",
+    "مشکەکە لە کونەکەدا خۆی شاردەوە", "باڵندەکە لە ئاسمانەکەدا دەفڕێت", "کۆترەکە لە سەربانەکە نیشتەوە",
+    "هەڵۆکە چاوی تیژە", "ماسییەکە لە ئاوەکەدا مەلە دەکات", "مارەکە لە ژێر بەردەکەدایە",
+    "ڕووبارەکە بە هێمنی دەڕوات", "ماسیگرەکە تۆڕەکەی هەڵدا", "قولاپەکە لە ئاوەکەدایە",
+    "بەلەمەکە لە کەنارەکە وەستاوە", "کانییەکە ئاوی سازگاری هەیە", "بیرەکە قووڵە",
+    "پردەکە لە سەر ڕووبارەکەیە", "بەنداوەکە ئاوەکەی گرتووە", "تاڤگەکە لە شاخەکەوە دێتە خوارەوە",
+    "زەریاکە دوورە", "کەنارەکە لماوییە", "کەشتییەکە لە بەندەرەکە وەستاوە",
+    "پێڵاوەکەم تەنگە", "کڵاوەکە لە سەرم کرد", "دەستکێشەکە گەرمە",
+    "گۆرەوییەکەم دڕاوە", "قەمیسەکە سپییە", "عەباکە ڕەشە",
+    "جلەکە لە دوکانەکە کڕیم", "بازاڕەکە قەرەباڵغە", "فرۆشیارەکە نرخەکەی کەم کردەوە",
+    "کڕیارەکە پارەکەی دا", "کەمەرەکە توندە", "شاڵەکە لە ملی کرد",
+    "بەرگەکە گەرمە", "چاکەتەکەم لە ماڵەوە لەبیر کرد", "ژوورەکە ڕووناکە",
+    "چێشتخانەکە گەورەیە", "حەمامەکە خاوێنە", "قەنەفەکە ئاسوودەیە",
+    "مێزەکە لە ژوورەکەدایە", "کورسییەکە شکاوە", "جێگاکەم نەرمە",
+    "بالیفەکە بەرزە", "فەرشەکە لە سەر زەوییەکەیە", "چراکە دەسووتێت",
+    "ئاوێنەکە لە دیوارەکەیە", "کلیلەکە لە دەرگاکەدایە", "پلیکانەکە بەرزە",
+    "باخچەکە گوڵی هەیە", "حەوشەکە فراوانە", "سەربانەکە لە بارانەکە دەپارێزێت",
+    "پزیشکەکە نەخۆشەکەی پشکنی", "ئەندازیارەکە پردەکەی نەخشە کێشا", "پارێزەرەکە لە دادگاکە قسەی کرد",
+    "جووتیارەکە زەوییەکەی کێڵا", "نانەواکە نانەکەی برژاند", "قەسابەکە گۆشتەکەی بڕی",
+    "شۆفێرەکە ئۆتۆمبێلەکەی لێخوڕی", "پۆلیسەکە ڕێگاکەی ڕێکخست", "ئاگرکوژێنەوەکە ئاگرەکەی کوژاندەوە",
+    "نووسەرەکە کتێبەکەی تەواو کرد", "هونەرمەندەکە وێنەکەی کێشا", "وەرزشوانەکە مەدالیاکەی بردەوە",
+    "بازرگانەکە کاڵاکەی هێنا", "کرێکارەکە خانووەکەی بنیات نا", "باخەوانەکە گوڵەکانی ئاودا",
+    "ماسیگرەکە بەیانی زوو ڕۆیشت", "دەرمانسازەکە دەرمانەکەی دا", "پشتم ئازاری هەیە",
+    "دڵم بە خێرایی لێدەدات", "خوێنەکەم پشکنینم بۆ کرا", "تاەکەم بەرزە",
+    "کۆکەکەم وەستاوە", "نەخۆشخانەکە نزیکە", "چارەسەرەکە سوودی هەبوو",
+    "برینەکەم چاک بووەوە", "ئێسکەکەم شکاوە", "گوێم دەنگی نابیستێت",
+    "ددانەکەم دەئێشێت", "پێستم وشکە", "خەوم کەمە",
+    "ئارەقم کردووە", "هێزم نەماوە", "تەندروستیم باشە",
+    "زەماوەندەکە سبەینێیە", "جەژنەکە پیرۆزە", "لەدایکبوونەکەم ئەمڕۆیە",
+    "دیارییەکەم بۆ هێنا", "هاوڕێکەم سەردانی کردم", "دراوسێکەم باشە",
+    "منداڵەکە دەگری", "دایکەکە منداڵەکەی لە باوەش کرد", "باوکەکە لە کار گەڕایەوە",
+    "خوشکەکەم لە زانکۆ دەخوێنێت", "براکەم لە شارەکە دەژی", "نەنکەکە چیرۆکی گێڕایەوە",
+    "باپیرەکەم پیرە", "خێزانەکەم گەورەیە", "هاوسەرەکەم لەگەڵمە",
+    "کوڕەکەم یاری دەکات", "کچەکەم دەخوێنێت", "شەقامەکە فراوانە",
+    "گۆڕەپانەکە قەرەباڵغە", "باڵەخانەکە بەرزە", "مۆڵەکە نوێیە",
+    "چێشتخانەکە خواردنی خۆشی هەیە", "کتێبخانەکە هێمنە", "مۆزەخانەکە کۆنە",
+    "پارکەکە سەوزە", "فڕۆکەخانەکە لە دەرەوەی شارەکەیە", "نەخۆشخانەکە لە ناوەندی شارەکەیە",
+    "قوتابخانەکە نزیکە", "مزگەوتەکە کۆنە", "کڵێساکە لە گەڕەکەکەیە",
+    "گەڕەکەکەمان هێمنە", "هاتوچۆکە زۆرە",
 ]
 
 
@@ -619,6 +782,184 @@ class TestCycleC0043Bridge(unittest.TestCase):
         self.assertEqual(core.detect_language("ئارۆ مەشوو"), "gor")
 
 
+class TestCycleC0443Bridge(unittest.TestCase):
+    """Cycle C 2026-12-27 04:43: transport/health/meals/shopping."""
+
+    def test_latin_kurmanji_detection_and_rows(self):
+        for text in ("Rojê sê caran", "Piştî xwarinê", "Berî xwarinê",
+                     "Bi rastê ve here", "Bilêt çiqas e?",
+                     "Dikan vekirî ye", "Ez taştê dixwim"):
+            self.assertEqual(core.detect_language(text), "ku", text)
+        self.assertEqual(core.phrase_translate(
+            "Zikê min diêşe", "ku", "ckb"), "سکم دەئێشێت")
+        self.assertEqual(core.phrase_translate(
+            "سکم دەئێشێت", "ckb", "ku"), "Zikê min diêşe")
+        self.assertEqual(core.phrase_translate(
+            "go left", "en", "ku"), "Bi çepê ve here")
+
+    def test_badini_detection_rows_and_no_mangling(self):
+        for text in ("بلێت چەندە؟", "پشتی خارنێ", "تو سۆرانی دزانی؟",
+                     "دکان ڤەکریە", "فراڤین ئامادەیە", "شیڤ ئامادەیە",
+                     "چایەکا دی بینە", "حسابێ بینە"):
+            self.assertEqual(core.detect_language(text), "ku", text)
+        self.assertEqual(core.phrase_translate(
+            "زکێ من دئێشیت", "ku", "ckb"), "سکم دەئێشێت")
+        for word in ("کیڤەیە", "بلێت", "دزانی", "ڤەکریە", "فراڤین",
+                     "شیڤ", "تاشتێ", "خارنێ", "چایەکا", "حسابێ"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_hawrami_new_rows(self):
+        self.assertEqual(core.phrase_translate(
+            "ئێشەو واران وارۆ", "gor", "ckb"), "ئەمشەو باران دەبارێت")
+        self.assertEqual(core.phrase_translate(
+            "یانەما فرە گەورەن", "gor", "ckb"), "ماڵمان زۆر گەورەیە")
+        self.assertEqual(core.detect_language("ئیسە نانم گەرەکەنە"), "gor")
+
+
+class TestCycleC0843Bridge(unittest.TestCase):
+    """Cycle C 2026-12-27 08:43: family/school/weather."""
+
+    def test_latin_kurmanji_detection_and_rows(self):
+        for text in ("Tav derket", "Diya min li malê ye",
+                     "Hewa îro sar e", "Pirtûka min li ku ye?"):
+            self.assertEqual(core.detect_language(text), "ku", text)
+        self.assertEqual(core.phrase_translate(
+            "Diya min li malê ye", "ku", "ckb"), "دایکم لە ماڵەوەیە")
+        self.assertEqual(core.phrase_translate(
+            "دایکم لە ماڵەوەیە", "ckb", "ku"), "Diya min li malê ye")
+        self.assertEqual(core.phrase_translate(
+            "i want to read", "en", "ku"), "Ez dixwazim bixwînim")
+
+    def test_badini_detection_rows_and_no_mangling(self):
+        for text in ("برایێ من مەزنە", "ئەم ل بازارین",
+                     "دایکا من ل مالە", "ئەم ئەڤڕۆ دچین قوتابخانێ"):
+            self.assertEqual(core.detect_language(text), "ku", text)
+        self.assertEqual(core.phrase_translate(
+            "بابێ من ل کارە", "ku", "ckb"), "باوکم لە کارە")
+        for word in ("دایکا", "بابێ", "خویشکا", "ئەڤڕۆ", "دەرکەت",
+                     "مالم", "وەستیام", "برایێ", "بازارین", "تیهنی", "بخوێنم", "دەرکەوت"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_hawrami_new_rows(self):
+        self.assertEqual(core.phrase_translate(
+            "براڵەم گەورەن", "gor", "ckb"), "براکەم گەورەیە")
+        self.assertEqual(core.phrase_translate(
+            "سبەی واران وارۆ", "gor", "ckb"), "سبەی باران دەبارێت")
+        self.assertEqual(core.detect_language("ئەدام فرە وەشەنە"), "gor")
+
+
+class TestCycleC1243Bridge(unittest.TestCase):
+    """Cycle C 2026-12-27 12:43: work/time/help."""
+
+    def test_latin_kurmanji_detection_and_rows(self):
+        for text in ("Karê min zehmet e", "Ez li ofîsê dixebitim",
+                     "Ez hewceyî alîkariyê me", "Navê min çi ye?"):
+            self.assertEqual(core.detect_language(text), "ku", text)
+        # was mixed-script ناوم çiە / من خەڵکی Hewlêrêم before exact rows
+        self.assertEqual(core.phrase_translate(
+            "Navê min çi ye?", "ku", "ckb"), "ناوم چییە؟")
+        self.assertEqual(core.phrase_translate(
+            "Ez ji Hewlêrê me", "ku", "ckb"), "من لە هەولێرم")
+        self.assertEqual(core.phrase_translate(
+            "تەنیام", "ckb", "ku"), "Ez tenê me")
+        self.assertEqual(core.phrase_translate(
+            "i need help", "en", "ku"), "Ez hewceyî alîkariyê me")
+
+    def test_badini_detection_rows_and_no_mangling(self):
+        for text in ("سبەی ڕۆژا ئێکشەمبیێ یە", "ئەز ل هەولێرێ دژیم",
+                     "هیڤی دکەم هاریکاریا من بکە", "ئەڤڕۆ بێهنڤەدانە"):
+            self.assertEqual(core.detect_language(text), "ku", text)
+        self.assertEqual(core.phrase_translate(
+            "کارێ من زەحمەتە", "ku", "ckb"), "کارەکەم قورسە")
+        for word in ("تەنیام", "ڕۆژا", "حەفت", "کارێ", "ئۆفیسێ",
+                     "ئێڤاری", "کیڤەیی", "دژیم", "هیڤی", "ناڤێ",
+                     "پێکڤە", "بێهنڤەدانە", "پێدڤی", "هاریکاریێ"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_hawrami_new_rows(self):
+        self.assertEqual(core.phrase_translate(
+            "ئێشەو مەشوو", "gor", "ckb"), "ئەمشەو دەڕۆم")
+        self.assertEqual(core.phrase_translate(
+            "زاوڵەم ئامان", "gor", "ckb"), "منداڵەکەم هات")
+        self.assertEqual(core.detect_language("ئارۆ نانم گەرەکەنە"), "gor")
+
+
+class TestCycleC1643_1227Bridge(unittest.TestCase):
+    """Cycle C 2026-12-27 16:43: feelings + phone/internet."""
+
+    def test_latin_kurmanji_rows(self):
+        for text in ("Ez dilşad im", "Dengê te nayê",
+                     "Înternet naxebite", "Ez li rê me"):
+            self.assertEqual(core.detect_language(text), "ku", text)
+        self.assertEqual(core.phrase_translate(
+            "Ez dilşad im", "ku", "ckb"), "دڵخۆشم")
+        self.assertEqual(core.phrase_translate(
+            "Dengê te nayê", "ku", "ckb"), "دەنگت نایەت")
+        self.assertEqual(core.phrase_translate(
+            "لە ڕێگام", "ckb", "ku"), "Ez li rê me")
+        self.assertEqual(core.phrase_translate(
+            "wait for me", "en", "ku"), "Li min bisekine")
+
+    def test_badini_detection_rows_and_no_mangling(self):
+        # These four read as ckb before the 16:43 markers.
+        for text in ("تەلەفۆنا من خراب بوو", "دەنگێ تە ناهێت",
+                     "ئینتەرنێت کار ناکەت", "من تو خۆش دڤێی"):
+            self.assertEqual(core.detect_language(text), "ku", text)
+        self.assertEqual(core.phrase_translate(
+            "دەنگێ تە ناهێت", "ku", "ckb"), "دەنگت نایەت")
+        self.assertEqual(core.phrase_translate(
+            "ئەز نێزیکم", "ku", "ckb"), "نزیکم")
+        for word in ("کەیفخۆشم", "خەمگینم", "تەلەفۆنا", "خراب",
+                     "دەنگێ", "ناهێت", "ناکەت", "پاشی", "نێزیکم",
+                     "زوی", "دڤێی"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_hawrami_new_rows(self):
+        self.assertEqual(core.phrase_translate(
+            "ئیسە فرە وەشەنا", "gor", "ckb"), "ئێستا زۆر باشم")
+        self.assertEqual(core.phrase_translate(
+            "ئێشەو مەیوو", "gor", "ckb"), "ئەمشەو دێم")
+        self.assertEqual(core.detect_language("سبەی چا گەرەکەنە"), "gor")
+
+
+class TestCycleC2043_1227Bridge(unittest.TestCase):
+    """Cycle C 2026-12-27 20:43: home/daily routine."""
+
+    def test_latin_kurmanji_rows(self):
+        # Çay amade ye read as pt and Mal paqij e as it before markers.
+        for text in ("Ez şîvê dixwim", "Çay amade ye",
+                     "Mal paqij e", "Sibehê zû ez şiyar dibim"):
+            self.assertEqual(core.detect_language(text), "ku", text)
+        self.assertEqual(core.phrase_translate(
+            "Ez ê razêm", "ku", "ckb"), "دەخەوم")
+        self.assertEqual(core.phrase_translate(
+            "Av germ e", "ku", "ckb"), "ئاوەکە گەرمە")
+        self.assertEqual(core.phrase_translate(
+            "چاکە ئامادەیە", "ckb", "ku"), "Çay amade ye")
+        self.assertEqual(core.phrase_translate(
+            "tea is ready", "en", "ku"), "Çay amade ye")
+
+    def test_badini_detection_rows_and_no_mangling(self):
+        # مال پاقژە read as ckb before the 20:43 markers.
+        for text in ("مال پاقژە", "ئەز دێ نڤم", "ئاڤ گەرمە",
+                     "سپێدێ زوی ئەز هشیار دبم"):
+            self.assertEqual(core.detect_language(text), "ku", text)
+        self.assertEqual(core.phrase_translate(
+            "ئەز شیڤێ دخۆم", "ku", "ckb"), "نانی ئێوارە دەخۆم")
+        self.assertEqual(core.phrase_translate(
+            "مال پاقژە", "ku", "ckb"), "ماڵەکە پاکە")
+        for word in ("تێشتێ", "شیڤێ", "نڤم", "هشیار", "ئاڤ",
+                     "پاقژە", "سپێدێ", "دبم", "دخۆم", "دچم"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_hawrami_new_rows(self):
+        self.assertEqual(core.phrase_translate(
+            "سبەی ئاوێم گەرەکەنە", "gor", "ckb"), "سبەی ئاوم دەوێت")
+        self.assertEqual(core.phrase_translate(
+            "ئیسە چا گەرەکەنە", "gor", "ckb"), "ئێستا چام دەوێت")
+        self.assertEqual(core.detect_language("ئیسە قاوێم گەرەکەنە"), "gor")
+
+
 class TestCycleAZeroFalsePositives(unittest.TestCase):
     """Cycle A 2026-12-26 02:43: everyday correct sentences that were
     fuzzy-"corrected" into other words (کوڕەکە->گوڵەکە etc.)."""
@@ -914,7 +1255,7 @@ class CycleC20261226HawramiKurmanji2(unittest.TestCase):
                  "Ez fêm nakim": "تێناگەم",
                  "Spas ji bo alîkariyê": "سوپاس بۆ یارمەتییەکەت",
                  "Bibore, ez fêm nakim": "ببوورە، تێناگەم",
-                 "Ez ji Hewlêrê me": "من خەڵکی Hewlêrêم"}
+                 "Ez ji Hewlêrê me": "من لە هەولێرم"}
         for text, expected in cases.items():
             self.assertEqual(core.detect_language(text), "ku", text)
             self.assertEqual(core.phrase_translate(text, "ku", "ckb"),
@@ -1412,3 +1753,198 @@ class CycleB20261226IdiomPolisher5(unittest.TestCase):
         # Newlines (paragraphs) stay.
         self.assertEqual(core.post_edit_sorani("سڵاو\nچۆنیت"),
                          "سڵاو\nچۆنیت")
+
+
+class CycleB20261227Idioms0743(unittest.TestCase):
+    """07:43 batch: glued-suffix placeholder restore, missing idioms."""
+
+    def test_restore_glued_sorani_suffix(self):
+        ph = {"⟦KT0⟧": "زۆر ئاسانە", "⟦KT1⟧": "سەرکەوتوو بیت",
+              "⟦KT2⟧": "نهێنییەکە ئاشکرا بکە"}
+        # Copula the meaning already ends with is dropped, not
+        # separated into a stray word (زۆر ئاسانە ە).
+        self.assertEqual(core.restore_idioms("ئەمە ⟦KT0⟧ە", ph),
+                         "ئەمە زۆر ئاسانە")
+        self.assertEqual(core.restore_idioms("ئەمە ⟦KT0⟧یە", ph),
+                         "ئەمە زۆر ئاسانە")
+        self.assertEqual(core.restore_idioms("⟦KT1⟧ە", ph),
+                         "سەرکەوتوو بیتە")
+        self.assertEqual(core.restore_idioms("⟦KT2⟧کە", ph),
+                         "نهێنییەکە ئاشکرا بکە")
+        self.assertEqual(core.restore_idioms("⟦KT0⟧دا", ph),
+                         "زۆر ئاسانەدا")
+        # A following real word still gets its space.
+        self.assertEqual(core.restore_idioms("⟦KT0⟧و باشە", ph),
+                         "زۆر ئاسانە و باشە")
+        self.assertEqual(core.restore_idioms("⟦KT0⟧ بێت", ph),
+                         "زۆر ئاسانە بێت")
+
+    def test_cycleB_0743_idioms(self):
+        cases = [
+            ("don't judge a book by its cover", "en", "ckb",
+             "بە ڕووخسار حوکم مەدە"),
+            ("don’t judge a book by its cover", "en", "ckb",
+             "بە ڕووخسار حوکم مەدە"),
+            ("time is money, friend", "en", "ckb", "کات زێڕە"),
+            ("good luck tomorrow", "en", "ckb", "بەختت باش بێت"),
+            ("inshallah tomorrow", "en", "ckb", "ئەگەر خوا بیەوێت"),
+            ("كيف حالك اليوم", "ar", "ckb", "چۆنیت"),
+            ("ألف مبروك يا صديقي", "ar", "ckb", "هەزار جار پیرۆزە"),
+            ("görüşürüz arkadaşım", "tr", "ckb", "دەبینینەوە"),
+            ("GÜNAYDIN", "tr", "ckb", "بەیانی باش"),
+            ("صبح بخیر دوست من", "fa", "ckb", "بەیانی باش"),
+            ("دڵ بە دڵ ڕێی هەیە", "ckb", "en",
+             "Hearts find their way to each other"),
+            ("قوربانت بم هاوڕێ", "ckb", "en",
+             "I would sacrifice myself for you (term of endearment)"),
+        ]
+        for text, s, t, meaning in cases:
+            _, ph = core.protect_idioms(text, s, t)
+            self.assertIn(meaning, ph.values(), text)
+
+
+class CycleB20261227Idioms1143(unittest.TestCase):
+    def test_restore_comparative_possessive_suffix(self):
+        ph = {"⟦KT0⟧": "زۆر ئاسانە", "⟦KT1⟧": "کتێبەکە"}
+        self.assertEqual(core.restore_idioms("ئەمە ⟦KT0⟧ترە", ph),
+                         "ئەمە زۆر ئاسانترە")
+        self.assertEqual(core.restore_idioms("ئەمە ⟦KT0⟧ترینە", ph),
+                         "ئەمە زۆر ئاسانترینە")
+        self.assertEqual(core.restore_idioms("⟦KT1⟧م لە ماڵە", ph),
+                         "کتێبەکەم لە ماڵە")
+        self.assertEqual(core.restore_idioms("⟦KT0⟧یش", ph),
+                         "زۆر ئاسانەیش")
+        # A following real word still gets its space.
+        self.assertEqual(core.restore_idioms("⟦KT0⟧و باشە", ph),
+                         "زۆر ئاسانە و باشە")
+
+    def test_cycleB_1143_phrases_and_zwnj(self):
+        cases = [
+            ("never give up, friend", "en", "ckb", "هەرگیز کۆڵ مەدە"),
+            ("don't worry about it", "en", "ckb", "خەم مەخۆ"),
+            ("for example this one", "en", "ckb", "بۆ نموونە"),
+            ("كيف الحال اليوم", "ar", "ckb", "چۆنیت"),
+            ("لو سمحت يا صديقي", "ar", "ckb", "تکایە"),
+            ("iyi tatiller arkadaşım", "tr", "ckb",
+             "پشوویەکی خۆشت هەبێت"),
+            ("خسته نباشی دوست من", "fa", "ckb", "ماندوو نەبیت"),
+            # ZWNJ-joined Persian matches the spaced row, embedded too.
+            ("زود برمی‌گردم", "fa", "ckb", "زوو دەگەڕێمەوە"),
+            ("بێدەنگی زێڕە", "ckb", "en", "Silence is golden"),
+            ("دڵتەنگم بۆت هاوڕێ", "ckb", "en", "I miss you"),
+        ]
+        for text, s, t, meaning in cases:
+            _, ph = core.protect_idioms(text, s, t)
+            self.assertIn(meaning, ph.values(), text)
+        self.assertEqual(
+            core.phrase_translate("زود برمی‌گردم", "fa", "ckb"),
+            "زوو دەگەڕێمەوە")
+
+    def test_polisher_ke_and_colon_quote(self):
+        self.assertEqual(core.post_edit_sorani("قوتابخانه‌که گه‌وره‌یه"),
+                         "قوتابخانەکە گهورهیه")
+        self.assertEqual(core.post_edit_sorani("ئەو وتی:«سڵاو»"),
+                         "ئەو وتی: «سڵاو»")
+        # Correct words untouched.
+        self.assertEqual(core.post_edit_sorani("قوتابخانەکە گەورەیە"),
+                         "قوتابخانەکە گەورەیە")
+
+    def test_cycleB_1543_compound_suffix_quote_proverbs(self):
+        ph = {"⟦KT0⟧": "کتێب", "⟦KT1⟧": "کتێبەکە",
+              "⟦KT2⟧": "قوتابخانە"}
+        self.assertEqual(core.restore_idioms("⟦KT0⟧ەکەم", ph),
+                         "کتێبەکەم")
+        self.assertEqual(core.restore_idioms("⟦KT0⟧ەکانمان", ph),
+                         "کتێبەکانمان")
+        self.assertEqual(core.restore_idioms("⟦KT1⟧ەکان", ph),
+                         "کتێبەکان")
+        self.assertEqual(core.restore_idioms("⟦KT2⟧ەکە", ph),
+                         "قوتابخانەکە")
+        self.assertEqual(core.restore_idioms("⟦KT2⟧ەکان", ph),
+                         "قوتابخانەکان")
+        self.assertEqual(core.restore_idioms("لە ⟦KT0⟧ەکەدا", ph),
+                         "لە کتێبەکەدا")
+        self.assertEqual(core.post_edit_sorani("وتی«سڵاو»و ڕۆیشت"),
+                         "وتی «سڵاو» و ڕۆیشت")
+        # Izafe after a quote stays glued.
+        self.assertEqual(core.post_edit_sorani("«سڵاو»ی وت"),
+                         "«سڵاو»ی وت")
+        cases = [
+            ("الصبر مفتاح الفرج يا أخي", "ar", "ckb",
+             "ئارامگرتن کلیلی ڕزگارییە"),
+            ("وقت طلاست دوست من", "fa", "ckb", "کات زێڕە"),
+            ("damlaya damlaya göl olur arkadaş", "tr", "ckb",
+             "دڵۆپ دڵۆپ دەبێتە دەریاچە"),
+            ("look before you leap, friend", "en", "ckb",
+             "پێش هەنگاونان بیر بکەرەوە"),
+            ("دوو جار بپێوە یەک جار ببڕە هاوڕێ", "ckb", "en",
+             "Measure twice, cut once"),
+        ]
+        for text, s, t, meaning in cases:
+            _, got = core.protect_idioms(text, s, t)
+            self.assertIn(meaning, got.values(), text)
+
+    def test_cycleB_1943_restore_polisher_proverbs(self):
+        ph = {"⟦KT0⟧": "کتێب", "⟦KT1⟧": "کتێبەکە",
+              "⟦KT2⟧": "باشە", "⟦KT3⟧": "قوتابخانە"}
+        cases = [
+            ("⟦KT2⟧یت", "باشیت"), ("⟦KT2⟧ین", "باشین"),
+            ("⟦KT2⟧ن", "باشن"), ("⟦KT0⟧مە", "کتێبمە"),
+            ("⟦KT0⟧تە", "کتێبتە"), ("⟦KT0⟧یەتی", "کتێبیەتی"),
+            ("⟦KT0⟧یەکان", "کتێبیەکان"),
+            ("⟦KT0⟧یەکەم", "کتێبیەکەم"),
+            ("⟦KT0⟧ەکەیشمان", "کتێبەکەیشمان"),
+            ("⟦KT0⟧ەکانیشمان", "کتێبەکانیشمان"),
+            ("⟦KT0⟧ەکەتانەوە", "کتێبەکەتانەوە"),
+            ("⟦KT0⟧دایە", "کتێبدایە"),
+            ("⟦KT0⟧ەوەدا", "کتێبەوەدا"),
+            ("⟦KT0⟧مدا", "کتێبمدا"), ("⟦KT2⟧ترم", "باشترم"),
+            ("⟦KT1⟧کەم", "کتێبەکەم"),
+            ("⟦KT0⟧\u200cەکە", "کتێبەکە"),
+            ("⟦KT0⟧ ەکە", "کتێبەکە"),
+            ("⟦KT0⟧ ەکانمان", "کتێبەکانمان"),
+            ("⟦KT0⟧ي", "کتێبی"), ("⟦KT0⟧كه", "کتێبکە"),
+            ("⟦KT0⟧ەكه", "کتێبەکە"),
+            # دا as the verb "gave" and یان "or" stay separate.
+            ("⟦KT0⟧ دا بە من", "کتێب دا بە من"),
+            ("⟦KT0⟧ یان ⟦KT3⟧", "کتێب یان قوتابخانە"),
+        ]
+        for text, exp in cases:
+            self.assertEqual(core.restore_idioms(text, ph), exp, text)
+        self.assertEqual(core.post_edit_sorani('وتی"سڵاو"و ڕۆیشت'),
+                         'وتی "سڵاو" و ڕۆیشت')
+        self.assertEqual(core.post_edit_sorani("وتی(سڵاو)و ڕۆیشت"),
+                         "وتی (سڵاو) و ڕۆیشت")
+        self.assertEqual(core.post_edit_sorani("باشە—باشە"),
+                         "باشە — باشە")
+        self.assertEqual(core.post_edit_sorani("کات 12:30 ـە"),
+                         "کات 12:30ە")
+        # Latin code and digit ranges untouched.
+        self.assertEqual(core.post_edit_sorani("print(x) باشە"),
+                         "print(x) باشە")
+        self.assertEqual(core.post_edit_sorani("لە ١٠—٢٠"),
+                         "لە ١٠—٢٠")
+        embedded = [
+            ("Well, silence is golden, friend", "en", "ckb",
+             "بێدەنگی زێڕە"),
+            ("thank you very much my friend", "en", "ckb",
+             "زۆر سوپاس"),
+            ("الصَّبْرُ مِفْتَاحُ الْفَرَجِ يا أخي", "ar", "ckb",
+             "ئارامگرتن کلیلی ڕزگارییە"),
+            ("والصبر مفتاح الفرج", "ar", "ckb",
+             "و ئارامگرتن کلیلی ڕزگارییە"),
+            ("يد واحدة لا تصفق يا صديقي", "ar", "ckb",
+             "دەستێک دەنگ نادات"),
+            ("acele işe şeytan karışır arkadaş", "tr", "ckb",
+             "پەلەکردن کاری شەیتانە"),
+            ("عجله کار شیطان است دوست من", "fa", "ckb",
+             "پەلەکردن کاری شەیتانە"),
+            ("خواب‌های شیرین عزیزم", "fa", "ckb",
+             "خەوی خۆش ببینیت"),
+            ("یەکێتی هێزە هاوڕێ", "ckb", "en", "Unity is strength"),
+            ("ڕۆژێکی خۆشت هەبێت هاوڕێ", "ckb", "en",
+             "Have a good day"),
+        ]
+        for text, s, t, meaning in embedded:
+            _, got = core.protect_idioms(text, s, t)
+            self.assertIn(meaning, got.values(), text)

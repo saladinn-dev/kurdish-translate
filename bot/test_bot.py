@@ -737,7 +737,7 @@ class TestNightly20261225_2143(unittest.TestCase):
     """Nightly chat/colloquial/dialect/typo batch."""
     def test_counts(self):
         self.assertGreaterEqual(len(core._PHRASE_ROWS), 996)
-        self.assertGreaterEqual(len(core.MISSPELLINGS), 644)  # cycle A 14:43 audit removed سەرسامم/لووتت valid forms
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 642)  # cycle A 14:43 پێستت (your skin) is valid, removed from typos
         self.assertGreaterEqual(len(core.GORANI_ROWS), 198)
     def test_chat_colloquial(self):
         cases=[("قەیناکە","ckb","en","It is okay"),("قەینا","ckb","en","It is okay"),
@@ -782,7 +782,7 @@ class TestNightly20261225_2243(unittest.TestCase):
     """Nightly daily/social/dialect/typo batch."""
     def test_counts(self):
         self.assertGreaterEqual(len(core._PHRASE_ROWS), 1038)
-        self.assertGreaterEqual(len(core.MISSPELLINGS), 644)  # cycle A 14:43 audit removed سەرسامم/لووتت valid forms
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 642)  # cycle A 14:43 پێستت (your skin) is valid, removed from typos
         self.assertGreaterEqual(len(core.GORANI_ROWS), 201)
     def test_daily_social(self):
         cases=[("سەلامەت بیت","ckb","en","Stay safe"),("دەستخۆش","ckb","en","Well done"),
@@ -819,7 +819,7 @@ class TestNightly20261225_2343(unittest.TestCase):
     """Nightly home/chat/dialect/typo batch."""
     def test_counts(self):
         self.assertGreaterEqual(len(core._PHRASE_ROWS), 1081)
-        self.assertGreaterEqual(len(core.MISSPELLINGS), 644)  # cycle A 14:43 audit removed سەرسامم/لووتت valid forms
+        self.assertGreaterEqual(len(core.MISSPELLINGS), 642)  # cycle A 14:43 پێستت (your skin) is valid, removed from typos
         self.assertGreaterEqual(len(core.GORANI_ROWS), 204)
     def test_home_chat(self):
         cases=[("چا دەخۆیتەوە؟","ckb","en","Would you like tea"),
@@ -1586,3 +1586,554 @@ class TestCycleD0143FormattingChunking(unittest.TestCase):
                 self.assertEqual(bot.load_state()["offset"], 41)
         finally:
             bot.STATE_FILE = old
+
+
+class TestCycleD0543NumbersCommands(unittest.TestCase):
+    """Cycle D 2026-12-27 05:43: structured numbers verbatim,
+    markdown link target, own-bot commands, tab/NBSP hard split,
+    Telegram CRLF/indent."""
+
+    def setUp(self):
+        self._engine = bot.get_engine
+        self._send = bot.send_text
+        self._tg = bot.tg_call
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+        bot._rate.clear()
+
+    def tearDown(self):
+        bot.get_engine = self._engine
+        bot.send_text = self._send
+        bot.tg_call = self._tg
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+        bot._rate.clear()
+
+    def _fake_engine(self, calls=None):
+        class FakeEngine:
+            def translate_many(self, texts, src, tgt):
+                if calls is not None:
+                    calls.append(list(texts))
+                return [t.upper() for t in texts]
+        bot.get_engine = lambda: FakeEngine()
+
+    def test_structured_numbers_verbatim_small_numbers_not(self):
+        self._fake_engine()
+        out = bot.translate_text(
+            "Call +964 750 123 4567 on 27/12/2026 at 14:30 please",
+            "en", "ckb")
+        for span in ("+964 750 123 4567", "27/12/2026", "14:30"):
+            self.assertIn(span, out)
+        out = bot.translate_text(
+            "It costs $1,250.50, tax 25%, account 1234567890 today",
+            "en", "ckb")
+        for span in ("$1,250.50", "25%", "1234567890"):
+            self.assertIn(span, out)
+        # A plain small number still reaches the model.
+        calls = []
+        self._fake_engine(calls)
+        bot.translate_text("I have 3 brothers at home", "en", "ckb")
+        self.assertIn("3", " ".join(t for b in calls for t in b))
+
+    def test_markdown_link_target_kept_text_translates(self):
+        self._fake_engine()
+        out = bot.translate_text(
+            "Read [the news](https://example.com/a_(b)) now please",
+            "en", "ckb")
+        self.assertIn("](https://example.com/a_(b))", out)
+        self.assertIn("[THE NEWS](", out)  # text translated, no gap
+
+    def test_own_bot_commands_only(self):
+        sent = []
+        bot.send_text = lambda chat_id, text, reply_markup=None: \
+            sent.append(text)
+        bot.tg_call = lambda method, payload=None, timeout=35: \
+            {"ok": True}
+        state = {"offset": 0, "users": {}}
+        cases = [
+            ("/to@givara_channel_bot en سڵاو", "Hello"),
+            ("/lang@OtherBot", "ئەو فەرمانە ناناسم"),
+            ("/start@OtherBot", "ئەو فەرمانە ناناسم"),
+        ]
+        for i, (text, expect) in enumerate(cases):
+            bot._rate.clear()
+            bot.handle_message(
+                {"chat": {"id": 1, "type": "private"},
+                 "from": {"id": 950000 + i}, "text": text}, state)
+            self.assertIn(expect, sent[-1], text)
+
+    def test_hard_split_tab_and_nbsp_not_mid_word(self):
+        for sep in ("\t", "\u00a0"):
+            text = sep.join(["word"] * 200)
+            chunks = bot.split_sentences(text, max_len=97)
+            self.assertTrue(all(len(c) <= 97 for c in chunks))
+            self.assertEqual(" ".join(chunks).split(), ["word"] * 200)
+
+    def test_split_telegram_crlf_and_first_indent(self):
+        chunks = bot.split_telegram("line one\r\n" * 400)
+        self.assertTrue(all("\r" not in c for c in chunks))
+        code = "\n".join(f"    x{i} = {i}" for i in range(600))
+        chunks = bot.split_telegram(code)
+        self.assertTrue(chunks[0].startswith("    x0"))
+        self.assertTrue(chunks[1].startswith("    x"))
+
+
+class TestCycleD0943BatchVerbatimCache(unittest.TestCase):
+    """Cycle D 2026-12-27 09:43: fragment batching, local phone /
+    IP / grouped-number verbatim, code-spacing cache key, CR
+    normalisation, quoted sentence ends, tab/NBSP Telegram breaks."""
+
+    def setUp(self):
+        self._engine = bot.get_engine
+        self._fallback = bot._fallback
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+
+    def tearDown(self):
+        bot.get_engine = self._engine
+        bot._fallback = self._fallback
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+
+    def _fake_engine(self, calls=None):
+        class FakeEngine:
+            def translate_many(self, texts, src, tgt):
+                if calls is not None:
+                    calls.append(list(texts))
+                return [f"<{t}>" for t in texts]
+        bot.get_engine = lambda: FakeEngine()
+
+        class BoomFallback:
+            def translate(self, text, src, tgt):
+                raise RuntimeError("network down")
+        bot._fallback = BoomFallback()
+
+    def test_many_links_share_batched_model_calls(self):
+        calls = []
+        self._fake_engine(calls)
+        text = " ".join(
+            f"link{i} https://example.com/{i} word{i}"
+            for i in range(20))
+        out = bot.translate_text(text, "en", "ckb")
+        # 41 fragments, but one batched model call, not 41.
+        self.assertEqual(len(calls), 1)
+        for i in range(20):
+            self.assertIn(f"https://example.com/{i}", out)
+
+    def test_local_phone_ip_grouped_numbers_verbatim(self):
+        cases = {
+            "Call me on 0750 123 4567 tomorrow": "0750 123 4567",
+            "Call me on +9647501234567 tomorrow": "+9647501234567",
+            "The server is at 192.168.1.1 now": "192.168.1.1",
+            "Version 2.5.1.3 is out now": "2.5.1.3",
+            "It costs 50,000 dinars today": "50,000",
+            "It costs 1,250.50 dollars today": "1,250.50",
+            "Meet at 2:30pm tomorrow please": "2:30pm",
+            "Meet at 14:30:05.123 exactly": "14:30:05.123",
+            "Date is 2026-12-27T09:43 today": "2026-12-27T09:43",
+            "My IBAN is IQ98NBIQ850123456789012 today":
+                "IQ98NBIQ850123456789012",
+            "Coordinates are 36.1901 exactly": "36.1901",
+            'Read [the news](https://example.com/a "the title") today':
+                '](https://example.com/a "the title")',
+            "Go to <https://example.com/path> please":
+                "<https://example.com/path>",
+        }
+        for text, span in cases.items():
+            with self.subTest(text=text):
+                _protected, verbatim = bot._extract_verbatim(text)
+                self.assertIn(span, list(verbatim.values()))
+
+    def test_plain_small_numbers_still_translate(self):
+        _protected, verbatim = bot._extract_verbatim(
+            "I have 3 brothers and 25 percent left")
+        self.assertEqual(verbatim, {})
+
+    def test_cache_key_code_spacing_not_collapsed(self):
+        self._fake_engine()
+        first = bot.translate_text("Run `x  =  1` now please",
+                                   "en", "ckb")
+        second = bot.translate_text("Run `x = 1` now please",
+                                    "en", "ckb")
+        self.assertIn("`x  =  1`", first)
+        self.assertIn("`x = 1`", second)
+        self.assertNotIn("`x  =  1`", second)
+
+    def test_cr_line_endings_normalised(self):
+        self._fake_engine()
+        out = bot.translate_text(
+            "The committee met today\rThe budget was approved",
+            "en", "ckb")
+        self.assertNotIn("\r", out)
+        self.assertIn("\n", out)
+
+    def test_quoted_sentence_end_splits(self):
+        text = ('He said "we are leaving the city tomorrow morning." '
+                "Then everyone stood up and walked out of the hall.")
+        chunks = bot.split_sentences(text, max_len=60)
+        self.assertEqual(len(chunks), 2)
+        self.assertTrue(chunks[0].endswith('morning."'))
+        chunks = bot.split_sentences(
+            "سڵاو!چۆنیت ئەمڕۆ هاوڕێکەم", max_len=800)
+        self.assertEqual(chunks, ["سڵاو! چۆنیت ئەمڕۆ هاوڕێکەم"])
+
+    def test_split_telegram_tab_nbsp_breaks(self):
+        for sep in ("\t", "\u00a0"):
+            text = sep.join(["alpha", "beta"] * 200)
+            chunks = bot.split_telegram(text, limit=50)
+            self.assertTrue(chunks)
+            for chunk in chunks:
+                self.assertLessEqual(bot._utf16_len(chunk), 50)
+                for token in chunk.replace(sep, " ").split():
+                    self.assertIn(token, ("alpha", "beta"))
+        self.assertEqual(
+            bot.split_telegram("hello" + " " * 5000 + "world"),
+            ["hello", "world"])
+
+    def test_fragment_all_fail_raises_not_echo(self):
+        class EmptyEngine:
+            def translate_many(self, texts, src, tgt):
+                return [""] * len(texts)
+        bot.get_engine = lambda: EmptyEngine()
+
+        class BoomFallback:
+            def translate(self, text, src, tgt):
+                raise RuntimeError("network down")
+        bot._fallback = BoomFallback()
+        with self.assertRaises(RuntimeError):
+            bot.translate_text(
+                "The committee discussed the budget "
+                "https://example.com/a during the meeting",
+                "en", "ckb")
+
+
+
+class TestCycleD1343IdentifiersFormattingCache(unittest.TestCase):
+    """Cycle D 2026-12-27 13:43: structured identifiers and
+    markdown markers verbatim, CJK sentence splits, cache-key
+    normalisation, code-fence Telegram chunks, MyMemory pieces."""
+
+    def setUp(self):
+        self._engine = bot.get_engine
+        self._fallback = bot._fallback
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+
+    def tearDown(self):
+        bot.get_engine = self._engine
+        bot._fallback = self._fallback
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+
+    def _fake_engine(self, calls=None):
+        class FakeEngine:
+            def translate_many(self, texts, src, tgt):
+                if calls is not None:
+                    calls.append(list(texts))
+                return [f"<{t}>" for t in texts]
+        bot.get_engine = lambda: FakeEngine()
+
+        class BoomFallback:
+            def translate(self, text, src, tgt):
+                raise RuntimeError("network down")
+        bot._fallback = BoomFallback()
+
+    def test_structured_identifiers_verbatim(self):
+        cases = {
+            "Card 4111 1111 1111 1111 expires soon":
+                "4111 1111 1111 1111",
+            "Card 3782-822463-10005 expires soon":
+                "3782-822463-10005",
+            "IBAN IQ98 NBIQ 8501 2345 6789 01 please":
+                "IQ98 NBIQ 8501 2345 6789 01",
+            "UUID 550e8400-e29b-41d4-a716-446655440000 here":
+                "550e8400-e29b-41d4-a716-446655440000",
+            "Wallet 0x742d35Cc6634C0532925a3b844Bc454e4438f44e here":
+                "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+            "MAC 00:1B:44:11:3A:B7 here": "00:1B:44:11:3A:B7",
+            "DOI 10.1000/xyz123 here": "10.1000/xyz123",
+            "ISBN 978-3-16-148410-0 here": "978-3-16-148410-0",
+            "Open report.pdf please": "report.pdf",
+            "Path /home/ali/documents/file.txt here":
+                "/home/ali/documents/file.txt",
+            "Home ~/documents/file.txt here": "~/documents/file.txt",
+            "Run --verbose with $HOME and ${PATH} now": "--verbose",
+            "Call (0750) 123-4567 today": "(0750) 123-4567",
+            "Call +964 (750) 123 4567 today": "+964 (750) 123 4567",
+            "Time zone UTC+03:00 here": "UTC+03:00",
+            "At 36.1901° N today": "36.1901° N",
+            "It is 25°C today": "25°C",
+            "Speed 100 km/h today": "100 km/h",
+            "Version v1.2 is out": "v1.2",
+            "Use &amp; entity": "&amp;",
+        }
+        for text, span in cases.items():
+            with self.subTest(text=text):
+                _protected, verbatim = bot._extract_verbatim(text)
+                self.assertIn(span, list(verbatim.values()))
+        _protected, verbatim = bot._extract_verbatim(
+            r"Path C:\Users\Ali\Documents\file.txt here")
+        self.assertIn(r"C:\Users\Ali\Documents\file.txt",
+                      list(verbatim.values()))
+        # Ordinary prose is not captured.
+        _protected, verbatim = bot._extract_verbatim(
+            "I have 3 brothers and we left on 27/12/2026 together")
+        self.assertNotIn("3", list(verbatim.values()))
+
+    def test_markdown_markers_kept_text_translates(self):
+        self._fake_engine()
+        out = bot.translate_text(
+            "# Title here\n- Buy milk\n1. Call mom\n> Quote here",
+            "en", "ckb")
+        self.assertTrue(out.startswith("# "))
+        self.assertIn("\n- <", out)
+        self.assertIn("\n1. <", out)
+        self.assertIn("\n> <", out)
+        out = bot.translate_text("**Hello** world today", "en", "ckb")
+        self.assertTrue(out.startswith("**"))
+        self.assertIn("** <", out)
+        out = bot.translate_text("Hello <b>world</b> today",
+                                 "en", "ckb")
+        self.assertIn("<b>", out)
+        self.assertIn("</b>", out)
+        out = bot.translate_text("| Name | Age |", "en", "ckb")
+        self.assertTrue(out.startswith("|"))
+        self.assertTrue(out.endswith("|"))
+
+    def test_cjk_sentences_split_and_clause_cut(self):
+        text = "、".join(["你好世界这是一个测试"] * 200) + "。"
+        chunks = bot.split_sentences(text, max_len=200)
+        self.assertTrue(all(len(c) <= 200 for c in chunks))
+        self.assertTrue(all(c.endswith(("、", "。"))
+                            for c in chunks))
+        chunks = bot.split_sentences(
+            "你好世界。今天天气很好。明天我们去学校。", max_len=12)
+        self.assertEqual(len(chunks), 3)
+        chunks = bot.split_sentences(
+            "Wait...then we left the hall together", max_len=12)
+        self.assertTrue(chunks[0].startswith("Wait..."))
+
+    def test_cache_key_variants_share_entry(self):
+        import unicodedata
+        self.assertEqual(bot._cache_key_text("café today"),
+                         bot._cache_key_text(
+                             unicodedata.normalize("NFD",
+                                                   "café today")))
+        self.assertEqual(bot._cache_key_text("don't go"),
+                         bot._cache_key_text("don’t go"))
+        self.assertEqual(bot._cache_key_text("می‌خواهم"),
+                         bot._cache_key_text("می خواهم"))
+        # Chunk cache folds ي/ك; whole-message key must not, so a
+        # verbatim hashtag keeps the sender's own spelling.
+        self.assertEqual(
+            bot._cache_key_text("سلام عليكم", fold_arabic=True),
+            bot._cache_key_text("سلام علیکم", fold_arabic=True))
+        self.assertNotEqual(bot._cache_key_text("سلام عليكم"),
+                            bot._cache_key_text("سلام علیکم"))
+
+    def test_split_telegram_code_fence_closed_reopened(self):
+        text = "```python\n" + "x = 1\n" * 1000 + "```"
+        chunks = bot.split_telegram(text)
+        self.assertGreater(len(chunks), 1)
+        for chunk in chunks:
+            self.assertLessEqual(bot._utf16_len(chunk), 4000)
+            self.assertTrue(chunk.startswith("```python"))
+            self.assertTrue(chunk.rstrip().endswith("```"))
+        joined = "\n".join(chunks)
+        self.assertEqual(joined.count("x = 1"), 1000)
+
+    def test_mymemory_long_chunk_sent_in_pieces(self):
+        engine = bot.WebFallbackEngine()
+        seen = []
+
+        def fake_google(text, src, tgt):
+            raise RuntimeError("google down")
+
+        def fake_mymemory(text, src, tgt):
+            seen.append(text)
+            self.assertLessEqual(len(text.encode("utf-8")), 500)
+            return f"<{text}>"
+
+        engine._google = fake_google
+        engine._mymemory = fake_mymemory
+        text = " ".join(
+            ["The committee discussed the annual budget today."] * 30)
+        out = engine.translate(text, "en", "ckb")
+        self.assertGreater(len(seen), 1)
+        self.assertIn("committee", out)
+
+
+class TestCycleD1743_1227VerbatimCache(unittest.TestCase):
+    """Cycle D 2026-12-27 17:43: identifiers/units/domains verbatim,
+    invisible-char cache keys."""
+
+    def spans(self, text):
+        return list(bot._extract_verbatim(text)[1].values())
+
+    def test_ip_port_and_semver_tail(self):
+        self.assertEqual(self.spans("server 192.168.1.1:8080 down"),
+                         ["192.168.1.1:8080"])
+        self.assertEqual(self.spans("v2.0.0-beta.1 released"),
+                         ["v2.0.0-beta.1"])
+
+    def test_negative_temperature_keeps_minus(self):
+        self.assertEqual(self.spans("it is -5°C outside"), ["-5°C"])
+
+    def test_files_and_bare_domains(self):
+        self.assertEqual(
+            self.spans("archive.tar.gz script.sh config.yaml data.db"),
+            ["archive.tar.gz", "script.sh", "config.yaml", "data.db"])
+        self.assertEqual(self.spans("visit example.com/path?q=1 now"),
+                         ["example.com/path?q=1"])
+        self.assertEqual(self.spans("go to t.me/kurdishglobalnews"),
+                         ["t.me/kurdishglobalnews"])
+        # Ordinary dotted words are not domains.
+        self.assertEqual(self.spans("e.g. this one"), [])
+        self.assertEqual(self.spans("U.S. Army base"), [])
+
+    def test_codes_ranges_ratio_fraction_units(self):
+        self.assertEqual(
+            self.spans("order #12345 ticket ORD-2026-1234 flight EK215"),
+            ["#12345", "ORD-2026-1234", "EK215"])
+        self.assertEqual(self.spans("10-20 people, ratio 16:9, half 1/2"),
+                         ["10-20", "16:9", "1/2"])
+        self.assertEqual(self.spans("70kg and 180cm, 60km/h"),
+                         ["70kg", "180cm", "60km/h"])
+        self.assertEqual(self.spans("rgb(255, 87, 51) orange"),
+                         ["rgb(255, 87, 51)"])
+        self.assertEqual(
+            self.spans("bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"),
+            ["bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"])
+
+    def test_dms_coordinates(self):
+        self.assertEqual(self.spans("36°11'24\"N 44°00'34\"E"),
+                         ["36°11'24\"N", "44°00'34\"E"])
+
+    def test_invisible_chars_share_cache_key(self):
+        self.assertEqual(bot._cache_key_text("hello\u200bworld"),
+                         bot._cache_key_text("helloworld"))
+        self.assertEqual(bot._cache_key_text("\ufeffhello world"),
+                         bot._cache_key_text("hello world"))
+        self.assertEqual(bot._cache_key_text("سڵاو\u0640 چۆنیت"),
+                         bot._cache_key_text("سڵاو چۆنیت"))
+
+
+class TestCycleD2143(unittest.TestCase):
+    """Cycle D 2026-12-27 21:43: IPv6/hash/LaTeX/cashtag/arXiv/
+    ORCID-ISSN-X/phone-ext/currency/semver/footnote verbatim,
+    tag-flag + Hangul-jamo grapheme-safe Telegram splits."""
+
+    def spans(self, text):
+        return list(bot._extract_verbatim(text)[1].values())
+
+    def test_ipv6_forms(self):
+        self.assertEqual(
+            self.spans("to 2001:db8:85a3::8a2e:370:7334 now"),
+            ["2001:db8:85a3::8a2e:370:7334"])
+        self.assertEqual(
+            self.spans("to fe80::1ff:fe23:4567:890a%eth0 now"),
+            ["fe80::1ff:fe23:4567:890a%eth0"])
+        self.assertEqual(self.spans("local ::1 here"), ["::1"])
+        self.assertEqual(
+            self.spans("mapped ::ffff:192.168.1.1 here"),
+            ["::ffff:192.168.1.1"])
+        self.assertEqual(
+            self.spans("at [2001:db8::1]:8080 here"),
+            ["[2001:db8::1]:8080"])
+        self.assertEqual(
+            self.spans("full 2001:0db8:85a3:0000:0000:8a2e:0370:7334 x"),
+            ["2001:0db8:85a3:0000:0000:8a2e:0370:7334"])
+        # Prose :: and times/MACs are not IPv6.
+        self.assertEqual(self.spans("std::vector and a::b"), [])
+        self.assertEqual(self.spans("at 12:30:45 sharp"), ["12:30:45"])
+
+    def test_hex_hashes(self):
+        sha = ("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934"
+               "ca495991b7852b855")
+        self.assertEqual(self.spans(f"hash {sha} empty"), [sha])
+        git = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0"
+        self.assertEqual(self.spans(f"commit {git} fix"), [git])
+        # Short / all-letter tokens stay ordinary words.
+        self.assertEqual(self.spans("word deadbeefcafe here"), [])
+
+    def test_latex_and_cashtag(self):
+        self.assertEqual(self.spans("formula $E = mc^2$ famous"),
+                         ["$E = mc^2$"])
+        self.assertEqual(self.spans("$$x^2 + y^2 = z^2$$ here"),
+                         ["$$x^2 + y^2 = z^2$$"])
+        self.assertEqual(self.spans(r"math \(x^2+y^2\) here"),
+                         [r"\(x^2+y^2\)"])
+        self.assertEqual(self.spans(r"math \[E=mc^2\] here"),
+                         [r"\[E=mc^2\]"])
+        self.assertEqual(self.spans("buy $AAPL and $BRK.B today"),
+                         ["$AAPL", "$BRK.B"])
+        # Two prices are not swallowed as one math span.
+        self.assertEqual(self.spans("prices $5 and $10 total"),
+                         ["$5", "$10"])
+
+    def test_arxiv_orcid_issn_x(self):
+        self.assertEqual(self.spans("paper arXiv:2401.12345v2 out"),
+                         ["arXiv:2401.12345v2"])
+        self.assertEqual(self.spans("old hep-th/9901001 paper"),
+                         ["hep-th/9901001"])
+        self.assertEqual(
+            self.spans("orcid 0000-0002-1825-009X here"),
+            ["0000-0002-1825-009X"])
+        self.assertEqual(self.spans("issn 2049-363X here"),
+                         ["2049-363X"])
+
+    def test_phone_extension_and_us_dashed(self):
+        self.assertEqual(
+            self.spans("call +1 555 123 4567 x123 please"),
+            ["+1 555 123 4567 x123"])
+        self.assertEqual(
+            self.spans("call 555-123-4567 ext. 89 please"),
+            ["555-123-4567 ext. 89"])
+        self.assertEqual(
+            self.spans("call +964 750 123 4567 ext 42 please"),
+            ["+964 750 123 4567 ext 42"])
+
+    def test_currency_symbols_and_suffix(self):
+        self.assertEqual(
+            self.spans("₹500 ₽2000 ₩5000 ₺300"),
+            ["₹500", "₽2000", "₩5000", "₺300"])
+        self.assertEqual(self.spans("500€ and 50¢ and 100₹"),
+                         ["500€", "50¢", "100₹"])
+
+    def test_semver_prerelease_and_ranges(self):
+        self.assertEqual(self.spans("version 1.2.3-beta.1 alone"),
+                         ["1.2.3-beta.1"])
+        self.assertEqual(
+            self.spans("needs >=1.2.3 and <2.0.0 or ^1.2.3 ~1.2"),
+            [">=1.2.3", "<2.0.0", "^1.2.3", "~1.2"])
+        # 4-part IP still whole, plain small numbers still free.
+        self.assertEqual(self.spans("ip 192.168.1.1:8080 here"),
+                         ["192.168.1.1:8080"])
+        self.assertEqual(self.spans("3 cats and 5 dogs"), [])
+        self.assertEqual(self.spans("#123 small"), [])
+
+    def test_footnote_ref_spoiler_underline(self):
+        self.assertEqual(self.spans("text[^1] and more[^note]"),
+                         ["[^1]", "[^note]"])
+        protected, verbatim = bot._extract_verbatim(
+            "see [the guide][1] now")
+        self.assertEqual(list(verbatim.values()), ["[", "][1]"])
+        self.assertIn("the guide", protected)
+        self.assertEqual(
+            self.spans("||secret|| and __under__ text"),
+            ["||", "||", "__", "__"])
+
+    def test_split_telegram_tag_flag_and_jamo(self):
+        england = ("\U0001f3f4\U000e0067\U000e0062\U000e0065"
+                   "\U000e006e\U000e0067\U000e007f")
+        chunks = bot.split_telegram(england * 1000)
+        self.assertEqual("".join(chunks), england * 1000)
+        for chunk in chunks:
+            self.assertTrue(chunk.startswith("\U0001f3f4"))
+            self.assertTrue(chunk.endswith("\U000e007f"))
+        jamo = "\u1100\u1161\u11a8"
+        chunks = bot.split_telegram(jamo * 3000)
+        self.assertEqual("".join(chunks), jamo * 3000)
+        for chunk in chunks:
+            self.assertTrue(chunk.startswith("\u1100"))
+            self.assertTrue(chunk.endswith("\u11a8"))
