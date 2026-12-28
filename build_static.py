@@ -130,6 +130,46 @@ function phraseLookup(text,src,tgt){
   if(hit && (tgt==="en"||tgt==="tr")) hit=hit.charAt(0).toUpperCase()+hit.slice(1);
   return hit||null;
 }
+// Audit 2026-12-27 22:45: natural phrases (بە قوربانت, دەستت خۆش,
+// سەرت مەیەشینە, لەم ساتەوە, بۆتەکە بپشکنە) were literalised inside
+// long text. Protect known idioms longest-first, translate only the
+// text around them, restore the natural meaning.
+async function embeddedIdiomTranslate(text,src,tgt){
+  const entries=(DATA.idioms||[]).filter(([s,t])=>s===src&&t===tgt)
+    .map(([, ,expr,meaning])=>[expr,meaning])
+    .sort((a,b)=>b[0].length-a[0].length);
+  if(src==="ckb"&&tgt==="en"&&/(تێلێگرام|وەرگێڕان|ماڵپەڕ|وێبسایت|ئینتەرنێت|بۆتەکە|telegram|github)/i.test(text))
+    entries.push(["بۆت","bot"]);  // tech context only; else بۆت = for you
+  if(!entries.length) return null;
+  const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  let parts=[text],found=false;
+  for(const [expr,meaning] of entries){
+    const re=new RegExp("(?<!\\w)"+esc(expr)+"(?!\\w)","iu");
+    const next=[];
+    for(const part of parts){
+      if(typeof part!=="string"){next.push(part);continue;}
+      let rest=part,m;
+      while((m=re.exec(rest))){
+        found=true;
+        if(m.index)next.push(rest.slice(0,m.index));
+        next.push({meaning});
+        rest=rest.slice(m.index+m[0].length);
+      }
+      if(rest)next.push(rest);
+    }
+    parts=next;
+  }
+  if(!found) return null;
+  const out=[];
+  for(const part of parts){
+    if(typeof part!=="string"){out.push(part.meaning);continue;}
+    const frag=part.trim();
+    if(!frag) continue;
+    if(!/[\p{L}]/u.test(frag)){out.push(frag);continue;}
+    out.push(phraseLookup(frag,src,tgt)||await webTranslate(frag,src,tgt));
+  }
+  return out.join(" ").replace(/\s+([؟?!.،,؛:])/g,"$1").trim();
+}
 function correctSorani(text){
   let changed=false;
   const out=text.split(/(\s+)/).map(tok=>{
@@ -247,7 +287,11 @@ async function translate(){
     if(tgt===src)tgt=src==="ckb"?"en":"ckb";
     let correction=null,toTranslate=text;
     if(src==="ckb"){correction=correctSorani(text);if(correction)toTranslate=correction;}
+    // « » came back as ⁇ from web translation: normalise to " first.
+    toTranslate=toTranslate.replace(/[«»“”]/g,'"');
     let result=phraseLookup(toTranslate,src,tgt);
+    if(!result&&src!=="gor"&&tgt!=="gor")
+      result=await embeddedIdiomTranslate(toTranslate,src,tgt);
     if(!result){
       if(src==="gor"||tgt==="gor"){
         result="ببوورە، هێشتا ئەم دەقە لە فەرهەنگی گۆرانی (هەورامی)دا نییە. دەستەواژەیەکی باو تاقی بکەرەوە، وەک «وەشەنی؟» یان «سپاس».";

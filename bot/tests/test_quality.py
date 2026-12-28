@@ -546,7 +546,7 @@ HARD_PASSING = [
     ("بەیانیت باش", "ckb", "en", "Good morning", None),
     ("خۆشم دەوێیت", "ckb", "ar", "أحبك", None),
     ("نەخۆشخانەکە لە کوێیە؟", "ckb", "en", "Where is the hospital", None),
-    ("دەستت خۆش بێت", "ckb", "en", "Well done", None),
+    ("دەستت خۆش بێت", "ckb", "en", "Thank you", None),
     ("دەمەوێت ژوورێک بگرم", "ckb", "en", None, "room"),
     ("پێویستم بە تەکسییەکە", "ckb", "en", None, "taxi"),
     # Colloquial / dialect Sorani
@@ -997,8 +997,6 @@ class TestCycleAZeroFalsePositives(unittest.TestCase):
         self.assertTrue(core.correct_sorani("سلەو جۆنی").meaningful)
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
 
 
 class TestCycleBIdiomAudit(unittest.TestCase):
@@ -1679,7 +1677,7 @@ class CycleB20261226IdiomPolisher5(unittest.TestCase):
     def test_ckb_en_blessings_embedded(self):
         _, ph = core.protect_idioms(
             "سڵاو، دەستت خۆش بێت بۆ یارمەتییەکەت", "ckb", "en")
-        self.assertIn("well done", ph.values())
+        self.assertIn("thank you", ph.values())
         _, ph = core.protect_idioms("ئەمڕۆ دڵم تەنگ بووە بۆت زۆر",
                                     "ckb", "en")
         self.assertIn("I miss you", ph.values())
@@ -1796,7 +1794,7 @@ class CycleB20261227Idioms0743(unittest.TestCase):
             ("دڵ بە دڵ ڕێی هەیە", "ckb", "en",
              "Hearts find their way to each other"),
             ("قوربانت بم هاوڕێ", "ckb", "en",
-             "I would sacrifice myself for you (term of endearment)"),
+             "my dear"),
         ]
         for text, s, t, meaning in cases:
             _, ph = core.protect_idioms(text, s, t)
@@ -1948,3 +1946,4833 @@ class CycleB20261227Idioms1143(unittest.TestCase):
         for text, s, t, meaning in embedded:
             _, got = core.protect_idioms(text, s, t)
             self.assertIn(meaning, got.values(), text)
+
+
+class Audit20261227WrongTranslations(unittest.TestCase):
+    """User order 2026-12-27: stop adding words, fix wrong/literal
+    translations. Every fixed error below has a regression case."""
+
+    def test_user_example_exact(self):
+        text = "سلاو کاکە چونی بەرەستی زۆر بیرت دەکەم کەی یەیتەوە؟"
+        corrected = core.correct_sorani(text).text
+        self.assertEqual(
+            corrected,
+            "سڵاو کاکە چۆنی بەڕاستی زۆر بیرت دەکەم کەی یەیتەوە؟")
+        self.assertEqual(
+            core.phrase_translate(corrected, "ckb", "en"),
+            "Hello brother, how are you? Honestly, "
+            "I miss you a lot, when are you coming back?")
+
+    def test_correction_fixes(self):
+        # بەرەستی -> بەڕاستی (was بەراست, then lost in translation);
+        # correct words below must stay untouched (zero false positives).
+        cases = [
+            ("بەرەستی", "بەڕاستی"), ("بەراستی", "بەڕاستی"),
+            ("بەڕاستی", "بەڕاستی"), ("کەی دێیتەوە", "کەی دێیتەوە"),
+            ("کەی یەیتەوە", "کەی یەیتەوە"), ("بە قوربانت", "بە قوربانت"),
+            ("قوربانت بم", "قوربانت بم"), ("دەچمەوە", "دەچمەوە"),
+            ("سەرت مەیەشینە", "سەرت مەیەشێنە"),
+            ("پێم نەکڕی بەرد", "پێم نەکڕی بەرد"),
+        ]
+        for text, expected in cases:
+            self.assertEqual(core.correct_sorani(text).text, expected, text)
+
+    def test_natural_phrase_fixes(self):
+        cases = [
+            ("کاکە", "Brother"), ("سڵاو کاکە", "Hello brother"),
+            ("کاکە گیان", "Dear brother"), ("دادە", "Sister"),
+            ("چۆنی", "How are you"), ("بەڕاستی", "Honestly"),
+            ("بیرت دەکەم", "I miss you"),
+            ("زۆر بیرت دەکەم", "I miss you a lot"),
+            ("بیرتان دەکەم", "I miss you all"),
+            ("دڵم بۆت تەنگ بووە", "I miss you"),
+            ("کەی یەیتەوە", "When are you coming back"),
+            ("کەی دێیتەوە", "When are you coming back"),
+            ("کەی دەچیتەوە", "When are you going back"),
+            ("یەیتەوە", "You are coming back"),
+            ("دێیتەوە", "You are coming back"),
+            ("یەمەوە", "I am coming back"),
+            ("دێمەوە", "I am coming back"),
+            ("دەچمەوە", "I am going back"),
+            ("دەچیتەوە", "You are going back"),
+            ("بە قوربانت", "My dear"),
+            ("دەستت خۆش", "Thank you"),
+            ("سەرت مەیەشینە", "Don't worry about it"),
+            ("سەرت مەیەشێنە", "Don't worry about it"),
+            ("چاوەڕێت دەکەم", "I am waiting for you"),
+            ("لەبیرم ناچیت", "I can't forget you"),
+            ("هەر لەبیرمی", "You are always on my mind"),
+        ]
+        for text, expected in cases:
+            self.assertEqual(
+                core.phrase_translate(text, "ckb", "en"), expected, text)
+
+    def test_segmented_combined_sentences(self):
+        cases = [
+            ("سڵاو کاکە چۆنی", "Hello brother, how are you"),
+            ("بەڕاستی زۆر بیرت دەکەم کەی دێیتەوە؟",
+             "Honestly, I miss you a lot, when are you coming back?"),
+        ]
+        for text, expected in cases:
+            self.assertEqual(
+                core.phrase_translate(text, "ckb", "en"), expected, text)
+        # Uncovered tokens still fall through to the model (None),
+        # never a half-dictionary mix.
+        self.assertIsNone(core.phrase_translate(
+            "سڵاو کاکە ئەمڕۆ دەچم بۆ شوێنێکی نەناسراو", "ckb", "en"))
+
+
+class Audit20261227_2243(unittest.TestCase):
+    """22:43 audit: correct words changed / natural meanings lost."""
+
+    def test_correction_false_positives(self):
+        for text in ["بەخێر بێیتەوە", "گەردنم ئازاد بکە",
+                     "حەڵاڵم بکە", "لێرە بمێنەوە", "لە ماڵەوەیت",
+                     "بە سەلامەتی بگەیت", "بەختێکی باش",
+                     "دەمەوێت قسە بکەین", "قسەم لەگەڵ بکە",
+                     "تێگەیشتیت", "بۆچی نایەیت", "دەڕۆمەوە",
+                     "گەڕامەوە", "هاتمەوە", "چوومەوە", "لەکوێیت"]:
+            self.assertEqual(core.correct_sorani(text).text, text, text)
+
+    def test_natural_meanings(self):
+        cases = [
+            ("ماندوو نەبیت", "Thank you for your hard work"),
+            ("چاوت ڕوون بێت", "Congratulations"),
+            ("لەشت ساغ بێت", "May you stay healthy"),
+            ("خوا ئاگادارت بێت", "May God protect you"),
+            ("شەوت باش", "Good night"), ("خەوی خۆش", "Sweet dreams"),
+            ("گیانم", "My dear"), ("دەست خۆش", "Thank you"),
+            ("دڵم بۆت تەنگە", "I miss you"), ("مەڕۆ", "Don't go"),
+            ("کەی دەڕۆیت", "When are you leaving"),
+            ("چی دەکەیت", "What are you doing"),
+            ("لەکوێیت", "Where are you"),
+            ("لە ماڵەوەیت", "Are you at home"),
+            ("دەبێت بڕۆم", "I have to go"),
+            ("بەداخەوە", "Unfortunately"),
+            ("پێم خۆشە", "I like it"),
+            ("زۆر خۆشحاڵم", "I am very happy"),
+            ("تینوویتە", "Are you thirsty"),
+            ("عافیەت بێت", "Bon appetit"),
+            ("گەردنم ئازاد بکە", "Please forgive me"),
+            ("حەڵاڵم بکە", "Please forgive me"),
+            ("بەختێکی باش", "Good luck"),
+            ("دوعات بۆ دەکەم", "I am praying for you"),
+            ("دەڕۆمەوە", "I am going back"),
+            ("گەڕامەوە", "I came back"), ("هاتمەوە", "I came back"),
+            ("تێگەیشتیت", "Did you understand"),
+            ("دەمەوێت بتبینم", "I want to see you"),
+            ("بەخێر بێیتەوە", "Welcome back"),
+            ("لێرە بمێنەوە", "Stay here"),
+        ]
+        for text, expected in cases:
+            self.assertEqual(
+                core.phrase_translate(text, "ckb", "en"), expected, text)
+
+
+class Audit20261227_2245LongText(unittest.TestCase):
+    """22:45 long-text errors: « » -> ⁇, بۆتەکە -> bottle,
+    لەم ساتەوە -> from this year, بپشکنە -> wash, and natural
+    phrases literalised inside long paragraphs."""
+
+    LONG = ("ئەمە دەقێکی درێژە بۆ تاقیکردنەوە و دەمەوێت بزانم ئایا "
+            "وەرگێڕانەکە دروستە یان نا، بە قوربانت، دەستت خۆش بۆ "
+            "یارمەتییەکەت، سەرت مەیەشینە ئەگەر درەنگ بوو، لەم ساتەوە "
+            "بۆتەکە بپشکنە و پێم بڵێ «باشە» یان نا، چونکە ئەمە گرنگە "
+            "بۆ هەموومان.")
+
+    def test_quotes_normalised(self):
+        self.assertEqual(core.normalize_quotes("«باشە»"), '"باشە"')
+        self.assertEqual(core.normalize_quotes("“باشە”"), '"باشە"')
+        self.assertEqual(core.normalize_quotes("بێ کەوانە"), "بێ کەوانە")
+
+    def test_correction_never_mangles_these(self):
+        # لەم ساتەوە was "corrected" to لەم ساڵەوە, بپشکنە to بپشکنم.
+        # Gemini Batch 1: سەرت مەیەشینە is now corrected to
+        # مەیەشێنە, so it (and LONG containing it) left this list.
+        for text in ["لەم ساتەوە", "بپشکنە", "بۆتەکە", "لەمەودوا",
+                     "بە قوربانت", "دەستت خۆش", "سەرت مەیەشێنە"]:
+            self.assertEqual(core.correct_sorani(text).text, text, text)
+
+    def test_standalone_meanings(self):
+        cases = [
+            ("بۆتەکە", "The bot"), ("بۆتێک", "A bot"),
+            ("لەم ساتەوە", "From now on"),
+            ("لەمەودوا", "From now on"),
+            ("بپشکنە", "Check"),
+            ("بۆتەکە بپشکنە", "Check the bot"),
+            ("بە قوربانت", "My dear"),
+            ("دەستت خۆش", "Thank you"),
+            ("سەرت مەیەشینە", "Don't worry about it"),
+        ]
+        for text, expected in cases:
+            self.assertEqual(
+                core.phrase_translate(text, "ckb", "en"), expected, text)
+
+    def test_embedded_in_long_paragraph(self):
+        _protected, placeholders = core.protect_idioms(
+            self.LONG, "ckb", "en")
+        meanings = set(placeholders.values())
+        for expected in ["my dear", "thank you",
+                         "don't worry about it", "from now on",
+                         "check the bot"]:
+            self.assertIn(expected, meanings)
+        for wrong in ["bottle", "sacrificing", "waving your hands",
+                      "shaking your head", "from this year", "wash"]:
+            self.assertNotIn(wrong, meanings)
+
+    def test_bare_bot_only_in_tech_context(self):
+        _p, placeholders = core.protect_idioms(
+            "ئەم بۆت لە تێلێگرام کاردەکات", "ckb", "en")
+        self.assertIn("bot", placeholders.values())
+        # بۆت = "for you" outside tech: never claimed.
+        _p, placeholders = core.protect_idioms(
+            "ئەمە بۆت دەکەم", "ckb", "en")
+        self.assertNotIn("bot", placeholders.values())
+
+
+class TestAudit20261227_2250(unittest.TestCase):
+    """User long-text audit 22:50: spellchecker corrupted correct
+    words, sentences vanished + ⟧ leaked, reversed translations."""
+
+    def test_correct_words_never_corrupted(self):
+        for text in ("ڕێک بخەم", "خەبەری داوە", "بەڕادەیەک",
+                     "هەڵکرد", "نەما", "لە ناکاو", "بەیەکەوە",
+                     "دوێنێ شەو دەمویست بۆتەکە ڕێک بخەم",
+                     "لە ناکاو خەبەری داوە کە کارەکە نەما",
+                     "بەڕادەیەک ماندوو بووم کە خەوتم",
+                     "ئەو چراکەی هەڵکرد و ژوورەکە ڕووناک بوو",
+                     "بەیەکەوە دەچین بۆ بازاڕ",
+                     "سەرم لێ دەرناچوو کە چی ڕوویدا",
+                     "من دەچم بۆ قوتابخانە و براکەم دەچێت بۆ کار",
+                     "ئەوان هاتن و دانیشتن و چایان خواردەوە",
+                     "نازانم بۆچی نەهات، بەڵام چاوەڕێی دەکەم",
+                     "دەمەوێت کتێبێک بکڕم لە بازاڕەکە",
+                     "مامۆستاکە پرسیارەکەی کرد و قوتابییەکە وەڵامی دایەوە",
+                     "هەموو ڕۆژێک بەیانی زوو هەڵدەستم",
+                     "نەمتوانی بچم چونکە نەخۆش بووم",
+                     "باڵندەکان دەفڕن و گۆرانی دەڵێن",
+                     "تەلەفۆنەکەم لەبیر کرد و گەڕامەوە هێنامەوە",
+                     "ئەو لە کارەکەی گەڕایەوە و ماندوو بوو"):
+            result = core.correct_sorani(text)
+            self.assertEqual(result.text, text, text)
+            self.assertFalse(result.meaningful, text)
+
+    def test_certain_typos_still_corrected(self):
+        for wrong, right in (("دوینی", "دوێنێ"),
+                             ("سلەو جۆنی", "سڵاو چۆنیت"),
+                             ("دەمەیت بچم", "دەمەوێت بچم")):
+            result = core.correct_sorani(wrong)
+            self.assertEqual(result.text, right, wrong)
+            self.assertTrue(result.meaningful, wrong)
+
+    def test_reversed_and_literal_fixed(self):
+        cases = [
+            ("هێڵی ئینتەرنێت دەبڕا",
+             "The internet connection kept disconnecting"),
+            ("سیستەمەکە قورس بووە", "The system became slow"),
+            ("سەرم لێ دەرناچوو", "I couldn't make sense of it"),
+        ]
+        for text, expected in cases:
+            self.assertEqual(
+                core.phrase_translate(text, "ckb", "en"),
+                expected, text)
+            # Embedded in a long sentence too, not only standalone.
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {text} و زۆر ماندوو بووم", "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+    def test_placeholder_glued_to_next_sentence_no_leak(self):
+        out = core.restore_idioms(
+            "check ⟦KT1⟧Tomorrow we'll go to the market",
+            {"⟦KT1⟧": "the bot"})
+        self.assertEqual(
+            out, "check the bot Tomorrow we'll go to the market")
+        for mangled in ("hello ⟧ world", "hello ⟦ world"):
+            out = core.restore_idioms(mangled, {"⟦KT1⟧": "x"})
+            self.assertNotIn("⟧", out)
+            self.assertNotIn("⟦", out)
+
+
+class GeminiBatch1Audit20261227(unittest.TestCase):
+    """Gemini Batch 1 (chat پەرەپێدانی زیرەکیی دەستکرد): every error
+    Gemini listed in the 6 test texts, pinned so it never returns."""
+
+    def test_spellchecker_never_corrupts_correct_words(self):
+        for text in ("خۆت تێک مەدە", "بارانێکی بەخوڕ دای کرد",
+                     "ڕێگاکە زۆر قەرەباڵغ بوو", "ئەپدەیتەکە تەواو نەبوو",
+                     "تۆ دەبیت", "تۆ دەچیت"):
+            result = core.correct_sorani(text)
+            self.assertEqual(result.text, text, text)
+
+    def test_correction_mappings(self):
+        cases = [
+            ("هاوری", "هاوڕێ"), ("سەرت مەیەشینە", "سەرت مەیەشێنە"),
+            ("هەموو شتیک چارەسەر دەبیت", "هەموو شتێک چارەسەر دەبێت"),
+            ("تۆزیک", "تۆزێک"), ("تەواو نەبو", "تەواو نەبوو"),
+            ("هەوالی", "هەواڵی"), ("زو", "زوو"), ("بکرم", "بکڕم"),
+            ("بەلام", "بەڵام"), ("سەعاتیک", "سەعاتێک"),
+            ("لەوی", "لەوێ"), ("پیم", "پێم"), ("وەلامی", "وەڵامی"),
+            ("نوسراوە", "نووسراوە"), ("بوم", "بووم"),
+            ("بهینم", "بهێنم"), ("چاوەریان", "چاوەڕێیان"),
+            ("کریوا", "کڕیوە"), ("بیگورمەوە", "بیگۆڕمەوە"),
+            ("نەزانم", "نازانم"), ("دەگریتەوە", "دەگرێتەوە"),
+            ("فیرۆ", "فیڕۆ"), ("پارەکەم بە فیرۆ دەچیت",
+             "پارەکەم بە فیڕۆ دەچێت"), ("رەزیلە", "ڕەزیلە"),
+            ("مالەوەی", "ماڵەوەی"), ("بخوینەوە", "بخۆینەوە"),
+            ("بەلکو", "بەڵکو"), ("یارمەتیکەت", "یارمەتییەکەت"),
+            ("قەرەبالغ بو", "قەرەباڵغ بوو"), ("سارد بو", "سارد بوو"),
+        ]
+        for wrong, right in cases:
+            self.assertEqual(core.correct_sorani(wrong).text, right,
+                             wrong)
+
+    def test_no_parenthetical_metadata_leak(self):
+        for src, tgt, _expr, meaning in core.IDIOM_ROWS:
+            if src == "ckb" and tgt == "en":
+                self.assertNotIn("(", meaning, meaning)
+        self.assertEqual(core.phrase_translate(
+            "بە قوربانت بم", "ckb", "en"), "My dear")
+        self.assertEqual(core.phrase_translate(
+            "قوربانت بم", "ckb", "en"), "My dear")
+
+    def test_natural_clause_meanings(self):
+        cases = [
+            ("کەی یەیتەوە بۆ هەولێر با بە یەکەوە دابنیشین",
+             "When are you coming back to Erbil so we can hang "
+             "out together"),
+            ("واز لەم مەوزوعە بهێنە", "Let this go"),
+            ("هەموو شتێک چارەسەر دەبێت", "Everything will work out"),
+            ("بۆتەکە تۆزێک قورس بووە", "The bot has been a bit slow"),
+            ("هەر کە فایلەکەم بۆ نارد", "As soon as I sent it the file"),
+            ("دوێنێ ئێوارە کە لە دەوام گەڕامەوە",
+             "Yesterday evening, when I got back from work"),
+            ("تەواو تەڕ بووم", "I was completely soaked"),
+            ("کەمێک بحەسێمەوە", "Rest a little"),
+            ("لاپتۆپەکەم هەڵکرد", "When I turned on my laptop"),
+            ("سیستەمەکە بەڕادەیەک قورس بووە",
+             "The system was so slow"),
+            ("خۆت تێک مەدە", "Don't stress out"),
+            ("دڵم خەبەری داوە", "I have a gut feeling"),
+            ("ئەم کارە بە فیڕۆ دەچێت",
+             "That this work will go to waste"),
+            ("ئەگەر بۆتەکە بە باشی بپشکنیت",
+             "If you check the bot well"),
+            ("دەستی خۆش کرد", "He thanked me"),
+            ("لە ترافیک گیرام", "I got stuck in traffic"),
+            ("لەوێ کابرای دوکاندار زۆر سارد بوو",
+             "There, the shopkeeper was very unfriendly"),
+            ("بۆ نایبینی نرخەکەی لەسەر نووسراوە",
+             "Can't you see the price is written on it?"),
+            ("زۆر عاجز بووم", "I was very upset"),
+            ("سەیر دەکەم شتێکم کڕیوە",
+             "I noticed I had bought something"),
+            ("دەمەوێت بیگۆڕمەوە", "I want to exchange it"),
+            ("پارەکەم بە فیڕۆ دەچێت", "My money will go to waste"),
+            ("بەینی خۆمان بێت", "Between you and me"),
+            ("ئەم دوکاندارە زۆر ڕەزیلە",
+             "This shopkeeper is very stingy"),
+            ("لە ماڵەوەی یان لە دەرەوەیت",
+             "Are you at home or outside"),
+            ("باسی ئەم مەوزوعە بکەین", "Talk about this topic"),
+            ("بەڵکو تۆ پێم بڵێ", "Maybe you can tell me"),
+        ]
+        for text, expected in cases:
+            self.assertEqual(
+                core.phrase_translate(text, "ckb", "en"),
+                expected, text)
+
+    def test_segment_never_merges_sentences(self):
+        # Multi-sentence text must go sentence-first, not come back
+        # as one comma chain with the full stops eaten.
+        self.assertIsNone(core.phrase_translate(
+            "سڵاو کاکە. دەستت خۆش بێت بە قوربانت بم.",
+            "ckb", "en"))
+
+class Batch2Audit20261227(unittest.TestCase):
+    def test_bu_and_gerram_never_corrected(self):
+        for text in ["بو", "شاز بو", "ناخۆش بو", "توند بو",
+                     "دڵم پێی توند بو", "گەڕام",
+                     "هەرچەندە گەڕام نەمدۆزییەوە"]:
+            self.assertEqual(core.correct_sorani(text).text, text, text)
+        self.assertNotIn("بو", core.MISSPELLINGS)
+        self.assertIn("بو", core.PROTECTED_WORDS)
+        self.assertIn("گەڕام", core.PROTECTED_WORDS)
+
+    def test_batch2_natural_meanings(self):
+        cases = [
+            ("سەرم قاڵە", "I'm very busy"),
+            ("بەخوا ئەمڕۆ زۆر سەرم قاڵە",
+             "I swear, today I'm very busy"),
+            ("هەر فریای نانخواردن نەکەوتوم",
+             "I didn't even get a chance to eat"),
+            ("ئەگەر ئیشەکەت پەلەی نییە بیکەین بە سبەی باشترە",
+             "If your work isn't urgent, it's better to do it tomorrow"),
+            ("شاز بو", "It was great"),
+            ("دڵم پێی توند بو", "It broke my heart"),
+            ("ئەو فیلمە زۆر شاز بو، بەڵام کۆتاییەکەی تۆزێک "
+             "ناخۆش بو، دڵم پێی توند بو",
+             "That movie was really great, but its ending was a "
+             "bit sad, it broke my heart"),
+            ("هەرچەندە گەڕام نەمدۆزییەوە",
+             "No matter how much I searched, I couldn't find it"),
+            ("نازانم چۆن وایکردووە", "I don't know how it happened"),
+            ("لای خۆم سڕاوەتەوە", "It got deleted on my side"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+
+class InflectionAudit2343(unittest.TestCase):
+    """2026-12-27 23:43 audit: Gemini blocked at phone verification,
+    DeepSeek cross-check + inflection audit. Idioms existed in one
+    person/number only; inflected forms fell to the model literal."""
+
+    def test_hali_never_corrupted_to_hawli(self):
+        for text in ("هەڵی کرد", "هەڵی گرت", "لاپتۆپەکەی هەڵی کرد",
+                     "کتێبەکەی هەڵی گرت", "هەوڵی دا"):
+            self.assertEqual(core.correct_sorani(text).text, text, text)
+
+    def test_inflected_idiom_meanings(self):
+        cases = [
+            ("بیرت دەکەم", "I miss you"),
+            ("بیری دەکەم", "I miss him"),
+            ("زۆر بیری دەکەم", "I miss him a lot"),
+            ("بیرم دەکەیت", "Do you miss me"),
+            ("بیرمان دەکەیت", "Do you miss us"),
+            ("دەستتان خۆش بێت", "Thank you"),
+            ("دەستتان خۆش", "Thank you"),
+            ("دەستی خۆش بێت", "Thank you"),
+            ("بە قوربانتان بم", "My dear"),
+            ("قوربانتان بم", "My dear"),
+            ("سەرتان مەیەشێنن", "Don't worry about it"),
+            ("سەرم مەیەشێنە", "Don't give me a headache"),
+            ("بۆتەکەت بپشکنە", "Check your bot"),
+            ("بۆتەکان بپشکنە", "Check the bots"),
+            ("ئینتەرنێتەکە بڕا", "The internet disconnected"),
+            ("خۆتان تێک مەدەن", "Don't stress out"),
+            ("دڵی خەبەری داوە", "He has a gut feeling"),
+            ("سەری لێ دەرناچوو", "He couldn't make sense of it"),
+            ("واز لەو مەوزوعە بهێنە", "Let that go"),
+            ("لە ترافیک گیرا", "He got stuck in traffic"),
+            ("بەینی خۆتان بێت", "Between you and me"),
+            ("پارەکەت بە فیڕۆ دەچێت", "Your money will go to waste"),
+            ("بۆتەکە قورسە", "The bot is slow"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            # Protected inside long text too, not only standalone.
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {text} و زۆر ماندوو بووم", "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+    def test_deepseek_texts_idioms_protected_no_leak(self):
+        text = ("بە قوربانت، ئەم پارچە قوماشە چەندە؟ دەستت خۆش، "
+                "زۆر جوانە. سەرت مەیەشێنە، من تەنها سەیری دەکەم. "
+                "لەم ساتەوە بیرت دەکەم، چونکە تۆ دوکاندارێکی "
+                "باشیت. ئەم قوماشە بە «هێمای کوردی» ناسراوە، "
+                "بپشکنە.")
+        corrected = core.correct_sorani(text).text
+        self.assertEqual(corrected, text)
+        protected, placeholders = core.protect_idioms(
+            corrected, "ckb", "en")
+        values = [v.lower() for v in placeholders.values()]
+        for expected in ("my dear", "thank you",
+                         "don't worry about it", "from now on",
+                         "i miss you", "check"):
+            self.assertIn(expected, values)
+        restored = core.restore_idioms(protected, placeholders)
+        self.assertNotIn("⟦", restored)
+        self.assertNotIn("⟧", restored)
+
+
+class GeminiBatch3Audit20261228(unittest.TestCase):
+    def test_khera_and_correct_words_preserved(self):
+        for text in ("خێرە", "ئەرێ خێرە وا بێدەنگی؟", "قەینا",
+                     "بەیانی", "حاڵم چۆنە", "چاومە بە سەر چاو"):
+            self.assertEqual(core.correct_sorani(text).text, text, text)
+        self.assertIn("خێرە", core.PROTECTED_WORDS)
+
+    def test_batch3_corrections(self):
+        cases = [("توشی کێشە بووم", "تووشی کێشە بووم"),
+                 ("ڕاست بو", "ڕاست بوو"),
+                 ("شاز بو", "شاز بو"),
+                 ("سودیکی هەیە", "سوودێکی هەیە")]
+        for text, expected in cases:
+            self.assertEqual(
+                core.correct_sorani(text).text, expected, text)
+
+    def test_batch3_natural_meanings(self):
+        cases = [
+            ("ئەرێ خێرە وا بێدەنگی؟",
+             "Hey, is everything okay? Why are you so quiet"),
+            ("قەینا", "No worries"),
+            ("زەنگم بۆ لێ بدە", "Call me"),
+            ("چاومە بە سەر چاو", "Gladly"),
+            ("بە سەر چاو", "With pleasure"),
+            ("بەیانی", "Tomorrow"),
+            ("سبەی بەیانی", "Tomorrow morning"),
+            ("بەیانی باش", "Good morning"),
+            ("حاڵم چۆنە", "How am I doing"),
+            ("دڵتەنگ مەبە", "Don't be upset"),
+            ("بە دەست خۆم نەبوو", "It was out of my control"),
+            ("هەر لە خۆیەوە داخرا", "It closed on its own"),
+            ("هیچ شتێکم بۆ سەیڤ نەکرد",
+             "It didn't save anything for me"),
+            ("ئەپدەیتە نوێیەکە", "The new update"),
+            ("بە کەڵکی هیچ نایەت", "It's completely useless now"),
+            ("بە پەلەپەل", "In a rush"),
+            ("بە سەرخۆیی", "Patiently"),
+            ("خۆم تووشی کێشە کرد", "I got myself into trouble"),
+            ("گوێم پێ نەدا", "I didn't pay attention"),
+            ("پەشیمانی دوای کار", "Regret after the fact"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {text} و زۆر ماندوو بووم", "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class LesarxoAudit20261228(unittest.TestCase):
+    def test_lesarxo_calmly_not_confused(self):
+        cases = [("لەسەرخۆ", "Calmly"),
+                 ("بە لەسەرخۆیی", "Calmly"),
+                 ("لەسەرخۆیی", "Calmly")]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دڵتەنگ مەبە، {text} هەموو شتێک ڕێک دەخەینەوە",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+        for word in ("لەسەرخۆ", "لەسەرخۆیی", "سەرخۆش", "سەربەخۆیی"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+            self.assertEqual(core.correct_sorani(word).text, word, word)
+        # Similar-looking correct words must not become calmly.
+        for text in ("ئەو سەرخۆشە", "سەربەخۆیی کوردستان"):
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            _p, placeholders = core.protect_idioms(
+                corrected, "ckb", "en")
+            self.assertFalse(any(
+                v.lower() == "calmly"
+                for v in placeholders.values()), text)
+
+class GeminiBatch4Audit20261228(unittest.TestCase):
+    def test_bashi_protected_and_certain_typos(self):
+        for text in ("بەشی", "سەیری بەشی سپام بکە", "باشی"):
+            self.assertEqual(core.correct_sorani(text).text, text, text)
+        self.assertIn("بەشی", core.PROTECTED_WORDS)
+        for text, expected in [("دەکرم", "دەکڕم"),
+                               ("شت دەکرم", "شت دەکڕم"),
+                               ("چومە", "چوومە"),
+                               ("چومە بازار", "چوومە بازار")]:
+            self.assertEqual(
+                core.correct_sorani(text).text, expected, text)
+
+    def test_batch4_natural_meanings(self):
+        cases = [
+            ("هیچ مەجالی دواخستنی نییە",
+             "There is no room for delay"),
+            ("تووشی سەرئێشە دەبین",
+             "We will run into a lot of trouble"),
+            ("کەس گوێمان لێ ناگرێت", "No one will listen to us"),
+            ("کاکە ئەم مۆبایلە بە چەندە",
+             "Brother, how much is this phone"),
+            ("تۆزێک گرانە بەخوا", "Honestly, it's a bit expensive"),
+            ("هەموو جارێک لای خۆت شت دەکرم",
+             "I always buy from you"),
+            ("کۆدەکەت بۆ نەهاتەوە", "You don't receive the code"),
+            ("سەیری بەشی سپام بکە", "Check the spam folder"),
+            ("دووبارە داوای بکەرەوە", "Request it again"),
+            ("بێتاقەتە و ڕووی تێکچووە",
+             "He is very down and looked troubled"),
+            ("پێم گوت خێرە چی بووە",
+             "I asked, is everything okay? What happened"),
+            ("هەرچەندە هەوڵ دەدەم سەری لێ دەرناکەم",
+             "No matter how hard I try, I can't figure it out"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch5Audit20261228(unittest.TestCase):
+    def test_hawala_protected_never_news(self):
+        for text in ("حەواڵە", "پارەکەم حەواڵە کرد", "هەواڵە"):
+            self.assertEqual(core.correct_sorani(text).text, text, text)
+        self.assertIn("حەواڵە", core.PROTECTED_WORDS)
+
+    def test_batch5_natural_meanings(self):
+        cases = [
+            ("سەرمات بووە", "You have caught a cold"),
+            ("خوا شیفات بدات", "May God heal you, get well soon"),
+            ("بە تەنیا پێم ناکرێت هەموو ژوورەکان بگەڕێم",
+             "I can't search all the rooms by myself"),
+            ("پارەکەم حەواڵە کرد", "I transferred the money"),
+            ("پسوڵە", "Receipt"),
+            ("پێم بڵێ داواکارییەکە لە ماوەی ٢٤ کاتژمێردا "
+             "دەگاتە دەستم؟",
+             "Tell me whether the order will reach me "
+             "within 24 hours"),
+            ("تەنها بە پەلە بەسەریدا تێمەپەڕە",
+             "Don't just rush through it"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch6Audit20261228(unittest.TestCase):
+    def test_corrections(self):
+        cases = [
+            ("ریگای ئەمڕۆ زۆر دوور بو", "ڕێگای ئەمڕۆ زۆر دوور بوو"),
+            ("سەعاتێک و نیوی پێچو", "سەعاتێک و نیوی پێچوو"),
+            ("لە فرۆکەخانە بووین", "لە فڕۆکەخانە بووین"),
+            ("شاز بو", "شاز بو"),
+        ]
+        for text, expected in cases:
+            self.assertEqual(core.correct_sorani(text).text, expected, text)
+
+    def test_batch6_natural_meanings(self):
+        cases = [
+            ("ڕێگای ئەمڕۆ زۆر دوور بوو",
+             "Today's road was very long"),
+            ("سەعاتێک و نیوی پێچوو",
+             "It took an hour and a half"),
+            ("فریای گەشتەکە کەوتین", "We caught the flight"),
+            ("جانتاکانمان تەسلیم کرد",
+             "We checked in our luggage"),
+            ("ڕووم نایەت", "I'm too embarrassed to ask"),
+            ("بە دڵ و بە گیان بە هانامەوە دێت",
+             "He wholeheartedly comes to my rescue"),
+            ("قسەم ناشکێنێت",
+             "He never turns down my request"),
+            ("لینکە نەناسراوە مەکەرەوە",
+             "Don't open the unknown link"),
+            ("هەر ئێستا", "Right now"),
+            ("پێشکەشی بکەین", "Let's present it"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch7Audit20261228(unittest.TestCase):
+    def test_batch7_natural_meanings(self):
+        cases = [
+            ("سوێر", "Salty"),
+            ("سارد بووبووەوە", "It had gone completely cold"),
+            ("چاوپۆشی لێ بکەم", "I overlook it"),
+            ("شاشەکەی جام بووە", "The screen froze"),
+            ("ڕیستارتی دەکەمەوە", "I keep restarting it"),
+            ("میمۆرییەکەی پڕ بووە", "The storage is full"),
+            ("مۆلیدە", "Generator"),
+            ("نەمپاراستبوو", "I hadn't saved it"),
+            ("سەیڤ بکەیت", "Save it"),
+            ("پێنج دەقە جارێک", "Every five minutes"),
+            ("خوو بەوە بگرە", "Make it a habit"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch8Audit20261228(unittest.TestCase):
+    def test_corrections_and_protection(self):
+        cases = [
+            ("سەیارە", "سەیارە"),
+            ("بە سەیارە بچم بۆ سەر کار", "بە سەیارە بچم بۆ سەر کار"),
+            ("تایەی پیشەوە پەنچەر بوە",
+             "تایەی پێشەوە پەنچەر بووە"),
+        ]
+        for text, expected in cases:
+            self.assertEqual(core.correct_sorani(text).text, expected, text)
+        self.assertIn("سەیارە", core.PROTECTED_WORDS)
+
+    def test_sorani_paragraph_not_kurmanji(self):
+        # جاران alone must not flip Sorani to ku (Batch 8 text 4).
+        text = ("لەم چەند ڕۆژەی دواییدا بازاڕ زۆر سست بووە و کڕیار "
+                "وەک جاران نەماوە، بەتایبەت دوای ئەوەی نرخی هەندێک "
+                "کاڵا بەرز بووەوە.")
+        self.assertEqual(core.detect_language(text), "ckb")
+        # The Badini idiom still detects as ku.
+        self.assertEqual(core.detect_language("ڕۆژێ سێ جاران"), "ku")
+
+    def test_batch8_natural_meanings(self):
+        cases = [
+            ("بەیانی زوو ویستم بچم",
+             "Early this morning, I wanted to go"),
+            ("تایەی پێشەوە پەنچەر بووە",
+             "The front tire was flat"),
+            ("بە دڵی خۆت مەیکە بە خەم",
+             "Don't take it to heart"),
+            ("هیچ شتێکی لە دڵدا نییە", "He holds no grudge"),
+            ("سبەی خۆی دێتەوە",
+             "Tomorrow he'll come back on his own"),
+            ("دەیکەمەوە", "I open/play it"),
+            ("دەنگی نایەت", "There is no sound"),
+            ("تەنها وێنەکە دەڕوات", "Only the video plays"),
+            ("بەرنامەیەکی تر", "Another app"),
+            ("کڕیار وەک جاران نەماوە",
+             "There aren't as many customers as before"),
+            ("جووڵە دەکەوێتەوە بازاڕ", "The market will pick up"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch9Audit20261228(unittest.TestCase):
+    def test_teqi_protected(self):
+        # تەقی (burst) must never become تاقی (tested).
+        text = "بۆری ئاوی چێشتخانەکە تەقی"
+        self.assertEqual(core.correct_sorani(text).text, text)
+        self.assertIn("تەقی", core.PROTECTED_WORDS)
+
+    def test_batch9_natural_meanings(self):
+        cases = [
+            ("ئەمڕۆ بەیانی", "This morning"),
+            ("بۆری تەقی", "The pipe burst"),
+            ("وەستای ئاو", "A plumber"),
+            ("دەستم بەتاڵ نییە", "I'm not free"),
+            ("لەسەرمان دەکەوێت", "It will cost us a lot"),
+            ("تاقەتی سەرئێشەم نییە",
+             "I don't have the patience for this headache"),
+            ("بڕیاری یەکلاکەرەوە", "A decisive decision"),
+            ("دەنگت دەپچڕا", "Your voice kept cutting out"),
+            ("تەڵخ", "Blurry"),
+            ("لەگەڵی ڕابێم", "Get used to it"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch10Audit20261228(unittest.TestCase):
+    def test_bird_protected(self):
+        # برد (spent) must never become پرد (bridge).
+        text = "شەوێکی درێژمان بە سەعیکردنەوە بەسەر برد"
+        self.assertEqual(core.correct_sorani(text).text, text)
+        self.assertIn("برد", core.PROTECTED_WORDS)
+
+    def test_batch10_natural_meanings(self):
+        cases = [
+            ("کارتەکەمی قووت دا", "It swallowed my card"),
+            ("نەیدایەوە", "It didn't give it back"),
+            ("پارە ڕابکێشم", "Withdraw money"),
+            ("چاوم لە ڕێگایە", "I'm anxiously waiting"),
+            ("لەسەر ئاگر دانیشتووم", "I'm on pins and needles"),
+            ("دڵم ئاو ناخواتەوە", "I won't feel relieved"),
+            ("شەحنی مۆبایلەکەم زۆر زوو دادەبەزێت",
+             "My phone's battery is draining very quickly"),
+            ("پشتەکەی گەرم دەبێت", "The back of it heats up"),
+            ("ڕیسێت", "Reset"),
+            ("خەتەکە نایەتەوە",
+             "The connection won't come back"),
+            ("کاتەکەشیان بەشی نەدەکرد",
+             "The time wasn't enough for them"),
+            ("سەعیکردن", "Studying"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch11Audit20261228(unittest.TestCase):
+    def test_batch11_words_protected(self):
+        # گەڕا (searched) -> گەڵا, چەپی (left) -> چاپی (print),
+        # خاو (slow) -> خەو (sleep): correct words, never changed.
+        for text in ("بەدوای ماڵەکەماندا گەڕا",
+                     "تەنها لای چەپی ئیش دەکات",
+                     "کۆمپیوتەرەکە زۆر خاو بووەتەوە"):
+            self.assertEqual(core.correct_sorani(text).text, text)
+        for word in ("گەڕا", "چەپی", "خاو"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+        # مالەکەماندا (plain ل) is the typo; ماڵ is the house.
+        self.assertEqual(
+            core.correct_sorani("بەدوای مالەکەماندا گەڕا").text,
+            "بەدوای ماڵەکەماندا گەڕا")
+
+    def test_batch11_natural_meanings(self):
+        cases = [
+            ("بەدوای ماڵەکەماندا گەڕا", "Searched for our house"),
+            ("شتەکەم لێ وەرگرت",
+             "I picked up the order from him"),
+            ("دەرگای ماڵی لەسەر پشتە",
+             "His door is always open"),
+            ("دڵی ڕازی بکەیتەوە", "Win him back"),
+            ("سەماعە", "Headphones"),
+            ("پەیوەست نابێت", "It won't connect"),
+            ("شەحنی پڕە", "It's fully charged"),
+            ("لای چەپی", "The left side"),
+            ("هارد دەنگێکی نامۆ",
+             "Hard drive making a strange noise"),
+            ("لەکار بکەوێت", "Fail"),
+            ("خاو بووەتەوە", "Has become very slow"),
+            ("گواستنەوە", "Transferring"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch12Audit20261228(unittest.TestCase):
+    def test_print_protected(self):
+        # پرینت (print) must never become برینت.
+        text = "ویستم ئەم فایلە پی دی ئێفە پرینت بکەم"
+        self.assertEqual(core.correct_sorani(text).text, text)
+        self.assertIn("پرینت", core.PROTECTED_WORDS)
+
+    def test_batch12_natural_meanings(self):
+        cases = [
+            ("لە نۆرەدا وەستام", "I waited in line"),
+            ("حەبەکانمان نەماوە", "We are out of the pills"),
+            ("سبەی دێتەوە",
+             "It will be back in stock tomorrow"),
+            ("ئامۆژگاریی دەکەم بە گوێم ناکات",
+             "I advise him, but he doesn't listen to me"),
+            ("بە قسەی خۆی دەکات",
+             "He does whatever he wants"),
+            ("پەشیمانی دادی نەدات",
+             "Regret won't do any good"),
+            ("کاغەزی تێدا گیراوە", "There is a paper jam"),
+            ("مەرەکەبەکە تەواو بووە", "It ran out of ink"),
+            ("مەرەکەب", "Ink"),
+            ("فلاش", "Flash drive"),
+            ("مەکتەبە", "Print shop"),
+            ("گوشاری لەسەر نابێت",
+             "Won't be under pressure"),
+            ("کاتمان بۆ دەگەڕێتەوە",
+             "It will save us time"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch13Audit20261228(unittest.TestCase):
+    def test_batch13_words_protected(self):
+        # قوڕ (mud) -> قۆڵ (sleeve), جادە (road) -> چادا: flips.
+        for text in ("هەموو کۆڵانەکەمان بووبوو بە قوڕ و ئاو",
+                     "لەسەر جادە سەرەکییەکە قەرەباڵغییەکی وا هەبوو",
+                     "قۆڵەکانیشی درێژن"):
+            self.assertEqual(core.correct_sorani(text).text, text)
+        for word in ("قوڕ", "جادە"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+        # Plain-ل typos are corrected to ڵ.
+        self.assertEqual(
+            core.correct_sorani("کۆلانەکەمان بوبو بە قوڕ").text,
+            "کۆڵانەکەمان بووبوو بە قوڕ")
+        self.assertEqual(
+            core.correct_sorani("قۆلەکانیشی درێژن").text,
+            "قۆڵەکانیشی درێژن")
+
+    def test_batch13_natural_meanings(self):
+        cases = [
+            ("قوڕ", "Mud"),
+            ("کۆڵان", "Street"),
+            ("سپلیت", "AC"),
+            ("وەستاکە", "The technician"),  # Batch15: bare وەستا = stopped
+            ("دەرفەتم نییە", "I'm not available"),
+            ("لە سەرمادا ڕەق دەبینەوە", "We'll freeze to death"),
+            ("قەرەباڵغی جادە", "Heavy traffic"),
+            ("نەدەجوڵایەوە", "It wasn't moving"),
+            ("داوای لێبوردنم لێ کرد", "I apologized to him"),
+            ("دڵت لای ئەوە نەبێت", "Don't worry about it"),
+            ("چاکەت", "Jacket"),
+            ("تەسک", "Tight"),
+            ("قۆڵ", "Sleeves"),
+            ("پارەکەشت بۆ بگێڕینەوە", "Refund your money"),
+            ("شتێکی ترم لە جیاتی هەڵگرت",
+             "I picked something else instead"),
+            ("ئینستاگرام", "Instagram"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch14Audit20261228(unittest.TestCase):
+    def test_batch14_words_protected(self):
+        # گەڕان (searching) -> گەڵان: meaning flip, same class as
+        # گەڕا -> گەڵا. Protect it and its derivatives.
+        for text in ("وەک گەڕان بەدوای دەرزییەکدا وایە لەناو کایەدا",
+                     "گەڕانەوە بۆ ماڵەوە",
+                     "دەگەڕێم بەدوای کلیلەکاندا"):
+            self.assertEqual(core.correct_sorani(text).text, text)
+        for word in ("گەڕان", "گەڕانەوە", "دەگەڕێم"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+
+    def test_batch14_natural_meanings(self):
+        cases = [
+            ("گەڕان بەدوای دەرزی لەناو کا",
+             "Looking for a needle in a haystack"),
+            ("دەست لەسەر دەست دابنێین", "Sit idly by"),
+            ("قۆڵی لێ هەڵماڵین",
+             "Roll up our sleeves and get to work"),
+            ("دەتکرێتەوە", "You can open it"),
+            ("لینکەکەم بۆ ناردیت", "I sent you the link"),
+            ("گووگڵ درایڤ", "Google Drive"),
+            ("کەلوپەل", "Belongings"),
+            ("خاوەن خانوو", "Landlord"),
+            ("کۆکردنەوەی ناوماڵ", "Packing up the house"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class HourlyBatch13Leftover20261228(unittest.TestCase):
+    def test_missed_typos_corrected(self):
+        cases = [
+            ("بارانیکی زۆر بەخور باری", "بارانێکی زۆر بەخوڕ باری"),
+            ("کۆلانەکەمان بوبو بە قوڕ", "کۆڵانەکەمان بووبوو بە قوڕ"),
+            ("ئەگەر زوبەزوو چارەیەک نەدۆزینەوە",
+             "ئەگەر زووبەزوو چارەیەک نەدۆزینەوە"),
+            ("قەرەبالغیەکی وا هەبو", "قەرەباڵغییەکی وا هەبوو"),
+            ("هەر نەدەجولایەوە", "هەر نەدەجوڵایەوە"),
+            ("شەوی رابردو", "شەوی ڕابردوو"),
+            ("تەواو تێکچون", "تەواو تێکچوون"),
+            ("هەفتەی پێشو کری", "هەفتەی پێشوو کڕی"),
+            ("بیگۆرمەوە بگێرینەوە", "بیگۆڕمەوە بگێڕینەوە"),
+        ]
+        for text, expected in cases:
+            self.assertEqual(core.correct_sorani(text).text, expected, text)
+
+    def test_correct_words_never_mangled(self):
+        # کەچی (but/yet) was fuzzy-"corrected" to گەچی; قوڕ/جادە too.
+        for text in ("کەچی فرۆشیارەکە گوتی", "هەموو کۆڵانەکەمان "
+                     "بووبوو بە قوڕ و ئاو", "لەسەر جادە سەرەکییەکە"):
+            self.assertEqual(core.correct_sorani(text).text, text)
+        self.assertIn("کەچی", core.PROTECTED_WORDS)
+
+    def test_long_text_meanings(self):
+        cases = [
+            ("بارانێکی زۆر بەخوڕ باری", "Heavy rain was pouring down"),
+            ("ڕەنگە سبەی نیوەڕۆ بێم سەیری بکەم",
+             "He might come by tomorrow at noon to take a look"),
+            ("ئەگەر زووبەزوو چارەیەک نەدۆزینەوە",
+             "If we don't find a quick fix"),
+            ("لە ناو سەیارەدا گیرم خوارد", "I was stuck in the car"),
+            ("قەینا گرنگ ئەوەیە بە سەلامەتی گەیشتیت",
+             "No worries, what's important is that you arrived safely"),
+            ("نووسینەکانی سەر شاشەکەش تەواو تێکچوون",
+             "The on-screen text got completely messed up"),
+            ("بە شێوەیەکی تر ئەپلۆدم کردەوە",
+             "I re-uploaded it in a different way"),
+            ("چاکەتێکی جوانم لە مۆڵەکە کڕی",
+             "I bought a nice jacket at the mall"),
+            ("تا بە قەبارەیەکی گەورەتر بیگۆڕمەوە",
+             "To exchange it for a larger size"),
+            ("ئەو ڕەنگەمان تەنها یەک دانە مابوو",
+             "They only had one left in that color"),
+            ("ناتوانین پارەکەشت بۆ بگێڕینەوە",
+             "We can't refund your money"),
+            ("داوەتی کردبووم", "Had invited me"),
+            ("هەر هەمان کێشەی هەبوو",
+             "It still had the same problem"),
+            ("ئەمڕۆ بردمەوە تا بە قەبارەیەکی گەورەتر بیگۆڕمەوە",
+             "Today I took it back to exchange it for a larger size"),
+            ("کەچی فرۆشیارەکە گوتی", "But the salesperson said"),
+            ("دوێنێ ئێوارە هاوڕێکەم داوەتی کردبووم بۆ خواردنی "
+             "ئێوارە لە دەرەوە",
+             "Last night, my friend invited me out for dinner"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+
+
+
+class GeminiBatch15Audit20261228(unittest.TestCase):
+    def test_westa_verb_vs_noun(self):
+        # CRITICAL regression: bare وەستا (stopped, verb) became
+        # "technician"; only وەستایەک/وەستاکە (noun) is technician.
+        cases = [
+            ("لە نیوەی ڕێگادا وەستا", "Stopped halfway through"),
+            ("وەستا", "It stopped"),
+            ("لە سەدا حەفتادا وەستا", "It got stuck at 70%"),
+            ("وەستایەک", "A technician"),
+            ("وەستاکە", "The technician"),
+            ("داوای وەستایەک بکەم", "Call a technician"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+        _p, placeholders = core.protect_idioms(
+            "غەسالەکە لە نیوەی ڕێگادا وەستا و دەرگاکەی نەدەکرایەوە",
+            "ckb", "en")
+        self.assertNotIn("technician",
+                         [v.lower() for v in placeholders.values()])
+
+    def test_batch15_words_protected(self):
+        # تیر (arrow) -> تێر, سەدا (percent) -> سەدە: meaning flips.
+        for text in ("بە یەک تیر دوو نیشان دەپێکین",
+                     "لە سەدا حەفتادا وەستا"):
+            self.assertEqual(core.correct_sorani(text).text, text)
+        for word in ("تیر", "سەدا"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+
+    def test_batch15_natural_meanings(self):
+        cases = [
+            ("غەسالە", "Washing machine"),
+            ("بە یەک تیر دوو نیشان دەپێکین",
+             "We'll kill two birds with one stone"),
+            ("ئەگەر دوودڵ بین", "If we hesitate"),
+            ("لاپتۆپەکە خەتەکە نابینێت",
+             "The laptop doesn't see the network"),
+            ("سەرم لەم ئامێرانە دەرناچێت",
+             "I don't know anything about these appliances"),
+            ("شڵەژابووم", "I was nervous"),
+            ("وەردەگیرێم", "I'll get hired"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+class GeminiBatch16Audit20261228(unittest.TestCase):
+    def test_khorra_protected(self):
+        # خۆڕا (for nothing) -> خۆرە (sun) was a meaning flip.
+        self.assertIn("خۆڕا", core.PROTECTED_WORDS)
+        for text in ("لە خۆڕا خۆت ماندوو مەکە", "خۆڕا"):
+            self.assertEqual(core.correct_sorani(text).text, text)
+
+    def test_batch16_natural_meanings(self):
+        cases = [
+            ("لە خۆڕا خۆت ماندوو مەکە",
+             "Don't exhaust yourself for nothing"),
+            ("لە خۆڕا", "For nothing"),
+            ("حەجزەکەتان لە سیستەمدا دەرناکەوێت",
+             "Your reservation isn't showing up in the system"),
+            ("حەجز", "Reservation"),
+            ("کۆدی دڵنیاییەکە بە کورتەنامە بۆ مۆبایلەکەم نایەت",
+             "The verification code isn't coming to my phone by SMS"),
+            ("کۆدی دڵنیایی", "Verification code"),
+            ("کورتەنامە", "SMS text message"),
+            ("سێرڤەری بانکەکە ڕاوەستاوە",
+             "The bank's server is down"),
+            ("پلانێکی ڕێکوپێک", "A solid, well-organized plan"),
+            ("بە ئەپەکە پارە بنێرم", "Send money via the app"),
+            ("کۆکردنەوەی پارە", "Saving up money"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+class GeminiBatch17Audit20261228(unittest.TestCase):
+    def test_hend_protected(self):
+        # هەند (بە هەند وەرگرتن = take seriously) -> هەندێ lost
+        # the meaning entirely.
+        self.assertIn("هەند", core.PROTECTED_WORDS)
+        for text in ("هەند", "بە هەند وەرمەگرە",
+                     "قسەی ئەوانە بە هەند وەرمەگرە"):
+            self.assertEqual(core.correct_sorani(text).text, text)
+        # مامەلە (plain ل) is a certain typo of مامەڵە.
+        self.assertEqual(
+            core.correct_sorani("مامەلەکەم").text, "مامەڵەکەم")
+
+    def test_batch17_natural_meanings(self):
+        cases = [
+            ("نۆرەم هات", "It was my turn"),
+            ("کە نۆرەم هات", "When it was my turn"),
+            ("نۆرە بگرمەوە", "Get back in line"),
+            ("دووبارە لە سەرەتاوە نۆرە بگرمەوە",
+             "Get back in line from the beginning"),
+            ("مامەڵە", "Paperwork"),
+            ("مامەڵەکەم تەواو بکەم", "Finish my paperwork"),
+            ("بە هاناتەوە دێن", "Come to your aid"),
+            ("بە پەنجەی دەست دەژمێردرێن",
+             "Can be counted on one hand"),
+            ("بە هەند وەرمەگرە", "Don't take it seriously"),
+            ("قسەی ئەوانە بە هەند وەرمەگرە",
+             "Don't take seriously the words of those people"),
+            ("لە پشتەوە قسەت پێ دەڵێن",
+             "They talk behind your back"),
+            ("دوگمە گیراون", "The keys are stuck"),
+            ("چەند دوگمەیەکی کیبۆردەکەشم گیراون",
+             "A few keys on my keyboard are stuck"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+
+class GeminiBatch18Audit20261228(unittest.TestCase):
+    def test_batch18_corrections_and_detection(self):
+        # هەلەیان (plain ل) read as opportunity; بگۆرن (plain ر)
+        # never corrected; بەیانیی stripped to بەیانی.
+        self.assertEqual(
+            core.correct_sorani("هەلەیان").text, "هەڵەیان")
+        self.assertEqual(
+            core.correct_sorani("بگۆرن").text, "بگۆڕن")
+        self.assertEqual(
+            core.correct_sorani("کردبو").text, "کردبوو")
+        self.assertIn("بەیانیی", core.PROTECTED_WORDS)
+        for text in ("بەیانیی ئەمڕۆ", "تەمومژ", "پاوەربانک"):
+            self.assertEqual(core.correct_sorani(text).text, text)
+        # حەز alone made plain Sorani detect as ku (Badini),
+        # flipping the reply direction; Badini حەز دکەم stays ku.
+        sorani = ("خەڵکی ئێرە زۆر حەز دەکەن نان و پیاز بە شتە "
+                  "بچووکەکانەوە بخۆن و گەورەی بکەن، بەڵام تۆ "
+                  "گوێیان مەدەرێ چونکە تەنها چاویان بە "
+                  "سەرکەوتنەکانت هەڵنایەت و دەیانەوێت لە بن "
+                  "پەردەوە کۆسپت بۆ دروست بکەن.")
+        self.assertEqual(core.detect_language(sorani), "ckb")
+        self.assertEqual(core.detect_language("ئەز حەز دکەم"), "ku")
+        self.assertEqual(core.detect_language("حەز دەکەم"), "ckb")
+
+    def test_batch18_natural_meanings(self):
+        cases = [
+            ("هەڵەیان لە داواکارییەکەماندا کردبوو",
+             "They had gotten our order wrong"),
+            ("چاوەڕێی خواردنەکەمان کرد", "We waited for our food"),
+            ("تا بۆمان بگۆڕن", "To replace it for us"),
+            ("بۆمان بگۆڕن", "Replace it for us"),
+            ("نان و پیاز بە شتە بچووکەکانەوە بخۆن و گەورەی بکەن",
+             "Love to exaggerate small things and blow them out "
+             "of proportion"),
+            ("گوێیان مەدەرێ", "Don't pay attention to them"),
+            ("چاویان بە سەرکەوتنەکانت هەڵنایەت",
+             "They are jealous of your success"),
+            ("لە بن پەردەوە کۆسپت بۆ دروست بکەن",
+             "Secretly create obstacles for you"),
+            ("بەیانیی ئەمڕۆ", "This morning"),
+            ("بەهۆی تەمومژێکی چڕەوە", "Due to dense fog"),
+            ("تەمومژ", "Fog"),
+            ("پاوەربانک", "Power bank"),
+            ("پاوەربانکەکەشم", "My power bank"),
+            ("شەحن ناگرێت", "Doesn't hold a charge"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+class GeminiBatch19Audit20261228(unittest.TestCase):
+    def test_batch19_corrections(self):
+        # درزی (crack) was fuzzy-"corrected" to دەرزی (needle).
+        for word in ("درز", "درزی", "پسوولە", "کاشێر", "لەمس",
+                     "شاشەکەی درزی برد"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("درز", "درزی"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+
+    def test_batch19_natural_meanings(self):
+        cases = [
+            ("پسوولەکەم", "My receipt"),
+            ("پسوولەکەی", "The receipt"),
+            ("پسوولە", "Receipt"),
+            ("کاشێرەکە", "The cashier"),
+            ("کاشێر", "Cashier"),
+            ("نرخی دوو شتی بە هەڵە دوو جار حساب کردبوو",
+             "Had accidentally double-charged me for two items"),
+            ("پسوولەکەی پیشان بدەم", "Show them the receipt"),
+            ("پارە زیادەکەم بۆ بگێڕنەوە",
+             "Refund the extra money to me"),
+            ("هیچ بەسەر خۆیدا نەهێنا", "He didn't let it show"),
+            ("ئاگرەکە خۆشتر بکەن", "Add fuel to the fire"),
+            ("شاشەکەی درزی برد", "The screen cracked"),
+            ("بەشی خوارەوەی لەمسەکەی",
+             "The bottom part of the touchscreen"),
+            ("لەمس", "Touchscreen"),
+            ("لە یەکەم وانەدا", "In the first lesson"),
+            ("یەکەم وانە", "The first lesson"),
+            ("ئاستم بەرەوپێش دەچێت", "My level is improving"),
+            ("ڕۆژ بە ڕۆژ ئاستم بەرەوپێش دەچێت",
+             "My level is improving day by day"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch20Audit20261228(unittest.TestCase):
+    def test_batch20_corrections(self):
+        # شەیر (share) was fuzzy-"corrected" to شیر (milk), giving
+        # "trying to milk my screen"; دوانیوەڕۆ lost its ڕ.
+        for word in ("شەیر", "فیتەر", "فیتەرەکە", "دوانیوەڕۆ",
+                     "دوانیوەرۆ", "شاشەکەم شەیر بکەم",
+                     "خۆت لە گێلی مەدە", "بە هەڵواسراوی",
+                     "بەکارهێنەران ڕەخنەیان هەبوو"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("شەیر", "فیتەر", "دوانیوەڕۆ"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+        # شیر (milk) is a different correct word, still itself.
+        self.assertEqual(core.correct_sorani("شیر").text, "شیر")
+        self.assertEqual(
+            core.phrase_translate("شیر", "ckb", "en"), "Milk")
+
+    def test_batch20_natural_meanings(self):
+        cases = [
+            ("شەیر", "Share"),
+            ("شاشەکەم شەیر بکەم", "Share my screen"),
+            ("کاتێک ویستم شاشەکەم شەیر بکەم",
+             "When I tried to share my screen"),
+            ("فیتەر", "Mechanic"),
+            ("فیتەرەکە", "The mechanic"),
+            ("تەلەفۆنم بۆ فیتەرەکە کرد", "I called the mechanic"),
+            ("دوانیوەڕۆ", "Afternoon"),
+            ("دوانیوەرۆ", "Afternoon"),
+            ("گوتی تا دوانیوەڕۆ ناتوانم بێم",
+             "He said he couldn't make it until the afternoon"),
+            ("گوتی تا دوانیوەرۆ ناتوانم بێم",
+             "He said he couldn't make it until the afternoon"),
+            ("خۆت لە گێلی مەدە", "Don't play dumb"),
+            ("بەخوا خۆت لە گێلی مەدە",
+             "Honestly, don't play dumb"),
+            ("بە هەڵواسراوی دەمێنێتەوە",
+             "Will remain unresolved"),
+            ("بە هەڵواسراوی", "Unresolved"),
+            ("ئەم کێشەیە هەر بە هەڵواسراوی دەمێنێتەوە",
+             "This problem will remain unresolved"),
+            ("بە مۆبایل بەشداریم کرد", "I joined from my phone"),
+            ("بەکارهێنەران ڕەخنەیان هەبوو",
+             "Users have criticism"),
+            ("تایەی پێشەوەی سەیارەکەم پەنچەر بووە",
+             "The front tire of my car was flat"),
+            ("تایەی پێشەوە پەنچەر بووە", "The front tire was flat"),
+            ("بە یەک دەست چەپڵە لێ نادرێت",
+             "You can't clap with one hand"),
+            ("مایکرۆفۆنەکەم لەکار کەوت",
+             "My microphone stopped working"),
+            ("دڵگران مەبن", "Don't get discouraged"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch21Audit20261228(unittest.TestCase):
+    def test_batch21_corrections(self):
+        # سەرتاشخانە/سەرتاش, پشکنی, بۆیاخ are correct everyday words;
+        # the corrector must never touch them or their companions.
+        for word in ("سەرتاشخانە", "سەرتاش", "سەرتاشەکە",
+                     "پەتی ئارامیم پچڕا",
+                     "خۆی لە بەرپرسیارێتی دەدزێتەوە",
+                     "کێبڵەکانیم پشکنی", "بۆیاخەکەی هەڵدەوەرین",
+                     "بابەتەکە دەگۆڕێت", "لە بەیانییەوە",
+                     "لە کاتی دیاریکراو"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("سەرتاشخانە", "سەرتاش", "پشکنی", "بۆیاخ",
+                     "هەڵدەوەرین", "بەیانییەوە"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+
+    def test_batch21_natural_meanings(self):
+        cases = [
+            ("سەرتاشخانە", "Barbershop"),
+            ("سەرتاش", "Barber"),
+            ("سەرتاشەکە", "The barber"),
+            ("چوم بۆ سەرتاشخانە", "I went to the barbershop"),
+            ("سەرتاشەکە زۆر بە پەلە بو",
+             "The barber was in a big hurry"),
+            ("پەتی ئارامیم پچڕا", "I've lost my patience"),
+            ("بەخوا ئیتر پەتی ئارامیم پچڕا",
+             "Honestly, I've lost my patience"),
+            ("بەرگەی ئەم هەموو بیانووە ناگرم",
+             "I can't put up with all these excuses"),
+            ("خۆی لە بەرپرسیارێتی دەدزێتەوە",
+             "He avoids responsibility"),
+            ("بابەتەکە دەگۆڕێت", "He changes the subject"),
+            ("یەکسەر بابەتەکە دەگۆڕێت",
+             "He immediately changes the subject"),
+            ("لە بەیانییەوە", "Since this morning"),
+            ("کێبڵەکانیم پشکنی", "I checked the cables"),
+            ("پشکنی", "Checked"),
+            ("بۆیاخ", "Paint"),
+            ("بۆیاخەکەی هەڵدەوەرین", "The paint was peeling off"),
+            ("هەڵدەوەرین", "Peeling off"),
+            ("دیوارەکان شێیان هەڵدەگرت",
+             "The walls were absorbing moisture"),
+            ("لە کاتی دیاریکراو", "Than scheduled"),
+            ("زیاتر لە کاتی دیاریکراو", "Longer than scheduled"),
+            ("دوو هەفتە زیاتر لە کاتی دیاریکراو درێژەی کێشا",
+             "Took two weeks longer than scheduled"),
+            ("کێشەکە لە کۆمپانیاکەوەیە",
+             "The problem is on the company's end"),
+            ("کڵاو لەسەر بکەم تا کەمێک دێتەوە",
+             "Wear a hat until it grows back a bit"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch22Audit20261228(unittest.TestCase):
+    def test_batch22_corrections(self):
+        # گۆڕ (grave) was fuzzy-"corrected" to گۆڵ (goal/flower);
+        # it and its companions are correct words, never touched.
+        # گۆڵ itself must also stay گۆڵ.
+        for word in ("گۆڕ", "گۆڵ",
+                     "بە دەستی خۆی گۆڕ بۆ خۆی هەڵدەکەنێت",
+                     "لە مێشێک گامێشێک دروست دەکات",
+                     "دەکەوێتە سەر دووڕیانێکی سەخت",
+                     "دیمەنی خۆرهەڵاتن",
+                     "هەموو ماندووبوونەکەت لەبیر دەباتەوە",
+                     "کۆنترۆڵی تیڤی",
+                     "کۆنترۆڵی تەلەفزیۆنە زیرەکەکەمان"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("گۆڕ", "مێشێک", "گامێشێک", "دووڕیانێکی",
+                     "خۆرهەڵاتن", "ماندووبوونەکەت", "کۆنترۆڵ"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+
+    def test_batch22_natural_meanings(self):
+        cases = [
+            ("گۆڕ", "Grave"),
+            ("گۆڕ بۆ خۆی هەڵدەکەنێت", "Dig his own grave"),
+            ("بە دەستی خۆی گۆڕ بۆ خۆی هەڵدەکەنێت",
+             "He's going to dig his own grave"),
+            ("لە مێشێک گامێشێک دروست دەکات",
+             "Makes a mountain out of a molehill"),
+            ("دەکەوێتە سەر دووڕیانێکی سەخت",
+             "Will find himself at a difficult crossroads"),
+            ("دووڕیانێکی سەخت", "A difficult crossroads"),
+            ("دووڕیان", "Crossroads"),
+            ("دیمەنی خۆرهەڵاتن", "The view of the sunrise"),
+            ("خۆرهەڵاتن", "Sunrise"),
+            ("هەموو ماندووبوونەکەت لەبیر دەباتەوە",
+             "Will make you forget all your exhaustion"),
+            ("ماندووبوونەکەت لەبیر دەباتەوە",
+             "Make you forget your exhaustion"),
+            ("کۆنترۆڵی تیڤی", "TV remote"),
+            ("کۆنترۆڵی تەلەفزیۆن", "TV remote"),
+            ("کۆنترۆڵی تەلەفزیۆنە زیرەکەکەمان",
+             "Our smart TV remote"),
+            ("کۆنترۆڵەکە", "The remote"),
+            ("پەیوەندییەکە دەپچڕێت", "The connection drops"),
+            ("ئاوی پێویستتان", "Enough water"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch23Audit20261228(unittest.TestCase):
+    def test_batch23_corrections(self):
+        # کۆنێکت (connects) was fuzzy-"corrected" to کونێکت
+        # (hole-like); it and its companions are correct words,
+        # never touched. کون (hole) itself must also stay کون.
+        for word in ("کۆنێکت", "کون", "گیر", "زیپەکە گیر بووە",
+                     "تەنها لای ڕاستی کۆنێکت دەبێت و لای چەپی "
+                     "هیچ دەنگی نایەت",
+                     "تا بەیانی خەوم لێ نەکەوت",
+                     "دەرمانەکەیان لا نەبوو",
+                     "خۆڵ دەکەنە چاوت",
+                     "سەیارەیەکی دەستی دووی خاوێن",
+                     "پێشانگاکانی سەیارە",
+                     "مەکینە و گێڕەکەی",
+                     "تایەکانی پێشەوەی نوێ بکەیتەوە",
+                     "هێدفۆنە بلوتوسە نوێیەکەم"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("کۆنێکت", "بلوتوس", "هێدفۆنە", "پچڕپچڕی",
+                     "دەرمانەکەیان", "دەکەنە", "گێڕ", "مەکینە",
+                     "تایەکانی", "پێشانگاکانی"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+
+    def test_batch23_natural_meanings(self):
+        cases = [
+            ("تا بەیانی خەوم لێ نەکەوت",
+             "I couldn't sleep until morning"),
+            ("خەوم لێ نەکەوت", "I couldn't sleep"),
+            ("دەرمانەکەیان لا نەبوو",
+             "They didn't have the medicine"),
+            ("دەرمانەکەیان لا نییە",
+             "They don't have the medicine"),
+            ("خۆڵ دەکەنە چاوت",
+             "They're trying to pull the wool over your eyes"),
+            ("سەیارەیەکی دەستی دووی خاوێن", "A clean used car"),
+            ("سەیارەیەکی دەستی دوو", "A used car"),
+            ("دەستی دوو", "Second-hand"),
+            ("پێشانگاکانی سەیارە", "Car dealerships"),
+            ("پێشانگای سەیارە", "Car dealership"),
+            ("مەکینە و گێڕەکەی", "The engine and the gearbox"),
+            ("گێڕەکەی", "The gearbox"),
+            ("گێڕ", "Gearbox"),
+            ("تایەکانی پێشەوەی نوێ بکەیتەوە",
+             "Replace the front tires"),
+            ("تایە نوێ بکەیتەوە", "Replace the tires"),
+            ("هێدفۆنە بلوتوسە نوێیەکەم",
+             "My new Bluetooth headphones"),
+            ("بلوتوس", "Bluetooth"),
+            ("تەنها لای ڕاستی کۆنێکت دەبێت",
+             "Only the right side connects"),
+            ("لای چەپی هیچ دەنگی نایەت",
+             "There's no sound at all from the left side"),
+            ("کۆنێکت دەبێت", "Connects"),
+            ("ئەگەر ئێستا بڕیارێکی یەکلاکەرەوە نەدەیت",
+             "If you don't make a decisive decision now"),
+            ("کاتت پێ بکوژن", "Waste your time"),
+            ("دەماری ددانەکەت دەربهێنین", "Do a root canal"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ شەو {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch24Audit20261228(unittest.TestCase):
+    def test_batch24_corrections(self):
+        # پەست (upset) was fuzzy-"corrected" to پاست; نەمامچاندن/
+        # نەمام (tree-planting/sapling) read as نەمان ("killing
+        # 500 people"), خەیات (tailor) as خەیاڵ (fantasy), قات
+        # (suit) as "layer". They are correct words, never touched;
+        # پاست/خەیاڵ/نەمان themselves must also stay as they are.
+        for word in ("پەست", "پاست", "خەیاڵ", "نەمان", "نەماوە",
+                     "زۆر پەست بووم چونکە سبەی ئاهەنگەکەم هەیە",
+                     "قاتێکم برد بۆ لای خەیاتەکە",
+                     "قسەکانم بە هەوادا دەچن",
+                     "تەڕ و وشک پێکەوە بسووتێنێت",
+                     "فلاش میمۆرییەکەم دەخەمە ناو کۆمپیوتەرەکەوە",
+                     "هەڵمەتێکی فراوانی نەمامچاندنمان ڕێک خست",
+                     "زیاتر لە پێنج سەد نەماممان ناشت",
+                     "چاندنی نەمامەکان"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("پەست", "نەمامچاندن", "نەمام", "خەیات",
+                     "خەیاتەکە", "قات", "قاتێکم", "قسەکانم",
+                     "هەوادا", "تەڕ", "وشک", "بسووتێنێت",
+                     "میمۆرییەکەم", "ئاهەنگەکەم"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+
+    def test_batch24_natural_meanings(self):
+        cases = [
+            ("پەست", "Upset"),
+            ("پەست بووم", "I was upset"),
+            ("زۆر پەست بووم", "I was very upset"),
+            ("نەمامچاندن", "Tree planting"),
+            ("هەڵمەتی نەمامچاندن", "A tree-planting campaign"),
+            ("هەڵمەتێکی فراوانی نەمامچاندن",
+             "A large tree-planting campaign"),
+            ("نەمام", "Sapling"),
+            ("نەمامەکان", "The saplings"),
+            ("چاندنی نەمامەکان", "Planting the saplings"),
+            ("زیاتر لە پێنج سەد نەماممان ناشت",
+             "We planted more than five hundred saplings"),
+            ("خەیات", "Tailor"),
+            ("خەیاتەکە", "The tailor"),
+            ("قات", "Suit"),
+            ("قاتێک", "A suit"),
+            ("قاتێکم برد بۆ لای خەیاتەکە",
+             "I took a suit to the tailor"),
+            ("کەمێک تەسکی بکاتەوە", "Take it in a bit"),
+            ("پانتۆڵەکەی کورت بکاتەوە", "Shorten the pants"),
+            ("قسەکانم بە هەوادا دەچن",
+             "My words fall on deaf ears"),
+            ("تەڕ و وشک پێکەوە بسووتێنێت",
+             "Will ruin everything"),
+            ("بەم بڕیارە هەڵەشەیە تەڕ و وشک پێکەوە بسووتێنێت",
+             "This rash decision will ruin everything"),
+            ("فلاش میمۆری", "Flash drive"),
+            ("فلاش میمۆرییەکەم", "My flash drive"),
+            ("کاتێک فلاش میمۆرییەکەم دەخەمە ناو کۆمپیوتەرەکەوە",
+             "When I plug my flash drive into the computer"),
+            ("نایخوێنێتەوە", "It isn't recognized"),
+            ("سبەی ئاهەنگەکەم هەیە",
+             "I have the party tomorrow"),
+            ("چاوەڕێی هەواڵەکەم", "I am waiting for the news"),
+            ("هێشتا دەستی لێ نەداوە",
+             "He still hadn't touched it"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch25Audit20261228(unittest.TestCase):
+    def test_batch25_corrections(self):
+        # بری (instead of) was fuzzy-"corrected" to بڕی and جیا
+        # (separately) to چیا (mountain), reversing both clauses.
+        # They are correct words, never touched; بڕی/چیا themselves
+        # must also stay as they are.
+        for word in ("بری", "بڕی", "جیا", "چیا",
+                     "لە بری ئەوەی پارەکەت بە شتی بێسوودەوە سەرف بکەیت",
+                     "شتە شووشەیی و ناسکەکان بە جیا بپێچنەوە",
+                     "چاکەتێکی سپیم برد بۆ وشکەشۆر",
+                     "پەڵەی قاوەکەی سەری لاببەن",
+                     "قۆپچەیەکیشی لێ بووەتەوە",
+                     "بەخۆڕایی دووبارە بۆت دەشۆینەوە",
+                     "بە قەدەر بەڕەی خۆت پێ ڕانەکێشیت",
+                     "پانکەکەی دەنگێکی بەرزی لێوە دێت",
+                     "کۆمپانیای گواستنەوەکە"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("بری", "جیا", "چاکەتێکی", "سپیم", "وشکەشۆر",
+                     "پەڵەی", "قۆپچە", "بەخۆڕایی", "دەدوورینەوە",
+                     "بەڕەی", "ڕانەکێشیت", "پانکە", "گواستنەوە",
+                     "ناسک"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+
+    def test_batch25_natural_meanings(self):
+        cases = [
+            ("چاکەتێکی سپیم", "My white jacket"),
+            ("چاکەتێکی سپیم برد بۆ وشکەشۆر",
+             "I took my white jacket to the dry cleaner's"),
+            ("وشکەشۆر", "Dry cleaner's"),
+            ("پەڵەی قاوە", "Coffee stain"),
+            ("پەڵەی قاوەکەی سەری", "The coffee stain on it"),
+            ("قۆپچە لێ بووەتەوە", "A button came off"),
+            ("بەخۆڕایی", "For free"),
+            ("دەدوورینەوە", "Sew it back on"),
+            ("قۆپچەکەشی بۆ دەدوورینەوە",
+             "And sew the button back on for you"),
+            ("بە قەدەر بەڕەی خۆت پێ ڕانەکێشیت",
+             "You don't live within your means"),
+            ("ئەگەر بە قەدەر بەڕەی خۆت پێ ڕانەکێشیت",
+             "If you don't live within your means"),
+            ("لە بری ئەوەی", "Instead of"),
+            ("لە بری ئەوەی پارەکەت بە شتی بێسوودەوە سەرف بکەیت، وەبەرهێنانی پێوە بکە",
+             "Instead of spending your money on useless things, invest it"),
+            ("بە جیا", "Separately"),
+            ("شتە شووشەیی و ناسکەکان بە جیا بپێچنەوە",
+             "Wrap the glass and fragile items separately"),
+            ("پانکە", "Fan"),
+            ("پانکەکەی دەنگێکی بەرزی لێوە دێت",
+             "The fan is making a loud noise"),
+            ("کۆمپانیای گواستنەوە", "Moving company"),
+            ("ناسک", "Fragile"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch26Audit20261228(unittest.TestCase):
+    def test_batch26_corrections(self):
+        # Batch 26 words are correct colloquial forms; the corrector
+        # must never touch them (بەردەرگا was read as "quarry",
+        # هاوسێکان as "colleagues", زبڵ dropped entirely).
+        for word in ("پیتەکان تەڵخ دەبینم",
+                     "کاتێک دەخوێنمەوە پیتەکان تەڵخ دەبینم",
+                     "فڕێمەکەی هەڵتبژاردووە لە کۆگادا نەماوە",
+                     "دڵم لێی سارد بووەتەوە",
+                     "هەرچەند دەکات ناچێتە ژێر بار",
+                     "دەنگەکەش لە کاتی یاریکردندا دەپچڕێت",
+                     "پاوەربانکەکەم زۆر گەرم دەبێت و کێبڵەکەشی "
+                     "ئیشی بە دەستەوە دەدات",
+                     "لەگەڵ هاوسێکانمان لە باڵەخانەکەدا",
+                     "نۆرەی ئاودان و پاککردنەوە بگرین",
+                     "کێشەی کۆبوونەوەی زبڵمان نابێت",
+                     "دیمەنی بەردەرگاکە زۆر گۆڕاوە"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("پیتەکان", "فڕێمەکەی", "هەڵتبژاردووە", "کۆگادا",
+                     "ناچێتە", "بار", "کێبڵەکەشی", "دەستەوە",
+                     "هاوسێکانمان", "هاوسێکان", "ئاودان", "زبڵمان",
+                     "زبڵ", "بەردەرگاکە", "بەردەرگا"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+
+    def test_batch26_natural_meanings(self):
+        cases = [
+            ("پیتەکان تەڵخ دەبینم", "The letters look blurry"),
+            ("کاتێک دەخوێنمەوە پیتەکان تەڵخ دەبینم",
+             "When I read, the letters look blurry"),
+            ("چاوەکانم زۆر دەسووتێنەوە", "My eyes burn a lot"),
+            ("فڕێمەکەی هەڵتبژاردووە لە کۆگادا نەماوە",
+             "The frame you chose is out of stock"),
+            ("لە کۆگادا نەماوە", "It's out of stock"),
+            ("دڵم لێی سارد بووەتەوە",
+             "I've grown cold toward him"),
+            ("لەوەتەی ئەو قسەیەی پێم گوتووە دڵم لێی سارد بووەتەوە",
+             "Since he said that to me, I've grown cold toward him"),
+            ("ناچێتە ژێر بار", "He won't take responsibility"),
+            ("هەرچەند دەکات ناچێتە ژێر بار",
+             "No matter what, he won't take responsibility"),
+            ("دەنگ دەپچڕێت", "The sound cuts out"),
+            ("دەنگەکەش لە کاتی یاریکردندا دەپچڕێت",
+             "The sound cuts out while playing"),
+            ("پاوەربانکەکەم زۆر گەرم دەبێت",
+             "My power bank gets too hot"),
+            ("کێبڵەکەشی ئیشی بە دەستەوە دەدات",
+             "And its cable is faulty"),
+            ("کێبڵەکە ئیشی بە دەستەوە دەدات",
+             "The cable is faulty"),
+            ("هاوسێکانمان", "Our neighbors"),
+            ("هاوسێکان", "The neighbors"),
+            ("هاوسێ", "Neighbor"),
+            ("نۆرەی ئاودان و پاککردنەوە بگرین",
+             "Take turns watering and cleaning"),
+            ("نۆرەی ئاودان", "Take turns watering"),
+            ("ئەگەر هەموومان هەفتەی جارێک نۆرەی ئاودان و "
+             "پاککردنەوە بگرین",
+             "If we all take turns watering and cleaning once a week"),
+            ("کێشەی کۆبوونەوەی زبڵمان نابێت",
+             "We won't have a problem with trash piling up"),
+            ("کۆبوونەوەی زبڵ", "Trash piling up"),
+            ("زبڵ", "Trash"),
+            ("دیمەنی بەردەرگاکە", "The look of the entrance"),
+            ("بەردەرگاکە", "The entrance"),
+            ("بەردەرگا", "Entrance"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch27Audit20261228(unittest.TestCase):
+    def test_batch27_corrections(self):
+        # Batch 27 words are correct colloquial forms; the corrector
+        # must never touch them (دەست لەسەر دەست دانێین was read
+        # reversed, شیرینیفرۆش as "candy store"). Missing-و typos
+        # (لەدایکبونم/نوسیبو) are certain corrections.
+        for word in ("شیرینیفرۆشەکەی گەڕەکەکەمان",
+                     "ناوەکەیان بە هەڵە لەسەر نووسیبوو",
+                     "نووسینەکەی سەری دەستکاری دەکەن",
+                     "بە جوانی دەیپێچنەوە",
+                     "دەست لەسەر دەست دانێین",
+                     "دەست لەسەر دەست دابنێین",
+                     "چارەسەرێکی ڕیشەیی",
+                     "بلوتوسەکەم کوژاندەوە و دووبارە پێم کردەوە",
+                     "گوێ لە سەرنجی یەکتر بگرین",
+                     "خوێندنەوە ببێتە خوویەکی ڕۆژانە"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("شیرینیفرۆش", "شیرینیفرۆشەکەی", "نووسیبوو",
+                     "نووسینەکەی", "دەیپێچنەوە", "دانێین", "دابنێین",
+                     "ڕیشەیی", "بلوتوسەکەم", "کوژاندەوە", "سەرنجی",
+                     "خوویەکی", "خووی"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+        self.assertEqual(
+            core.correct_sorani("کێکێکی لەدایکبونم").text,
+            "کێکێکی لەدایکبوونم")
+        self.assertEqual(
+            core.correct_sorani(
+                "ناوەکەیان بە هەڵە لەسەر نوسیبو").text,
+            "ناوەکەیان بە هەڵە لەسەر نووسیبوو")
+
+    def test_batch27_natural_meanings(self):
+        cases = [
+            ("شیرینیفرۆش", "Bakery"),
+            ("شیرینیفرۆشەکە", "The bakery"),
+            ("شیرینیفرۆشەکەی گەڕەکەکەمان",
+             "The bakery in our neighborhood"),
+            ("کێکێکی لەدایکبوون", "A birthday cake"),
+            ("ناوەکەیان بە هەڵە لەسەر نووسیبوو",
+             "They had misspelled the name on it"),
+            ("بینیم ناوەکەیان بە هەڵە لەسەر نووسیبوو",
+             "I saw they had misspelled the name on it"),
+            ("نووسینەکەی سەری", "The writing on top"),
+            ("نووسینەکەی سەری دەستکاری دەکەن",
+             "They fix the writing on top"),
+            ("دەیپێچنەوە", "Wrap it up"),
+            ("بە جوانی دەیپێچنەوە", "Wrap it up nicely"),
+            ("دەست لەسەر دەست دانێین", "Sit idly by"),
+            ("دەست لەسەر دەست دانێم", "Sit idly by"),
+            ("دەست لەسەر دەست دانێیت", "Sit idly by"),
+            ("دەست لەسەر دەست دانێت", "Sits idly by"),
+            ("دەست لەسەر دەست دانێن", "Sit idly by"),
+            ("دەست لەسەر دەست دابنێین", "Sit idly by"),
+            ("دەست لەسەر دەست دابنێم", "Sit idly by"),
+            ("دەست لەسەر دەست دابنێیت", "Sit idly by"),
+            ("دەست لەسەر دەست دابنێت", "Sits idly by"),
+            ("دەست لەسەر دەست دابنێن", "Sit idly by"),
+            ("دەست لەسەر دەست دادەنێین", "We sit idly by"),
+            ("ئیتر کاتی ئەوە نەماوە دەست لەسەر دەست دانێین",
+             "It's no longer time to sit idly by"),
+            ("چارەسەرێکی ڕیشەیی", "A fundamental solution"),
+            ("چارەسەرێکی ڕیشەیی بدۆزینەوە",
+             "Find a fundamental solution"),
+            ("بلوتوسەکەم کوژاندەوە", "I turned Bluetooth off"),
+            ("بلوتوسەکەم کوژاندەوە و دووبارە پێم کردەوە",
+             "I turned Bluetooth off and back on"),
+            ("هەرچەندە بلوتوسەکەم کوژاندەوە و دووبارە پێم کردەوە",
+             "Although I turned Bluetooth off and back on"),
+            ("سەرنجی یەکتر", "Each other's views"),
+            ("گوێ لە سەرنجی یەکتر بگرین",
+             "Listen to each other's views"),
+            ("خوویەکی ڕۆژانە", "A daily habit"),
+            ("خووی ڕۆژانە", "Daily habit"),
+            ("خوێندنەوە ببێتە خوویەکی ڕۆژانە",
+             "Reading becomes a daily habit"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch28Audit20261228(unittest.TestCase):
+    def test_batch28_corrections(self):
+        # Batch 28 words are correct colloquial forms; the corrector
+        # must never touch them (گوێی کەڕ was fuzzy-"corrected" to
+        # گوێی کەر, لەبیر دەباتەوە reversed to "remind us" again).
+        for word in ("هێشتا چاپ نەکراون",
+                     "وەک ئاو لە بێژنگ کردن وایە",
+                     "لە بەر گوێی کەڕدا بانگ بدەیت",
+                     "گوێی کەڕ",
+                     "تەنها فریاکەوتن",
+                     "هیچ خەتێکی نییە",
+                     "دەنگی سیسرکەکانیش دەبیستن",
+                     "بەشێکی هەڵدێر و سەختە",
+                     "هەموو ماندووبوونی هەفتەکەمان لەبیر دەباتەوە",
+                     "ماندووبوونم لەبیر دەباتەوە",
+                     "ماندووبوونیان لەبیر دەباتەوە"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("بێژنگ", "کەڕ", "کەڕدا", "فریاکەوتن",
+                     "سیمکارتەکەم", "تۆڕی", "خەتێکی", "سیسرکە",
+                     "سیسرکەکان", "هەڵدێر", "نەکراون", "دەباتەوە",
+                     "ماندووبوونی", "هەفتەکەمان"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+
+    def test_batch28_natural_meanings(self):
+        cases = [
+            ("هەموو ماندووبوونی هەفتەکەمان لەبیر دەباتەوە",
+             "Will make us forget all the week's exhaustion"),
+            ("ماندووبوونی هەفتەکەمان لەبیر دەباتەوە",
+             "Make us forget the week's exhaustion"),
+            ("هەموو ماندووبوونمان لەبیر دەباتەوە",
+             "Will make us forget all our exhaustion"),
+            ("ماندووبوونم لەبیر دەباتەوە",
+             "Make me forget my exhaustion"),
+            ("ماندووبوونت لەبیر دەباتەوە",
+             "Make you forget your exhaustion"),
+            ("ماندووبوونی لەبیر دەباتەوە",
+             "Make him forget his exhaustion"),
+            ("ماندووبوونتان لەبیر دەباتەوە",
+             "Make you forget your exhaustion"),
+            ("ماندووبوونیان لەبیر دەباتەوە",
+             "Make them forget their exhaustion"),
+            ("هەموو ماندووبوونەکەت لەبیر دەباتەوە",
+             "Will make you forget all your exhaustion"),
+            ("هێشتا چاپ نەکراون",
+             "They hadn't been printed yet"),
+            ("چاپ نەکراون", "They haven't been printed"),
+            ("ئاو لە بێژنگ کردن", "Completely pointless"),
+            ("وەک ئاو لە بێژنگ کردن وایە",
+             "It's completely pointless"),
+            ("قسەکردن لەگەڵ ئەودا وەک ئاو لە بێژنگ کردن وایە",
+             "Talking to him is like talking to a brick wall"),
+            ("لە بەر گوێی کەڕدا بانگ بدەیت",
+             "Your words fall on deaf ears"),
+            ("گوێی کەڕ", "Deaf ears"),
+            ("تەنها فریاکەوتن", "Emergency calls only"),
+            ("دەنووسێت تەنها فریاکەوتن",
+             "It says emergency calls only"),
+            ("لەسەر شاشەکە دەنووسێت تەنها فریاکەوتن",
+             "The screen says emergency calls only"),
+            ("هیچ خەتێکی نییە", "There's no signal"),
+            ("هێشتا هیچ خەتێکی نییە", "There's still no signal"),
+            ("سیمکارتەکەم تۆڕی نییە",
+             "My SIM card has no signal"),
+            ("سیسرکە", "Cricket"),
+            ("سیسرکەکان", "The crickets"),
+            ("دەنگی سیسرکەکان", "The sound of the crickets"),
+            ("دەنگی سیسرکەکانیش دەبیستن",
+             "You can even hear the crickets"),
+            ("هەڵدێر", "Steep"),
+            ("ڕێگاکە هەڵدێرە", "The road is steep"),
+            ("بەشێکی هەڵدێر و سەختە",
+             "Part of it is steep and difficult"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch29Audit20261228(unittest.TestCase):
+    def test_batch29_no_false_positives(self):
+        # کۆڵم was fuzzy-"corrected" to گۆڵم and گۆڕی to گۆڵی
+        # (ڕ/ڵ confusion + no stemming guard). Correct words and
+        # the Gemini texts 5-6 must pass through untouched.
+        for word in ("کۆڵ", "کۆڵم", "گۆڕی",
+                     "تا ئەم بارە قورسە لە کۆڵم ببێتەوە",
+                     "دوای ئەوەی پاسوۆردی ئیمەیڵەکەم گۆڕی",
+                     "لە کۆڕەکەی ئەمڕۆدا بڕێکی زۆر لە زانیاریی نوێ "
+                     "لەسەر پاراستنی تۆڕە کۆمەڵایەتییەکان باس کرا، "
+                     "بەڵام بەهۆی ساردیی هۆڵەکەوە دەستەکانم تەواو "
+                     "سڕ ببوون",
+                     "لە خۆڕا خۆت پەست مەکە، لە بری ئەوەی قسەکانی "
+                     "بە هەند وەربگریت، فایلەکان بە جیا شەیر بکە و "
+                     "دڵنیا بە کە کۆنێکت دەبن",
+                     "براکەم هات"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_batch29_certain_typos(self):
+        cases = [("پێلاوێکم", "پێڵاوێکم"),
+                 ("هەلمبژاردبو", "هەڵمبژاردبوو"),
+                 ("بگۆرنەوە", "بگۆڕنەوە"),
+                 ("سوتاوە", "سووتاوە"),
+                 ("بگۆردرێت", "بگۆڕدرێت"),
+                 ("زوترین", "زووترین"),
+                 ("کارەبای نیشتمانی سێ جار لەسەر یەک برا",
+                  "کارەبای نیشتمانی سێ جار لەسەر یەک بڕا")]
+        for wrong, right in cases:
+            self.assertEqual(core.correct_sorani(wrong).text, right)
+
+    def test_batch29_natural_meanings(self):
+        cases = [
+            ("دەست و پێم بەستراوە", "My hands are tied"),
+            ("بەخوا دەست و پێم بەستراوە",
+             "Honestly, my hands are tied"),
+            ("هیچم لەدەست نایەت", "There's nothing I can do"),
+            ("دڵی نەشکێنم", "Hurt his feelings"),
+            ("لە کۆڵم ببێتەوە", "Off my shoulders"),
+            ("پێش ئەوەی کار لە کار بترازێت",
+             "Before things get out of hand"),
+            ("کار لە کار بترازێت", "Things get out of hand"),
+            ("چاو بەم بڕیارەدا بخشێنینەوە",
+             "Reconsider this decision"),
+            ("بە دەم باوە دەچێت", "Will go down the drain"),
+            ("پەنجەی پەشیمانی دەگەزین", "We'll regret it"),
+            ("دەستەکانم تەواو سڕ ببوون",
+             "My hands had gone completely numb"),
+            ("دەنگەکە زۆر بە کزی تۆمار دەبێت",
+             "The audio comes out very faint"),
+            ("خشەخشێکی بێزارکەری لەگەڵدایە",
+             "Has an annoying static noise"),
+            ("دەبێت پسوولەکەت لا بمێنێت",
+             "You have to keep the receipt"),
+            ("بۆم بگۆڕنەوە", "Exchange them for me"),
+            ("پێڵاوێکم بە ئۆنلاین داوا کرد",
+             "I ordered a pair of shoes online"),
+            ("کارەبا بڕا", "The electricity went out"),
+            ("جۆزەی مۆلیدەکەشمان دایەوە",
+             "Our generator circuit breaker tripped"),
+            ("لەو سەرمایەدا", "In that cold"),
+            ("هەڵی بدەمەوە", "Flip it back on"),
+            ("کێبڵە سەرەکییەکە سووتاوە", "The main cable was burnt"),
+            ("بە زووترین کات بگۆڕدرێت",
+             "Be replaced as soon as possible"),
+            ("لە خۆڕا خۆت پەست مەکە", "Don't get upset for nothing"),
+            ("قسەکانی بە هەند وەربگریت",
+             "Taking his words seriously"),
+            ("فایلەکان بە جیا شەیر بکە", "Share the files separately"),
+            ("دڵنیا بە کە کۆنێکت دەبن", "Make sure they connect"),
+            ("کۆنێکت دەبن", "They connect"),
+            ("خووی خوێندنەوە", "A reading habit"),
+            ("بازگە", "Checkpoint"),
+            ("بەبێ زنجیری تایە", "Without tire chains"),
+            ("مەترسیی هەڵدێران",
+             "The risk of sliding off the road"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch29AirportAudit20261228(unittest.TestCase):
+    def test_batch29_airport_corrections(self):
+        # Certain typos from the airport text: چاوەرێکردن (plain ر)
+        # was read as "interviews", نەهاتوە (missing و) as
+        # "unpacked". Correct forms must pass through untouched.
+        self.assertEqual(core.correct_sorani("چاوەرێکردن").text,
+                         "چاوەڕێکردن")
+        self.assertEqual(core.correct_sorani("جانتاکەم نەهاتوە").text,
+                         "جانتاکەم نەهاتووە")
+        for word in ("چاوەڕێکردن",
+                     "دوای کاتژمێرێک چاوەڕێکردن لە لای هێڵی جانتاکان",
+                     "بینیم جانتاکەم نەهاتووە",
+                     "شتێک لە ژێر سەری دایە",
+                     "ڕاستییەکەم لێ دەشارێتەوە",
+                     "بە چاوی بەستراو متمانەی پێ بکەم",
+                     "بە وریاییەوە مامەڵە لەگەڵ بارودۆخەکەدا بکەم",
+                     "بیرگەی مۆبایلەکەم بە تەواوی پڕ بووە",
+                     "ئاگادارکردنەوەی پڕبوونی بیرگەکە"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("چاوەڕێکردن", "هێڵی", "جانتاکان", "جانتاکەم",
+                     "نەهاتووە", "سکاڵا", "دۆزیمانەوە", "دەنێرینە",
+                     "دەشارێتەوە", "بەستراو", "متمانەی", "وریاییەوە",
+                     "بارودۆخەکەدا", "بیرگە", "بیرگەی", "بیرگەکە",
+                     "پڕبوونی", "ئاگادارکردنەوەی", "ئاپدەیت",
+                     "سڕیوەتەوە"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+
+    def test_batch29_airport_natural_meanings(self):
+        cases = [
+            ("دوای کاتژمێرێک چاوەڕێکردن لە لای هێڵی جانتاکان",
+             "After waiting for an hour at the baggage claim"),
+            ("دوای کاتژمێرێک چاوەڕێکردن",
+             "After waiting for an hour"),
+            ("چاوەڕێکردن", "Waiting"),
+            ("لە لای هێڵی جانتاکان", "At the baggage claim"),
+            ("هێڵی جانتاکان", "The baggage claim"),
+            ("بینیم جانتاکەم نەهاتووە",
+             "I saw that my luggage hadn't arrived"),
+            ("جانتاکەم نەهاتووە و لە گەشتەکەدا ون بووە",
+             "My luggage hadn't arrived and was lost during the "
+             "flight"),
+            ("جانتاکەم نەهاتووە", "My luggage hadn't arrived"),
+            ("بەشی سکاڵا", "The complaints department"),
+            ("هەر کە دۆزیمانەوە بە خۆمان بۆت دەنێرینە ماڵەوە",
+             "As soon as we find it, we will deliver it to your "
+             "home ourselves"),
+            ("هەستم کرد شتێک لە ژێر سەری دایە",
+             "I felt he was up to something"),
+            ("شتێک لە ژێر سەری دایە", "He is up to something"),
+            ("ڕاستییەکەم لێ دەشارێتەوە",
+             "He is hiding the truth from me"),
+            ("ناتوانم بە چاوی بەستراو متمانەی پێ بکەم",
+             "I can't trust him blindly"),
+            ("بە چاوی بەستراو متمانەی پێ بکەم",
+             "Trust him blindly"),
+            ("بە وریاییەوە مامەڵە لەگەڵ بارودۆخەکەدا بکەم",
+             "Handle the situation carefully"),
+            ("بیرگەی مۆبایلەکەم بە تەواوی پڕ بووە",
+             "My phone's storage is completely full"),
+            ("بیرگەی مۆبایلەکەم پڕ بووە",
+             "My phone's storage is full"),
+            ("ئاگادارکردنەوەی پڕبوونی بیرگەکە",
+             "The storage-full warning"),
+            ("پڕبوونی بیرگە", "Storage full"),
+            ("بیرگەی مۆبایل", "Phone storage"),
+            ("بیرگە", "Storage"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch30Audit20261228(unittest.TestCase):
+    def test_batch30_corrections(self):
+        # Correct Batch 30 forms must pass through untouched:
+        # ژوورێکی باشتریان پێ داین was read as "gave them",
+        # دەستم لەسەر دڵم بوو as "I was determined", دوگمەی
+        # کیبۆرد as "keyboards", نیشاندەر as "display", ئاو
+        # ڕژایە as "water was poured", ڕاهێنەر as "coach".
+        for word in ("ژوورێکی باشتریان پێ داین",
+                     "دوای نیو سەعات چاوەڕێکردن",
+                     "هەتا ئێوارە دەستم لەسەر دڵم بوو",
+                     "نەوەک لەم مامەڵەیەدا بکەوێتە داوەوە",
+                     "زوو بە خۆیدا هاتەوە",
+                     "چەند دوگمەیەکی کیبۆردەکە کار ناکەن",
+                     "تراکپادەکەش بە باشی نیشاندەرەکە ناجووڵێنێت",
+                     "کەمێک ئاو ڕژایە سەر لاپتۆپەکەم",
+                     "ڕاهێنەرەکەم لە یەکەم ڕۆژدا پێی گوتم"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("ژوورێکی", "باشتریان", "داین",
+                     "حجزکردنەکاندا", "پێشوازی", "دەستم", "دڵم",
+                     "نەوەک", "مامەڵەیەدا", "بکەوێتە", "داوەوە",
+                     "خۆیدا", "هاتەوە", "تراکپادەکەش", "نیشاندەر",
+                     "نیشاندەرەکە", "ناجووڵێنێت", "دوگمەیەکی",
+                     "دوگمەی", "کیبۆردەکە", "ڕژایە", "ڕاهێنەر",
+                     "ڕاهێنەرەکەم", "مۆڵەتی", "شۆفێری",
+                     "هێماکانی", "هاتوچۆ"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+
+    def test_batch30_natural_meanings(self):
+        cases = [
+            ("دوای نیو سەعات چاوەڕێکردن، بەڕێوەبەرەکە هات و "
+             "داوای لێبوردنی کرد و ژوورێکی باشتریان پێ داین",
+             "After half an hour of waiting, the manager came, "
+             "apologized, and gave us a better room"),
+            ("دوای نیو سەعات چاوەڕێکردن",
+             "After half an hour of waiting"),
+            ("ژوورێکی باشتریان پێ داین",
+             "They gave us a better room"),
+            ("ژوورێکی باشترمان پێ درا",
+             "We were given a better room"),
+            ("کارمەندی پێشوازی گوتی ناوی تۆ لە لیستی "
+             "حجزکردنەکاندا نییە",
+             "The receptionist said my name was not on the "
+             "booking list"),
+            ("هەتا ئێوارە دەستم لەسەر دڵم بوو نەوەک لەم "
+             "مامەڵەیەدا بکەوێتە داوەوە",
+             "I was on edge until the evening, afraid he might "
+             "fall into a trap in this deal"),
+            ("هەتا ئێوارە دەستم لەسەر دڵم بوو",
+             "I was on edge until the evening"),
+            ("دەستم لەسەر دڵم بوو", "I was on edge"),
+            ("دەستم لەسەر دڵمە", "I'm on edge"),
+            ("نەوەک لەم مامەڵەیەدا بکەوێتە داوەوە",
+             "Afraid he might fall into a trap in this deal"),
+            ("بکەوێتە داوەوە", "Fall into a trap"),
+            ("دەکەوێتە داوەوە", "Falls into a trap"),
+            ("کەوتە داوەوە", "Fell into a trap"),
+            ("ڕێگەی نەدا کەس یاری بە هەست و کاتی بکات",
+             "He didn't let anyone play with his feelings and "
+             "waste his time"),
+            ("زوو بە خۆیدا هاتەوە",
+             "He came to his senses in time"),
+            ("بە خۆیدا هاتەوە", "He came to his senses"),
+            ("بە خۆمدا هاتمەوە", "I came to my senses"),
+            ("دوای ئەوەی کەمێک ئاو ڕژایە سەر لاپتۆپەکەم",
+             "After a little water spilled on my laptop"),
+            ("کەمێک ئاو ڕژایە سەر لاپتۆپەکەم",
+             "A little water spilled on my laptop"),
+            ("ئاو ڕژایە", "Water spilled"),
+            ("چەند دوگمەیەکی کیبۆردەکە کار ناکەن",
+             "Several keys on the keyboard don't work"),
+            ("دوگمەی کیبۆرد", "Keyboard keys"),
+            ("دوگمەکانی کیبۆرد", "The keyboard keys"),
+            ("تراکپادەکەش بە باشی نیشاندەرەکە ناجووڵێنێت",
+             "The trackpad doesn't move the cursor properly"),
+            ("نیشاندەرەکە", "The cursor"),
+            ("نیشاندەر", "Cursor"),
+            ("ناچار بووم ماوس و کیبۆردێکی دەرەکی پێوە ببەستم",
+             "I had to plug in a mouse and an external "
+             "keyboard"),
+            ("ڕاهێنەرەکەم لە یەکەم ڕۆژدا پێی گوتم",
+             "My instructor told me on the first day"),
+            ("وانەکانی فێربوونی شۆفێری", "Driving lessons"),
+            ("مۆڵەتی شۆفێری", "A driving license"),
+            ("هێماکانی هاتوچۆ", "Traffic signs"),
+            ("ڕاهێنەرەکەم", "My instructor"),
+            ("ڕاهێنەر", "Instructor"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch31Audit20261228(unittest.TestCase):
+    def test_batch31_corrections(self):
+        # Corrector changed غازی->قازی and بخاتە->باختە (false
+        # positives); سپلێت/هۆڵ/غاز/بۆری/لەحیم/سیگناڵ were
+        # hallucinated as auditorium/bladder/lung/douchebag.
+        for word in ("سپلێتەکەی هۆڵەکەمان لەپڕ وەستا و تەنها "
+                     "هەوای گەرمی دەدا",
+                     "تەلەفونمان بۆ وەستای فێنککەرەوە کرد",
+                     "غازەکەی تەواو بووە و بۆرییەکەی کونێکی "
+                     "بچووکی تێدایە",
+                     "بۆرییەکەی لەحیم کرد و غازی تێ کردەوە",
+                     "ئەو هەمیشە دۆ و دۆشاو تێکەڵ دەکات",
+                     "دەیەوێت بە قسەی لووس کڵاو بخاتە سەر خەڵک",
+                     "تەنها دەینووسێ سیگناڵ نییە"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("غاز", "غازی", "غازەکەی", "بخاتە", "سپلێت",
+                     "سپلێتەکەی", "هۆڵ", "هۆڵەکەمان", "لەحیم",
+                     "بۆرییەکەی", "دۆ", "دۆشاو", "تێکەڵ", "لووس",
+                     "کڵاو", "سیگناڵ", "سیمینارەکە", "پرۆجێکتەر"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+
+    def test_batch31_natural_meanings(self):
+        cases = [
+            ("سپلێتەکەی هۆڵەکەمان لەپڕ وەستا و تەنها هەوای "
+             "گەرمی دەدا",
+             "The split AC in our hall suddenly stopped and was "
+             "only blowing hot air"),
+            ("سپلێتەکەی هۆڵەکەمان", "The split AC in our hall"),
+            ("سپلێتی هۆڵەکە", "The hall AC"),
+            ("تەنها هەوای گەرمی دەدا", "Was only blowing hot air"),
+            ("هەوای گەرمی دەدا", "Was blowing hot air"),
+            ("تەلەفونمان بۆ وەستای فێنککەرەوە کرد",
+             "We called an AC technician"),
+            ("وەستای فێنککەرەوە", "An AC technician"),
+            ("غازەکەی تەواو بووە", "Its gas had run out"),
+            ("غاز تەواو بووە", "The gas has run out"),
+            ("بۆرییەکەی کونێکی بچووکی تێدایە",
+             "The pipe has a small hole in it"),
+            ("بۆرییەکەی لەحیم کرد و غازی تێ کردەوە",
+             "He welded the pipe and refilled the gas"),
+            ("بۆرییەکەی لەحیم کرد", "He welded the pipe"),
+            ("غازی تێ کردەوە", "He refilled the gas"),
+            ("لەحیم کرد", "Welded"),
+            ("بۆری", "Pipe"),
+            ("غاز", "Gas"),
+            ("ئەو هەمیشە دۆ و دۆشاو تێکەڵ دەکات",
+             "He always mixes everything up"),
+            ("دۆ و دۆشاو تێکەڵ دەکات", "Mixes everything up"),
+            ("دەیەوێت بە قسەی لووس کڵاو بخاتە سەر خەڵک",
+             "He wants to deceive people with smooth talk"),
+            ("کڵاو بخاتە سەر خەڵک", "Deceive people"),
+            ("قسەی لووس", "Smooth talk"),
+            ("چاوت بکەیتەوە", "Keep your eyes open"),
+            ("تەنها دەینووسێ سیگناڵ نییە",
+             'It just said "No signal"'),
+            ("سیگناڵ نییە", "No signal"),
+            ("سیمینارەکە", "The seminar"),
+            ("پرۆجێکتەر", "Projector"),
+            ("ئینجا بە ڕوونی کەوتە کار", "Then it worked clearly"),
+            ("لە وانەی یەکەمدا", "In the first lesson"),
+            ("ڕێکخستنی دەستیی کامێراکە",
+             "The camera's manual settings"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch32Audit20261228(unittest.TestCase):
+    def test_batch32_corrections(self):
+        # Corrector changed پینە->بینە, گێل->گێلی, تری->ترێ,
+        # خۆشیم->خۆشم (false positives in all four texts).
+        for word in ("تایەی دواوەی سەیارەکەم پەنچەر بوو",
+                     "ویستم تایە یەدەگەکە ببەستم",
+                     "جەکەکە لەناو سندوقەکەدا نییە",
+                     "تەلەفۆنم بۆ پەنچەرچیی گەڕۆک کرد",
+                     "تایەکەی بۆ پینە کردم",
+                     "ئاگر لە پووش بەردەدات",
+                     "خۆی لێ گێل دەکات",
+                     "پینە گێل تری خۆشیم"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("پینە", "گێل", "تری", "خۆشیم", "جەکەکە",
+                     "یەدەگەکە", "پەنچەرچیی", "گەڕۆک", "پووش"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+        # Neighbours unchanged: ترێ (grapes) is not تری.
+        self.assertEqual(core.correct_sorani("ترێ").text, "ترێ")
+
+    def test_batch32_natural_meanings(self):
+        cases = [
+            ("تایەی دواوەی سەیارەکەم پەنچەر بوو",
+             "My car's rear tire went flat"),
+            ("تایەی دواوەی سەیارەکەم پەنچەر بو",
+             "My car's rear tire went flat"),
+            ("تایەی دواوە پەنچەر بوو", "The rear tire went flat"),
+            ("ویستم تایە یەدەگەکە ببەستم",
+             "I wanted to put on the spare tire"),
+            ("تایە یەدەگ", "Spare tire"),
+            ("تایەی یەدەگەکە", "The spare tire"),
+            ("جەکەکە لەناو سندوقەکەدا نییە",
+             "The jack wasn't in the trunk"),
+            ("سندوقی سەیارە", "Car trunk"),
+            ("جەکەکە", "The jack"),
+            ("جەک", "Jack"),
+            ("تەلەفۆنم بۆ پەنچەرچیی گەڕۆک کرد",
+             "I called a mobile tire repairman"),
+            ("پەنچەرچیی گەڕۆک", "Mobile tire repairman"),
+            ("تایەکەی بۆ پینە کردم", "He patched the tire for me"),
+            ("پینە کرد", "Patched"),
+            ("پینە", "Patch"),
+            ("بە قسە توندەکانی زیاتر ئاگر لە پووش بەردەدات",
+             "With his harsh words he adds more fuel to the fire"),
+            ("ئاگر لە پووش بەردەدات", "Adds fuel to the fire"),
+            ("ئاگر لە پووش بەردەدەم", "I add fuel to the fire"),
+            ("خۆی لێ گێل دەکات", "He plays dumb"),
+            ("خۆم لێ گێل دەکەم", "I play dumb"),
+            ("کێشەکە هێور بکاتەوە", "Calm the situation down"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch33Audit20261228(unittest.TestCase):
+    def test_batch33_corrections(self):
+        # Corrector changed کلیل‌سازێک->کلیل‌سزاێک (ZWNJ split);
+        # گەرامەوە/کردوە/بوە were left uncorrected.
+        for word in ("کلیل‌سازێک", "کلیل‌ساز", "کلیلسازێک",
+                     "تەلەفۆن بۆ کلیل‌سازێک بکەم",
+                     "لە دەرەوە گەڕامەوە ماڵەوە",
+                     "قوفڵەکە زۆر توندە",
+                     "قوفڵێکی نوێی بۆ بەستین",
+                     "خۆڵ دەکاتە چاوی خەڵک",
+                     "ناچنە ژێر باری قسەکانی",
+                     "سەماعە بێوایەرەکەم تەنها لای ڕاستی کار دەکات",
+                     "کیسەکەی پڕە لە شەحن",
+                     "بووکەڵە پزیشکییەکە",
+                     "مامەڵە بکەم"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("کلیل‌ساز", "کلیل‌سازێک", "قوفڵ", "خۆڵ",
+                     "بێوایەرەکەم", "بووکەڵە"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+        self.assertEqual(
+            core.correct_sorani("لە دەرەوە گەرامەوە ماڵەوە").text,
+            "لە دەرەوە گەڕامەوە ماڵەوە")
+        self.assertEqual(
+            core.correct_sorani("لەبیر کردوە و قوفڵ بوە").text,
+            "لەبیر کردووە و قوفڵ بووە")
+
+    def test_batch33_natural_meanings(self):
+        cases = [
+            ("لە دەرەوە گەڕامەوە ماڵەوە",
+             "I came back home from outside"),
+            ("گەڕامەوە ماڵەوە", "I came back home"),
+            ("تەلەفۆن بۆ کلیل‌سازێک بکەم", "Call a locksmith"),
+            ("کلیل‌سازێک", "A locksmith"),
+            ("کلیل‌ساز", "Locksmith"),
+            ("کلیلسازێک", "A locksmith"),
+            ("قوفڵەکە زۆر توندە", "The lock is very tight"),
+            ("قوفڵێکی نوێی بۆ بەستین",
+             "He fitted a new lock for us"),
+            ("سێ کلیلی زیادەشی پێ داین",
+             "He also gave us three spare keys"),
+            ("خۆڵ دەکاتە چاوی خەڵک", "He deceives people"),
+            ("بە چاو ترووکانێک", "In the blink of an eye"),
+            ("ناچنە ژێر باری قسەکانی",
+             "They won't fall for his words anymore"),
+            ("سەماعە بێوایەرەکەم تەنها لای ڕاستی کار دەکات",
+             "Only the right earbud of my wireless earbuds works"),
+            ("سەماعە بێوایەرەکەم", "My wireless earbuds"),
+            ("لای چەپی هیچ دەنگێکی نییە",
+             "There is no sound on the left side"),
+            ("کیسەکەی پڕە لە شەحن", "The case is fully charged"),
+            ("بووکەڵە پزیشکییەکە", "The medical mannequin"),
+            ("فریاگوزاریی سەرەتایی", "First aid"),
+            ("بە شێوەیەکی زانستی مامەڵە بکەم",
+             "Handle it properly"),
+            ("مامەڵە بکەم", "Handle it"),
+            # Paperwork sense stays for the noun form.
+            ("مامەڵەکەم", "My paperwork"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+        # No stray "Paperwork" placeholder for the verb in long text.
+        _p, placeholders = core.protect_idioms(
+            "تا بزانم چۆن بە شێوەیەکی زانستی مامەڵە بکەم",
+            "ckb", "en")
+        self.assertNotIn("paperwork",
+                         [v.lower() for v in placeholders.values()])
+
+
+class GeminiBatch34Audit20261228(unittest.TestCase):
+    def test_batch34_corrections(self):
+        # کاتژمێریکدا/لێچونەکەی were left uncorrected; correct words
+        # of the batch must never be altered.
+        for word in ("بۆریی ژێر مەغسەلەی چێشتخانەکەمان تەقی",
+                     "قوفڵی سەرەکیی ئاوەکەم گرتەوە",
+                     "وەستای بۆریمان هێنا",
+                     "جۆینتەکە شکاوە",
+                     "لێچوونەکەی بە تەواوی ڕاگرت",
+                     "تەحەمولم نەماوە",
+                     "بەرد دەخاتە سەر ڕێگام",
+                     "پشتم تێ دەکات",
+                     "دۆزینەوەی دەرزی لەناو کایەدا",
+                     "ئینجانەیەکی گەورە",
+                     "نەعنا و ڕێحانە",
+                     "خاوەنی نەمامگەکە"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("مەغسەلە", "جۆینت", "لێچوون", "تەحەمولم",
+                     "ئینجانە", "نەعنا", "ڕێحانە", "نەمامگە"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+        self.assertEqual(
+            core.correct_sorani(
+                "لە ماوەی کاتژمێریکدا لێچونەکەی ڕاگرت").text,
+            "لە ماوەی کاتژمێرێکدا لێچوونەکەی ڕاگرت")
+
+    def test_batch34_natural_meanings(self):
+        cases = [
+            ("بۆریی ژێر مەغسەلەی چێشتخانەکەمان تەقی",
+             "The pipe under our kitchen sink burst"),
+            ("بۆری تەقی", "The pipe burst"),
+            ("مەغسەلە", "Sink"),
+            ("هەموو زەوییەکەی پڕ کرد لە ئاو",
+             "Flooded the whole floor"),
+            ("قوفڵی سەرەکیی ئاوەکەم گرتەوە",
+             "I shut off the main water valve"),
+            ("قوفڵی سەرەکیی ئاو", "The main water valve"),
+            ("وەستای بۆریمان هێنا", "We called a plumber"),
+            ("وەستای بۆری", "A plumber"),
+            ("جۆینتەکە شکاوە", "The joint is broken"),
+            ("دەبێت بگۆڕدرێت", "It needs to be replaced"),
+            ("لە ماوەی کاتژمێرێکدا چاکی کرد",
+             "He fixed it within an hour"),
+            ("لێچوونەکەی بە تەواوی ڕاگرت",
+             "He completely stopped the leak"),
+            ("لێچوون", "Leak"),
+            ("بەڕاستی ئیتر تەحەمولم نەماوە",
+             "Honestly, I've run out of patience"),
+            ("تەحەمولم نەماوە", "I've run out of patience"),
+            ("بەرد دەخاتە سەر ڕێگام",
+             "He puts obstacles in my way"),
+            ("پشتم تێ دەکات", "He turns his back on me"),
+            ("چاوەڕوانیی چاکە لەو وەک دۆزینەوەی دەرزی "
+             "لەناو کایەدا وایە",
+             "Expecting good from him is like finding a needle "
+             "in a haystack"),
+            ("دەرزی لەناو کایەدا", "A needle in a haystack"),
+            ("ڕاوتەرەکەم چەند جارێک ڕیستارت کردووەتەوە",
+             "I've restarted my router several times"),
+            ("چەند ئینجانەیەکی گەورە",
+             "Several large plant pots"),
+            ("ئینجانە", "Plant pot"),
+            ("نەعنا", "Mint"),
+            ("ڕێحانە", "Basil"),
+            ("خاوەنی نەمامگەکە", "The nursery owner"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch35Audit20261228(unittest.TestCase):
+    def test_batch35_corrections(self):
+        # ژانی was corrupted to زانی (pain -> knew); چوم/داهاتوی
+        # were left uncorrected; correct batch words never altered.
+        for word in ("ددانێکم زۆر بە توندی ژانی کرد",
+                     "نەمتوانی تا بەیانی بخەوم",
+                     "تیشکی بۆ گرتم",
+                     "ددانەکەت کلۆر بووە",
+                     "دەبێت دەماری ببرێت",
+                     "حەبی بۆ نووسیم",
+                     "مەوعیدی هەفتەی داهاتووی پێ دام",
+                     "مێشێک دەکاتە گامێش",
+                     "گوێی خۆی کەڕ دەکات",
+                     "مۆڵەتی کامێرام لە سێتینگدا پشکنینی بۆ کرد",
+                     "خواردنی بەتام",
+                     "بەهاراتی گرانبەها"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("ژان", "ژانی", "کلۆر", "مەوعید", "بەتام",
+                     "بەهارات", "سێتینگ"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+        # زانی (knew) is a real word and stays itself.
+        self.assertEqual(core.correct_sorani("زانی").text, "زانی")
+        self.assertEqual(
+            core.correct_sorani("مەوعیدی داهاتوی پێ دام").text,
+            "مەوعیدی داهاتووی پێ دام")
+
+    def test_batch35_natural_meanings(self):
+        cases = [
+            ("ددانێکم زۆر بە توندی ژانی کرد",
+             "One of my teeth ached severely"),
+            ("ددانێکم ژانی کرد", "One of my teeth ached"),
+            ("نەمتوانی تا بەیانی بخەوم",
+             "I couldn't sleep until morning"),
+            ("پزیشکی ددان", "Dentist"),
+            ("تیشکی بۆ گرتم", "He took an X-ray for me"),
+            ("ددانەکەت کلۆر بووە", "Your tooth is decayed"),
+            ("کلۆر", "Decayed"),
+            ("دەبێت دەماری ببرێت", "The nerve must be removed"),
+            ("هەوکردنی هەبوو", "It was infected"),
+            ("تەنها حەبی بۆ نووسیم", "He only prescribed me pills"),
+            ("حەبی بۆ نووسیم", "He prescribed me pills"),
+            ("مەوعیدی هەفتەی داهاتووی پێ دام",
+             "He gave me an appointment for next week"),
+            ("مەوعید", "Appointment"),
+            ("مێشێک دەکاتە گامێش",
+             "He makes a mountain out of a molehill"),
+            ("گوێی خۆی کەڕ دەکات", "He turns a deaf ear"),
+            ("مۆڵەتی کامێرام لە سێتینگدا پشکنینی بۆ کرد",
+             "I checked the camera permission in the settings"),
+            ("مۆڵەتی کامێرا", "Camera permission"),
+            ("خواردنی بەتام", "Tasty food"),
+            ("بەتام", "Tasty"),
+            ("بەهاراتی گرانبەها", "Expensive spices"),
+            ("بەهارات", "Spices"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch36Audit20261228(unittest.TestCase):
+    def test_batch36_corrections(self):
+        # کادا was corrupted to گادا (straw -> bull); بەرگدروەکە/
+        # کەمیک were left uncorrected; correct batch words unchanged.
+        for word in ("قاتێکی نوێم برد بۆ لای بەرگدرووەکە",
+                     "قۆڵەکانی کەمێک کورت بکاتەوە",
+                     "پانتۆڵەکەشی تەسک بکاتەوە",
+                     "تاقیم کردەوە",
+                     "زنجیرەکەشی باش داناخرێت",
+                     "لەسەر ئاگر دانیشتبم",
+                     "ئاو لە ژێر کادا دەبات",
+                     "پەردە لەسەر هەموو ڕاستییەکان هەڵدەدەمەوە",
+                     "کاغەزەکە گیر دەبێت",
+                     "مەرەکەبەکەم تازە گۆڕیوە",
+                     "دیمەنی هەڵاتنی خۆر"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("کا", "کادا", "بەرگدروو", "بەرگدرووەکە",
+                     "زنجیر", "داناخرێت", "هەڵدەدەمەوە",
+                     "کۆڵەپشت", "هەڵاتنی"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+        # گادا (in the bull) is a real form and stays itself.
+        self.assertEqual(core.correct_sorani("گادا").text, "گادا")
+        self.assertEqual(
+            core.correct_sorani(
+                "قاتێکم برد بۆ لای بەرگدروەکە کەمیک").text,
+            "قاتێکم برد بۆ لای بەرگدرووەکە کەمێک")
+
+    def test_batch36_natural_meanings(self):
+        cases = [
+            ("قاتێکی نوێم برد بۆ لای بەرگدرووەکە",
+             "I took a new suit to the tailor"),
+            ("قاتێکی نوێم", "A new suit of mine"),
+            ("بەرگدرووەکە", "The tailor"),
+            ("بەرگدروو", "Tailor"),
+            ("قۆڵەکانی کەمێک کورت بکاتەوە",
+             "Shorten the sleeves a bit"),
+            ("قۆڵەکانی زۆر کورت کردووە",
+             "He had made the sleeves too short"),
+            ("پانتۆڵەکەشی تەسک بکاتەوە",
+             "Take in the trousers too"),
+            ("پانتۆڵەکە تەسک بکاتەوە", "Take in the trousers"),
+            ("تاقیم کردەوە", "I tried it on"),
+            ("زنجیرەکەشی باش داناخرێت",
+             "The zip doesn't close properly either"),
+            ("زنجیرەکە داناخرێت", "The zip doesn't close"),
+            ("بەبێ بەرامبەر", "Free of charge"),
+            ("لە دوێنێوە وەک ئەوەی لەسەر ئاگر دانیشتبم",
+             "Since yesterday I have been on pins and needles"),
+            ("لەسەر ئاگر دانیشتبم", "I was on pins and needles"),
+            ("ئاو لە ژێر کادا دەبات",
+             "He acts secretly behind people's backs"),
+            ("پەردە لەسەر هەموو ڕاستییەکان هەڵدەدەمەوە",
+             "I will expose all the truth"),
+            ("کاغەزەکە لە نیوەی ڕێگادا گیر دەبێت",
+             "The paper gets jammed halfway"),
+            ("کاغەزەکە گیر دەبێت", "The paper gets jammed"),
+            ("مەرەکەبەکەم تازە گۆڕیوە",
+             "I have just changed the ink"),
+            ("مەرەکەبەکەم", "My ink"),
+            ("مەرەکەب", "Ink"),
+            ("لاپەڕەکان بە هێڵی تەڵخەوە چاپ دەکات",
+             "It prints the pages with blurry lines"),
+            ("دیمەنی هەڵاتنی خۆر", "The view of the sunrise"),
+            ("هەڵاتنی خۆر", "Sunrise"),
+            ("هەموو ماندووبوونەکەی لەبیر بردینەوە",
+             "Made us forget all our exhaustion"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch37Audit20261228(unittest.TestCase):
+    def test_batch37_corrections(self):
+        # کای was corrupted to کەی (straw -> when) and تەلەڤزیۆن
+        # respelled تەلەفزیۆن; گەرەکەکەمان (missing ڕ) was left
+        # uncorrected; correct batch words unchanged.
+        for word in ("سەرتاشخانەکەی گەڕەکەکەمان",
+                     "قژم کەمێک کورت بکەمەوە",
+                     "ڕیشم ڕێک بخەم",
+                     "تەنها قەراغەکانی تەنک بکەرەوە",
+                     "سەرەوەی زۆر لێ مەدە",
+                     "کای کۆن بە با دەکات",
+                     "پەتی سەبرم پچڕاوە",
+                     "تەلەڤزیۆنە زیرەکەکەمان",
+                     "کۆنترۆڵەکەشی",
+                     "لە کارەبا دەرهێنا و دامنایەوە",
+                     "منداڵانی بێسەرپەرشت"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("کای", "تەلەڤزیۆن", "تەلەڤزیۆنە",
+                     "سەرتاشخانەکەی", "گەڕەکەکەمان", "ڕیشم",
+                     "قەراغەکانی", "سەبرم", "کۆنترۆڵەکەشی",
+                     "دامنایەوە", "بێسەرپەرشت"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+        # کەی (when) is a real word and stays itself.
+        self.assertEqual(core.correct_sorani("کەی").text, "کەی")
+        self.assertEqual(
+            core.correct_sorani(
+                "چوم بۆ سەرتاشخانەکەی گەرەکەکەمان").text,
+            "چوم بۆ سەرتاشخانەکەی گەڕەکەکەمان")
+
+    def test_batch37_natural_meanings(self):
+        cases = [
+            ("سەرتاشخانەکەی گەڕەکەکەمان",
+             "The barbershop in our neighborhood"),
+            ("سەرتاشخانەکەی گەڕەک", "The neighborhood barbershop"),
+            ("گەڕەکەکەمان", "Our neighborhood"),
+            ("گەڕەک", "Neighborhood"),
+            ("قژم کەمێک کورت بکەمەوە", "Shorten my hair a bit"),
+            ("ڕیشم ڕێک بخەم", "Trim my beard"),
+            ("تەنها قەراغەکانی تەنک بکەرەوە",
+             "Just thin out the sides"),
+            ("قەراغەکانی تەنک بکەرەوە", "Thin out the sides"),
+            ("سەرەوەی زۆر لێ مەدە", "Don't take much off the top"),
+            ("کای کۆن بە با دەکات", "He digs up old matters"),
+            ("کای کۆن بە با دەکەیت", "You dig up old matters"),
+            ("کای کۆن بە با کردن", "Digging up old matters"),
+            ("بەڕاستی ئیتر پەتی سەبرم پچڕاوە",
+             "Honestly, I've run out of patience"),
+            ("پەتی سەبرم پچڕاوە", "I've run out of patience"),
+            ("پەتی سەبرم پچڕا", "I've run out of patience"),
+            ("تەلەڤزیۆنە زیرەکەکەمان", "Our smart TV"),
+            ("بە وایفایەوە نابەسترێتەوە", "Won't connect to Wi-Fi"),
+            ("کۆنترۆڵەکەشی", "Its remote too"),
+            ("کۆنترۆڵەکەم", "My remote"),
+            ("کۆنترۆڵ", "Remote"),
+            ("پاتریی کۆنترۆڵەکەم گۆڕی",
+             "I changed the remote's batteries"),
+            ("لە کارەبا دەرهێنا و دامنایەوە",
+             "I unplugged it and plugged it back in"),
+            ("تەلەڤزیۆنەکەم لە کارەبا دەرهێنا و دامنایەوە",
+             "I unplugged the TV and plugged it back in"),
+            ("ئەپی یوتیوب لەسەری ناکرێتەوە",
+             "The YouTube app won't open on it"),
+            ("یوتیوب", "YouTube"),
+            ("منداڵانی بێسەرپەرشت", "Orphaned children"),
+            ("بێسەرپەرشت", "Orphaned"),
+            ("فیکەی دەستپێکردن", "The starting whistle"),
+            ("هێڵی کۆتایی", "The finish line"),
+            ("کۆڵ نەدەن", "Don't give up"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch38Audit20261228(unittest.TestCase):
+    def test_batch38_corrections(self):
+        # تایپ-سیی was corrupted to تیپ-سیی (Type-C -> team-C)
+        # and شووشە lost its و; correct batch words unchanged.
+        for word in ("کێبڵێکی تایپ-سیی نوێم بۆ کڕی",
+                     "چاویلکە پزیشکییەکەم لە دەستم کەوتە خوارەوە",
+                     "شووشەکانی هیچ زیانێکیان پێ نەگەیشت",
+                     "بردم بۆ لای چاویلکەسازێک",
+                     "بە یەک بەرد دوو چۆلەکە دەکوژێت",
+                     "هەرگیز چاوی لە دەستی خەڵک نییە",
+                     "هێشتا شەحنی خێرا کار ناکات",
+                     "گرژکردنی لەش",
+                     "چەند جارێک ئاوم قووت دا"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("تایپ", "تایپ-سی", "تایپ-سیی", "شووشە",
+                     "چاویلکەساز", "چاویلکەسازێک", "شووشەکانی",
+                     "چۆلەکە", "گرژکردنی", "مەلەوانگە"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+        # تیپ (team) is a real word and stays itself.
+        self.assertEqual(core.correct_sorani("تیپ").text, "تیپ")
+
+    def test_batch38_natural_meanings(self):
+        cases = [
+            ("چاویلکە پزیشکییەکەم", "My prescription glasses"),
+            ("چاویلکە پزیشکی", "Prescription glasses"),
+            ("لە دەستم کەوتە خوارەوە", "Fell out of my hand"),
+            ("چوارچێوەکەی شکا", "The frame broke"),
+            ("شووشەکانی هیچ زیانێکیان پێ نەگەیشت",
+             "The lenses weren't damaged at all"),
+            ("شووشەکانی", "The lenses"),
+            ("شووشە", "Lens"),
+            ("بردم بۆ لای چاویلکەسازێک",
+             "I took them to an optician"),
+            ("چاویلکەسازێک", "An optician"),
+            ("چاویلکەساز", "Optician"),
+            ("بە یەک بەرد دوو چۆلەکە دەکوژێت",
+             "He kills two birds with one stone"),
+            ("بە یەک بەرد دوو چۆلەکە دەکوژم",
+             "I kill two birds with one stone"),
+            ("هەرگیز چاوی لە دەستی خەڵک نییە",
+             "He never depends on other people"),
+            ("چاوی لە دەستی خەڵک نییە",
+             "He doesn't depend on other people"),
+            ("چاوم لە دەستی خەڵک نییە",
+             "I don't depend on other people"),
+            ("دەمی هەمووانی داخست", "He silenced everyone"),
+            ("شەحنکردنەوەکە دەپچڕێت", "The charging cuts out"),
+            ("کێبڵێکی تایپ-سیی نوێم بۆ کڕی",
+             "I bought a new Type-C cable for it"),
+            ("کێبڵی تایپ-سی", "A Type-C cable"),
+            ("تایپ-سی", "Type-C"),
+            ("لە دەرچەکەی تری تاقیم کردەوە",
+             "I tried it in the other port"),
+            ("هێشتا شەحنی خێرا کار ناکات",
+             "Fast charging still doesn't work"),
+            ("شەحنی خێرا", "Fast charging"),
+            ("پاوەربانکەکە زۆر گەرم دەبێت",
+             "The power bank gets very hot"),
+            ("خولێکی فێربوونی مەلەوانی", "A swimming course"),
+            ("ڕاهێنەری مەلەوانگەکە", "The swimming instructor"),
+            ("گرژکردنی لەش", "Tensing your body"),
+            ("چەند جارێک ئاوم قووت دا",
+             "I swallowed water a few times"),
+            ("ئاوم قووت دا", "I swallowed water"),
+            ("بە درێژایی مەلەوانگەکە مەلە بکەم",
+             "Swim the length of the pool"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch39Audit20261228(unittest.TestCase):
+    def test_batch39_corrections(self):
+        # سادە was corrupted to سەدە (simple -> century), هەفتانە
+        # to هەفتەنە and میوزیک to موزیک; correct batch words and
+        # the full guitar text stay unchanged.
+        for word in ("سادە", "هەفتانە", "میوزیک",
+                     "لە ناوەڕاستی شۆردندا جلشۆرەکەمان لەپڕ وەستا",
+                     "ئاوەکەشی هەڵنەدەڕشت",
+                     "وەستای چاککردنەوە",
+                     "فلتەرەکەی گیراوە",
+                     "پەمپی ئاوەکەشی سووتاوە",
+                     "سەری لە وردەکاریی کارەکە دەرناچێت",
+                     "لە ژێر لێوەوە بۆڵەبۆڵ دەکات",
+                     "خشەخشێکی زۆری تێدایە",
+                     "هەفتانە دوو جار سەردانی سەنتەرێکی میوزیک بکەم",
+                     "ڕاهێنانی ڕۆژانە و پشوودرێژی",
+                     "چەندین پارچە میوزیکی سادە بە ڕەوانی بژەنم"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("سادە", "هەفتانە", "میوزیک", "میوزیکی",
+                     "جلشۆر", "جلشۆرەکەمان", "شۆردندا",
+                     "هەڵنەدەڕشت", "چاککردنەوە", "فلتەر",
+                     "فلتەرەکەی", "پەمپ", "پەمپی", "سووتاوە",
+                     "وردەکاری", "بۆڵەبۆڵ", "خشەخشێکی",
+                     "پشوودرێژی", "بژەنم", "گیتار",
+                     "سەنتەرێکی", "ژێیەکان", "کۆردەکان"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+        # سەدە (century) and موزیک are real forms, stay themselves.
+        self.assertEqual(core.correct_sorani("سەدە").text, "سەدە")
+        self.assertEqual(core.correct_sorani("موزیک").text, "موزیک")
+        # Certain typos in the batch text still correct.
+        self.assertEqual(
+            core.correct_sorani(
+                "دوینی ئێوارە جلشۆرەکەمان وەستا و پەمپەکە سوتاوە").text,
+            "دوێنێ ئێوارە جلشۆرەکەمان وەستا و پەمپەکە سووتاوە")
+
+    def test_batch39_natural_meanings(self):
+        cases = [
+            ("لە ناوەڕاستی شۆردندا جلشۆرەکەمان لەپڕ وەستا",
+             "Our washing machine suddenly stopped in the middle "
+             "of the wash"),
+            ("جلشۆرەکەمان لە ناوەڕاستی شۆردندا لەپڕ وەستا",
+             "Our washing machine suddenly stopped in the middle "
+             "of the wash"),
+            ("جلشۆرەکەمان", "Our washing machine"),
+            ("جلشۆر", "Washing machine"),
+            ("ئاوەکەشی هەڵنەدەڕشت",
+             "And the water wouldn't drain either"),
+            ("ئاوەکە هەڵنەدەڕشت", "The water wouldn't drain"),
+            ("تەلەفۆنم بۆ وەستای چاککردنەوە کرد",
+             "I called a repairman"),
+            ("وەستای چاککردنەوە", "A repairman"),
+            ("فلتەرەکەی گیراوە", "Its filter is clogged"),
+            ("فلتەر گیراوە", "The filter is clogged"),
+            ("فلتەر", "Filter"),
+            ("پەمپی ئاوەکەشی سووتاوە",
+             "And its water pump has burned out"),
+            ("پەمپەکە سووتاوە", "The pump has burned out"),
+            ("پەمپ سووتاوە", "The pump burned out"),
+            ("پەمپ", "Pump"),
+            ("پەمپێکی نوێی بۆ بەستین",
+             "He fitted a new pump for us"),
+            ("وەک جارانی لێ کردەوە",
+             "He got it working like before"),
+            ("بە چاوێکی کەم سەیری ئەوانی تر دەکات",
+             "He looks down on other people"),
+            ("سەری لە وردەکاریی کارەکە دەرناچێت",
+             "He can't make sense of the details of the work"),
+            ("سەرم لە وردەکاری دەرناچێت",
+             "I can't make sense of the details"),
+            ("وردەکاری", "Details"),
+            ("لە ژێر لێوەوە بۆڵەبۆڵ دەکات",
+             "He mutters under his breath"),
+            ("بۆڵەبۆڵ دەکات", "He mutters"),
+            ("بۆڵەبۆڵ", "Muttering"),
+            ("خشەخشێکی زۆری تێدایە",
+             "There is a lot of static in it"),
+            ("خشەخش", "Static noise"),
+            ("دەنگەکەم زۆر نزم دەردەچێت",
+             "My voice comes out very quiet"),
+            ("ئاستی مایکرۆفۆنەکەم بەرز کردەوە",
+             "I raised the microphone level"),
+            ("فێری ژەنینی گیتار ببم", "Learn to play the guitar"),
+            ("هەفتانە دوو جار", "Twice a week"),
+            ("هەفتانە", "Weekly"),
+            ("سەنتەرێکی میوزیک", "A music center"),
+            ("میوزیک", "Music"),
+            ("ئامێرێکی میوزیک", "A musical instrument"),
+            ("ڕاهێنانی ڕۆژانە و پشوودرێژی",
+             "Daily practice and patience"),
+            ("پشوودرێژی", "Patience"),
+            ("سەری پەنجەکانم", "My fingertips"),
+            ("ژێیەکان", "The strings"),
+            ("کۆردەکان", "The chords"),
+            ("چەندین پارچە میوزیکی سادە بە ڕەوانی بژەنم",
+             "Play several simple pieces of music fluently"),
+            ("میوزیکی سادە", "Simple music"),
+            ("سادە", "Simple"),
+            ("بژەنم", "Play"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch40Audit20261228(unittest.TestCase):
+    def test_batch40_corrections(self):
+        # Correct batch words/phrases stay unchanged (zero false
+        # positives); certain typos دوینی/ڕووشابو still correct.
+        for word in ("دوێنێ بەیانی", "ئاوێنەی کانتۆر", "قادرمە",
+                     "مێزی نانخواردن ڕووشابوو", "هەر قسەیە",
+                     "دەستی دەستیم پێ دەکات",
+                     "ئاگادارکردنەوەی نامە", "شاشە جام دەبێت",
+                     "وەستاکەی کارگە", "گۆزەکان", "کوپەکان",
+                     "چەرخ", "کوورە"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("ئاوێنەی", "ئاوێنە", "کانتۆر", "قادرمە",
+                     "قادرمەکان", "مێزی", "نانخواردن", "ڕووشابوو",
+                     "قسەیە", "دەستیم", "ئاگادارکردنەوەی",
+                     "نامەکان", "شاشە", "جام", "وەستاکەی",
+                     "کارگە", "گۆزەسازی", "گۆزە", "گۆزەکان",
+                     "کوپ", "کوپەکان", "چەرخ", "چەرخەکە",
+                     "کوورە", "کوورەکە"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+        self.assertEqual(
+            core.correct_sorani(
+                "دوینی بەیانی مێزی نانخواردن ڕووشابو").text,
+            "دوێنێ بەیانی مێزی نانخواردن ڕووشابوو")
+
+    def test_batch40_natural_meanings(self):
+        cases = [
+            ("دوێنێ بەیانی", "Yesterday morning"),
+            ("ئاوێنەی کانتۆرەکە", "The wardrobe mirror"),
+            ("ئاوێنەی کانتۆر", "Wardrobe mirror"),
+            ("کانتۆر", "Wardrobe"),
+            ("ئاوێنە", "Mirror"),
+            ("قادرمەکان", "The stairs"),
+            ("قادرمەکە", "The staircase"),
+            ("قادرمە", "Stairs"),
+            ("مێزی نانخواردنەکە ڕووشابوو",
+             "The dining table was scratched"),
+            ("مێزی نانخواردن ڕووشابوو",
+             "The dining table was scratched"),
+            ("مێزی نانخواردن", "Dining table"),
+            ("ڕووشابوو", "Was scratched"),
+            ("ئەوە هەر قسەیە", "That's all talk"),
+            ("هەر قسەیە", "It's all talk"),
+            ("دەستی دەستیم پێ دەکات",
+             "He is stringing me along"),
+            ("دەستی دەستیت پێ دەکات",
+             "He is stringing you along"),
+            ("دەستی دەستیمان پێ دەکات",
+             "He is stringing us along"),
+            ("دەستی دەستیان پێ دەکات",
+             "He is stringing them along"),
+            ("ئاگادارکردنەوەی نامەکان",
+             "The message notifications"),
+            ("ئاگادارکردنەوەی نامە", "Message notifications"),
+            ("ئاگادارکردنەوە", "Notifications"),
+            ("شاشەکەم جام دەبێت", "My screen freezes"),
+            ("شاشەکە جام دەبێت", "The screen freezes"),
+            ("شاشە جام دەبێت", "The screen freezes"),
+            ("وەستاکەی کارگە", "The master potter"),
+            ("وەستای کارگە", "A master potter"),
+            ("کارگەی گۆزەسازی", "Pottery workshop"),
+            ("گۆزەسازی", "Pottery"),
+            ("گۆزەکان", "The pots"),
+            ("گۆزەیەک", "A pot"),
+            ("گۆزە", "Pot"),
+            ("کوپەکان", "The cups"),
+            ("کوپ", "Cup"),
+            ("چەرخی گۆزەسازی", "Potter's wheel"),
+            ("چەرخەکە", "The potter's wheel"),
+            ("چەرخ", "Potter's wheel"),
+            ("کوورەی گۆزە", "Pottery kiln"),
+            ("کوورەکە", "The kiln"),
+            ("کوورە", "Kiln"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch41Audit20261228(unittest.TestCase):
+    def test_batch41_corrections(self):
+        # Correct batch words/phrases stay unchanged (zero false
+        # positives); certain typo لانەچوە still corrects.
+        for word in ("چاکەتە سپیەکەم", "وشکەشۆردن",
+                     "پەڵەکە هێشتا بە تەواوی لانەچووە",
+                     "دوگمەیەکیشی لێ بووەتەوە", "بە گیان و بە دڵ",
+                     "دەستی لەسەر دەست داناوە", "گۆمەکەی شڵەقاند",
+                     "ئاوی سارد بەسەر دڵمدا کرا",
+                     "ماوسە بێوایەرەکەم", "ماوسی بێوایەر",
+                     "دوگمەی سپەیسی کیبۆردەکەشم", "سپەیس",
+                     "خۆشنووسی", "خەتی نەستەعلیق", "قەڵەمی قامیش",
+                     "قامیش"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        for word in ("چاکەتە", "سپیەکەم", "وشکەشۆردن", "لانەچووە",
+                     "دوگمەیەکیشی", "گیان", "داناوە", "بێجێ",
+                     "گۆمەکەی", "شڵەقاند", "دڵمدا", "ماوسە",
+                     "بێوایەرەکەم", "بێوایەر", "سپەیسی", "سپەیس",
+                     "ڕیسیڤەرە", "خۆشنووسی", "نەستەعلیق",
+                     "قەڵەمی", "قامیش"):
+            self.assertIn(word, core.PROTECTED_WORDS)
+        self.assertEqual(
+            core.correct_sorani("پەڵەکە لانەچوە").text,
+            "پەڵەکە لانەچووە")
+
+    def test_batch41_natural_meanings(self):
+        cases = [
+            ("چاکەتە سپیەکەم برد بۆ وشکەشۆردن",
+             "I took my white jacket for dry cleaning"),
+            ("چاکەتە سپیەکەم", "My white jacket"),
+            ("چاکەتە سپییەکەم", "My white jacket"),
+            ("چاکەتی سپی", "White jacket"),
+            ("وشکەشۆردن", "Dry cleaning"),
+            ("پەڵەکە هێشتا بە تەواوی لانەچووە",
+             "The stain still hadn't come out completely"),
+            ("پەڵەکە لانەچووە", "The stain hadn't come out"),
+            ("دوگمەیەکیشی لێ بووەتەوە",
+             "A button had come off it too"),
+            ("دوگمەیەک لێ بووەتەوە", "A button came off"),
+            ("دوگمەکەشی بۆ دەدورمەوە",
+             "I'll sew the button back on for you"),
+            ("بە گیان و بە دڵ کار دەکەین",
+             "We are working wholeheartedly"),
+            ("بە گیان و بە دڵ", "Wholeheartedly"),
+            ("دەستی لەسەر دەست داناوە و هیچ ناکات",
+             "He just sits idly by and does nothing"),
+            ("دەستی لەسەر دەست داناوە", "He just sits idly by"),
+            ("بە قسەیەکی بێجێ گۆمەکەی شڵەقاند",
+             "With one out-of-place remark he stirred up trouble"),
+            ("گۆمەکەی شڵەقاند", "He stirred up trouble"),
+            ("ئاوی سارد بەسەر دڵمدا کرا",
+             "It was a huge relief to me"),
+            ("ماوسە بێوایەرەکەم زۆر بە پچڕپچڕی دەجووڵێت",
+             "My wireless mouse moves very jerkily"),
+            ("ماوسە بێوایەرەکەم", "My wireless mouse"),
+            ("ماوسی بێوایەر", "Wireless mouse"),
+            ("دوگمەی سپەیسی کیبۆردەکەشم هەندێک جار گیر دەبێت",
+             "My keyboard's spacebar sometimes gets stuck too"),
+            ("دوگمەی سپەیسی کیبۆردەکەشم",
+             "My keyboard's spacebar too"),
+            ("دوگمەی سپەیس", "The spacebar"),
+            ("سپەیس", "Spacebar"),
+            ("خولێکی خۆشنووسی", "A calligraphy course"),
+            ("جوانیی خۆشنووسی", "The beauty of calligraphy"),
+            ("خۆشنووسی", "Calligraphy"),
+            ("خەتی نەستەعلیق", "Nastaliq script"),
+            ("نەستەعلیق", "Nastaliq"),
+            ("قەڵەمی قامیش", "A reed pen"),
+            ("قامیش", "Reed"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class HourlyBatch40Leftover20261228(unittest.TestCase):
+    """Gemini Batch 40 review, hourly 02:43 leftover fixes:
+    وو typos uncorrected, long-text meanings still literal."""
+
+    def test_batch40_leftover_corrections(self):
+        cases = [
+            ("خانوە", "خانووە"), ("گوتبون", "گوتبوون"),
+            ("قەرەبویان", "قەرەبوویان"),
+            ("ماندوبونەکەمان", "ماندووبوونەکەمان"),
+            ("دەردەچون", "دەردەچوون"),
+            ("تێکدەچون", "تێکدەچوون"),
+            ("ڕووشابو", "ڕووشابوو"),
+        ]
+        for wrong, right in cases:
+            self.assertEqual(core.correct_sorani(wrong).text, right)
+            # Correct form is never changed (zero false positives).
+            self.assertEqual(core.correct_sorani(right).text, right)
+        for word in ("خانووە نوێیەکە", "پێم گوتبوون",
+                     "ماندووبوونەکەمان", "گۆزەکانم بە لاری دەردەچوون",
+                     "لە ناوەڕاستی چەرخەکەدا تێکدەچوون",
+                     "وەستاکەی ناو کارگەکە", "دوو کوپی جوان",
+                     "شاشەکەشی هەندێک جار جام دەبێت"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_batch40_leftover_meanings(self):
+        cases = [
+            ("کرێکارەکانی کۆمپانیای گواستنەوەکە",
+             "The moving company workers"),
+            ("ئاوێنەی کانتۆرەکەیان شکاند",
+             "Broke the wardrobe mirror"),
+            ("پێم گوتبوون ئاگاداری شتە ناسکەکان بن",
+             "I had told them to be careful with the fragile items"),
+            ("بە نایلۆن بیانپێچنەوە", "Wrap them in plastic"),
+            ("مێزی نانخواردنەکەش چەند جێگایەکی ڕووشابوو",
+             "The dining table was also scratched in several places"),
+            ("داوای قەرەبوویان لێ بکەم",
+             "Ask them for compensation"),
+            ("ئەم برادەرە هەر قسەیە و هیچی تر",
+             "This guy is all talk and no action"),
+            ("مانگێکە دەستی دەستیم پێ دەکات",
+             "He has been stringing me along for a month"),
+            ("بە بیانوویەک خۆی دەدزێتەوە",
+             "He dodges it with some excuse"),
+            ("ئاگادارکردنەوەی نامەکانیشی لەسەر دەرناکەوێت",
+             "Its message notifications don't show up on it either"),
+            ("لە سەرەتاوە دامبەزاندەوە",
+             "I reinstalled it from scratch"),
+            ("شەحنەکەی بە نیو ڕۆژ دادەبەزێت",
+             "Its battery drains in half a day"),
+            ("شاشەکەشی هەندێک جار جام دەبێت",
+             "Its screen sometimes freezes too"),
+            ("وەستاکەی ناو کارگەکە",
+             "The instructor at the workshop"),
+            ("قوڕ وەک مرۆڤ وایە", "Clay is like a human"),
+            ("گۆزەکانم بە لاری دەردەچوون",
+             "My pots came out crooked"),
+            ("لە ناوەڕاستی چەرخەکەدا تێکدەچوون",
+             "Collapsed in the middle of the pottery wheel"),
+            ("دوو کوپی جوان", "Two beautiful cups"),
+            ("دوای سوورکردنەوەیان لەناو کوورەکەدا",
+             "After firing them in the kiln"),
+            ("کوپ و قاپ", "Cups and plates"),
+            ("قوڕی سروشتی", "Natural clay"),
+            ("دەبێت ئێستا داوای قەرەبوویان لێ بکەم",
+             "Now I have to ask them for compensation"),
+            ("هەموو جارێک بە بیانوویەک خۆی دەدزێتەوە",
+             "Every time he dodges it with some excuse"),
+            ("بەڵام هێشتا شەحنەکەی بە نیو ڕۆژ دادەبەزێت",
+             "But its battery still drains in half a day"),
+            ("توانیم دوو کوپی جوان دروست بکەم",
+             "I was able to make two beautiful cups"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            # Must also hold inside long text (placeholder path).
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+
+class GeminiBatch42Audit20261228(unittest.TestCase):
+    """Gemini Batch 42: dashboard lights 'too hot', battery 'down',
+    jumper cables 'power cable', jealousy reversed, fish in the
+    lake, dirty words, fake letter, photos blurry they were out."""
+
+    def test_batch42_corrections(self):
+        # Missing-و typo corrected; correct form never changed.
+        self.assertEqual(core.correct_sorani("دەسوتان").text, "دەسووتان")
+        self.assertEqual(core.correct_sorani("دەسووتان").text, "دەسووتان")
+        for word in ("گڵۆپەکانی داشبۆردەکەش", "بە کزی دەسووتان",
+                     "پاترییەکەی تەواو دابەزیوە", "کێبڵی شەحن",
+                     "چیتر شەحن ڕاناگرێت", "کارەباچییەک",
+                     "چاوی بە سەرکەوتنی کەس هەڵنایەت",
+                     "لە ئاوی لێڵدا ماسی دەگرێت", "قسە لووسەکانی",
+                     "نامەی هەڵە پیشان دەدات",
+                     "ڕاستەوخۆ داوای فۆرماتکردن دەکات",
+                     "زۆربەی وێنەکانم تەڵخ دەردەچوون", "فۆکەسەکە"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_batch42_meanings(self):
+        cases = [
+            ("گڵۆپەکانی داشبۆردەکەش زۆر بە کزی دەسووتان",
+             "The dashboard lights were also glowing very dimly"),
+            ("گڵۆپەکانی داشبۆردەکە", "The dashboard lights"),
+            ("بە کزی دەسووتان", "Were glowing dimly"),
+            ("داشبۆرد", "Dashboard"),
+            ("پاترییەکەی تەواو دابەزیوە",
+             "Its battery was completely dead"),
+            ("پاترییەکە تەواو دابەزیوە",
+             "The battery was completely dead"),
+            ("پاتری دابەزیوە", "The battery has gone flat"),
+            ("دراوسێکەمان بە کێبڵی شەحن یارمەتیی دام و هەڵمانکرد",
+             "Our neighbor helped me with jumper cables and we jump-started it"),
+            ("کێبڵی شەحن", "Jumper cables"),
+            ("هەڵمانکرد", "We jump-started it"),
+            ("پاترییەکەت کۆن بووە و چیتر شەحن ڕاناگرێت",
+             "Your battery is old and no longer holds a charge"),
+            ("چیتر شەحن ڕاناگرێت", "It no longer holds a charge"),
+            ("شەحن ڕاناگرێت", "It won't hold a charge"),
+            ("ویستم سەیارەکەم هەڵبکەم", "I wanted to start my car"),
+            ("هیچ دەنگی نەدا", "It made no sound at all"),
+            ("بردم بۆ لای کارەباچییەک", "I took it to an electrician"),
+            ("کارەباچی", "Electrician"),
+            ("ناچار بووم دانەیەکی نوێ ببەستم",
+             "I had to install a new one"),
+            ("ئەو هەمیشە چاوی بە سەرکەوتنی کەس هەڵنایەت",
+             "He is always jealous of everyone's success"),
+            ("چاوی بە سەرکەوتنی کەس هەڵنایەت",
+             "He is jealous of everyone's success"),
+            ("چاوم بە سەرکەوتنی کەس هەڵنایەت",
+             "I am jealous of everyone's success"),
+            ("چاویان بە سەرکەوتنی کەس هەڵنایەت",
+             "They are jealous of everyone's success"),
+            ("لە ئاوی لێڵدا ماسی دەگرێت",
+             "He fishes in troubled waters"),
+            ("هەمووان ڕووی ڕاستەقینەی ئەویان ناسیوە",
+             "Everyone has seen his true colors"),
+            ("چیتر باوەڕ بە قسە لووسەکانی ناکەن",
+             "They no longer believe his smooth talk"),
+            ("قسە لووسەکانی", "His smooth talk"),
+            ("ڕاستەوخۆ داوای فۆرماتکردن دەکات",
+             "It immediately asks to format it"),
+            ("داوای فۆرمات دەکات", "It asks to format it"),
+            ("هێشتا نامەی هەڵە پیشان دەدات",
+             "It still shows an error message"),
+            ("نامەی هەڵە", "An error message"),
+            ("ناهێڵێت هیچ فایلێکی ناوی بکەمەوە",
+             "It won't let me open any of the files in it"),
+            ("پرۆژەکانی زانکۆم بفەوتێن",
+             "My university projects will be lost"),
+            ("مامۆستای خولەکە", "The course instructor"),
+            ("زۆربەی وێنەکانم تەڵخ دەردەچوون",
+             "Most of my photos came out blurry"),
+            ("وێنەکانم تەڵخ دەردەچوون", "My photos came out blurry"),
+            ("تەڵخ دەردەچوون", "Came out blurry"),
+            ("نەمدەتوانی فۆکەسەکە بە باشی ڕێک بخەم",
+             "I couldn't get the focus right"),
+            ("فۆکەسەکە", "The focus"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            # Must also hold inside long text (placeholder path).
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+class GeminiBatch43Audit20261228(unittest.TestCase):
+    """Gemini Batch 43: split AC 'roof blown up', refrigerator
+    stop, drain removed, literal snake, color disappeared, out of
+    business, discounted, first-aid session, track coach, steps of
+    heartbeat, freeze my wounds."""
+
+    def test_batch43_corrections(self):
+        # بوەتەوە is a protected market spelling (button rows);
+        # both spellings translate, neither is mangled.
+        self.assertEqual(core.correct_sorani("بوەتەوە").text, "بوەتەوە")
+        self.assertEqual(core.correct_sorani("بووەتەوە").text, "بووەتەوە")
+        self.assertEqual(
+            core.phrase_translate("غازەکەی کەم بوەتەوە", "ckb", "en"),
+            "Its gas had run low")
+        for word in ("سپلێتی ژووری میوانەکەمان",
+                     "هەوای گەرمی هەڵدا",
+                     "ئاو لە ژێرەکەیەوە دەچۆڕا",
+                     "وەستای ساردکەرەوەمان بانگ کرد",
+                     "سۆندەی دەرکردنی ئاوەکەشی گیراوە",
+                     "بە قسەی خۆش مار لە کون دەردێنێت",
+                     "ڕەنگ لە ڕووی نەما", "کار لە کار ترازاوە",
+                     "دیسکۆنێکتم کرد", "بۆکسی شەحنەکەی",
+                     "خولێکی فریاگوزاریی سەرەتایی",
+                     "هەنگاوەکانی بووژانەوەی دڵ",
+                     "بەستنی برینەکان", "ڕاهێنەری خولەکە"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_batch43_meanings(self):
+        cases = [
+            ("سپلێتی ژووری میوانەکەمان لەپڕ هەوای گەرمی هەڵدا",
+             "The split AC in our guest room suddenly started "
+             "blowing hot air"),
+            ("سپلێتی ژووری میوانەکەمان",
+             "The split AC in our guest room"),
+            ("سپلێتی ژووری میوان", "The split AC in the guest room"),
+            ("ژووری میوانەکەمان", "Our guest room"),
+            ("هەوای گەرمی هەڵدا", "Started blowing hot air"),
+            ("ئاو لە ژێرەکەیەوە دەچۆڕا",
+             "Water was dripping from underneath it"),
+            ("ئاو دەچۆڕا", "Water was dripping"),
+            ("وەستای ساردکەرەوەمان بانگ کرد",
+             "We called an AC technician"),
+            ("وەستای ساردکەرەوە", "An AC technician"),
+            ("ساردکەرەوە", "Air conditioner"),
+            ("غازەکەی کەم بووەتەوە", "Its gas had run low"),
+            ("سۆندەی دەرکردنی ئاوەکەشی گیراوە",
+             "And its drain hose was clogged"),
+            ("سۆندەی دەرکردنی ئاوەکە گیراوە",
+             "The drain hose was clogged"),
+            ("سۆندەی دەرکردنی ئاو", "Drain hose"),
+            ("سۆندە", "Hose"),
+            ("لە ماوەی کاتژمێرێکدا بۆی شۆردین",
+             "Within an hour he cleaned it for us"),
+            ("ئێستا زۆر بە باشی سارد دەکات",
+             "Now it cools very well"),
+            ("بە قسەی خۆش مار لە کون دەردێنێت",
+             "With sweet talk he can charm anyone"),
+            ("بە قسەی خۆش مار لە کون دەردێنم",
+             "With sweet talk I can charm anyone"),
+            ("بە قسەی خۆش مار لە کون دەردێنن",
+             "With sweet talk they can charm anyone"),
+            ("مار لە کون دەردێنێت",
+             "He charms anyone with sweet talk"),
+            ("قسەی خۆش", "Sweet talk"),
+            ("هەڵە گەورەکەی ئاشکرا بوو",
+             "His big mistake was exposed"),
+            ("ڕەنگ لە ڕووی نەما", "He went pale"),
+            ("ڕەنگ لە ڕووم نەما", "I went pale"),
+            ("ڕەنگ لە ڕوویان نەما", "They went pale"),
+            ("ئێستا پەنجەی پەشیمانی دەگەزێت",
+             "Now he is filled with regret"),
+            ("ئیتر کار لە کار ترازاوە",
+             "The damage is already done"),
+            ("کار لە کار ترازاوە", "The damage is done"),
+            ("لەسەر مۆبایلەکەم دیسکۆنێکتم کرد",
+             "I disconnected it from my phone"),
+            ("دیسکۆنێکتم کرد", "I disconnected it"),
+            ("دیسکۆنێکتی کرد", "He disconnected it"),
+            ("دیسکۆنێکت", "Disconnected"),
+            ("هێشتا بۆکسی شەحنەکەی بە تەواوی شەحنی ناکاتەوە",
+             "The charging case still doesn't charge it fully"),
+            ("بۆکسی شەحنەکەی", "Its charging case"),
+            ("بۆکسی شەحن", "Charging case"),
+            ("لای چەپەکەی هیچ دەنگێکی لێ نایەت",
+             "There is no sound from the left side"),
+            ("دەنگەکە بە دوو چرکە دوادەکەوێت",
+             "The sound lags by two seconds"),
+            ("خولێکی فریاگوزاریی سەرەتایی", "A first-aid course"),
+            ("فریاگوزاری", "First aid"),
+            ("ڕاهێنەری خولەکە", "The course instructor"),
+            ("فێربوونی هەنگاوەکانی بووژانەوەی دڵ و بەستنی برینەکان",
+             "Learning the steps of CPR and bandaging wounds"),
+            ("هەنگاوەکانی بووژانەوەی دڵ", "The steps of CPR"),
+            ("بووژانەوەی دڵ", "CPR"),
+            ("بەستنی برینەکان", "Bandaging wounds"),
+            ("بەستنی برین", "Bandaging a wound"),
+            ("شڵەژان دەبێتە هۆی هەڵەی کوشندە",
+             "Panic leads to fatal mistakes"),
+            ("لە کاتی ڕووداوی لەناکاودا", "In an emergency"),
+            ("یارمەتیی بریندارەکان بدەم", "Help the injured"),
+            ("لە کاتی پێویستدا", "When needed"),
+            ("ژیانی کەسێک ڕزگار بکەم", "Save someone's life"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            # Must also hold inside long text (placeholder path).
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch44Audit20261228(unittest.TestCase):
+    """Gemini Batch 44: bike stop / handle burst / brake liquefied,
+    get a hold of us / went crazy / back to the point, internet
+    light turned on and off in red / rear-end button, plant stops /
+    power supply / trunks in the wood / thin shelf."""
+
+    def test_batch44_corrections(self):
+        for word in ("زنجیری پاسکیلەکەم لەپڕ پچڕا",
+                     "تایەی دواوەشی پەنچەر بو",
+                     "بردم بۆ لای وەستای پاسکیل",
+                     "چوپەکەی تەقیوە",
+                     "برێکی پێشەوەشی شل بوەتەوە",
+                     "چوپێکی نوێی بۆ تێکردم",
+                     "کڵاو لەسەر هەموومان بنێت",
+                     "خۆی لە گێلی دا",
+                     "بە دەستی خاڵی گەڕایەوە",
+                     "گڵۆپی ئینتەرنێتی سەر ڕاوتەرەکەمان",
+                     "بە سوور دادەگیرسێت و دەکوژێتەوە",
+                     "دوگمەی ڕیسێتی پشتەوەی ڕاوتەرەکەم",
+                     "پەیوەندییەکە هەر دەپچڕێت",
+                     "خولێکی دارتاشی", "وەستای کارگەکە",
+                     "مشارە کارەباییەکە",
+                     "بزمارەکانم لار دەچوونە ناو دارەکەوە",
+                     "ڕەفەیەکی تۆکمە و جوان"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_batch44_meanings(self):
+        cases = [
+            ("زنجیری پاسکیلەکەم لەپڕ پچڕا",
+             "My bicycle chain suddenly snapped"),
+            ("زنجیری پاسکیلەکەم پچڕا", "My bicycle chain snapped"),
+            ("زنجیری پاسکیل", "Bicycle chain"),
+            ("لە کاتی لێخوڕیندا", "While riding"),
+            ("تایەی دواوەشی پەنچەر بو",
+             "And its rear tire went flat too"),
+            ("تایەی دواوە پەنچەر بوو", "The rear tire went flat"),
+            ("ناچار بووم تا ماڵەوە بە پێ ڕایبکێشم",
+             "I had to walk it home"),
+            ("بردم بۆ لای وەستای پاسکیل",
+             "I took it to a bike repairman"),
+            ("وەستای پاسکیل", "A bike repairman"),
+            ("وەستای پاسکیلەکە", "The bike repairman"),
+            ("دوای ئەوەی سەیری کرد", "After he looked at it"),
+            ("چوپەکەی تەقیوە", "Its inner tube had burst"),
+            ("چوپ", "Inner tube"),
+            ("چوپەکە", "The inner tube"),
+            ("برێکی پێشەوەشی شل بوەتەوە",
+             "And its front brake had loosened too"),
+            ("برێکی پێشەوە شل بووەتەوە",
+             "The front brake has loosened"),
+            ("برێکەکە شل بووەتەوە", "The brake has loosened"),
+            ("برێکی پێشەوە", "Front brake"),
+            ("برێک", "Brake"),
+            ("لە ماوەی نیو کاتژمێردا", "Within half an hour"),
+            ("چوپێکی نوێی بۆ تێکردم",
+             "He fitted a new inner tube for me"),
+            ("زنجیرەکەشی بۆ چەور کردم",
+             "And he oiled the chain for me"),
+            ("پاسکیلەکەم", "My bicycle"),
+            ("پاسکیل", "Bicycle"),
+            ("ئەو پێی وابوو دەتوانێت بە ئاسانی کڵاو لەسەر هەموومان بنێت",
+             "He thought he could easily fool us all"),
+            ("کڵاو لەسەر هەموومان بنێت", "Fool us all"),
+            ("کڵاو لەسەر من بنێت", "Fool me"),
+            ("کڵاو لەسەر ئەوان بنێت", "Fool them"),
+            ("کڵاو لەسەر خەڵک بنێت", "Fool people"),
+            ("بەڵگەکانمان خستە بەردەمی",
+             "We presented the evidence to him"),
+            ("خۆی لە گێلی دا", "He played dumb"),
+            ("خۆیان لە گێلی دا", "They played dumb"),
+            ("وا نیشانی دا کە هیچ ئاگای لە مەسەلەکە نییە",
+             "He pretended he knew nothing about the matter"),
+            ("هیچ ئاگای لە مەسەلەکە نییە",
+             "He knows nothing about the matter"),
+            ("بە دەستی خاڵی گەڕایەوە", "He came back empty-handed"),
+            ("بە دەستی خاڵی گەڕامەوە", "I came back empty-handed"),
+            ("بە دەستی خاڵی گەڕانەوە", "They came back empty-handed"),
+            ("دەستی خاڵی", "Empty-handed"),
+            ("نەیتوانی کەس بخەڵەتێنێت", "He couldn't deceive anyone"),
+            ("گڵۆپی ئینتەرنێتی سەر ڕاوتەرەکەمان بە سوور دادەگیرسێت و دەکوژێتەوە",
+             "The internet light on our router keeps blinking red"),
+            ("گڵۆپی ئینتەرنێت بە سوور دادەگیرسێت و دەکوژێتەوە",
+             "The internet light keeps blinking red"),
+            ("گڵۆپی ئینتەرنێت", "Internet light"),
+            ("بە سوور دادەگیرسێت و دەکوژێتەوە", "Keeps blinking red"),
+            ("بە سوور دادەگیرسێت", "Is blinking red"),
+            ("هیچ ئامێرێکی ماڵەوە ناتوانێت بە وایفایەوە ببەسترێتەوە",
+             "No device at home can connect to Wi-Fi"),
+            ("کێبڵە فایبەرەکەم پشکنی", "I checked the fiber cable"),
+            ("دوگمەی ڕیسێتی پشتەوەی ڕاوتەرەکەم بۆ دە چرکە داگرت",
+             "I held the reset button on the back of my router "
+             "for ten seconds"),
+            ("دوگمەی ڕیسێت", "Reset button"),
+            ("ڕیسێت", "Reset"),
+            ("هێشتا خێراییەکەی نەگەڕاوەتەوە",
+             "Its speed still hasn't come back"),
+            ("پەیوەندییەکە هەر دەپچڕێت", "The connection keeps dropping"),
+            ("خولێکی دارتاشی", "A woodworking course"),
+            ("دارتاشی", "Woodworking"),
+            ("دارتاش", "Carpenter"),
+            ("ڕەفەی کتێب", "Bookshelf"),
+            ("وەستای کارگەکە", "The workshop master"),
+            ("وەستای دارتاشی", "A master carpenter"),
+            ("پێش بەکارهێنانی مشارە کارەباییەکە",
+             "Before using the electric saw"),
+            ("مشارە کارەباییەکە", "The electric saw"),
+            ("مشارە کارەبایی", "Electric saw"),
+            ("مشار", "Saw"),
+            ("یاسای زێڕین", "The golden rule"),
+            ("دووجار پێوانە بکەیت و یەک جار ببڕیت",
+             "Measure twice and cut once"),
+            ("چەند تەختەیەکم بە خواری بڕی",
+             "I cut several boards crooked"),
+            ("بزمارەکانم لار دەچوونە ناو دارەکەوە",
+             "My nails went into the wood crooked"),
+            ("بزمارەکان", "The nails"),
+            ("بزمار", "Nail"),
+            ("ڕەفەیەکی تۆکمە و جوان", "A sturdy, beautiful shelf"),
+            ("ڕەفەیەکی تۆکمە", "A sturdy shelf"),
+            ("تۆکمە", "Sturdy"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            # Must also hold inside long text (placeholder path).
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch45Audit20261228(unittest.TestCase):
+    """Gemini Batch 45: spellchecker هەرا->هەرە and بۆنە->بنە,
+    classic clock fell on the table / his miles stood still /
+    internal cavity, on the smallest of things he speaks / dirt
+    in the eyes of the people, strange noise (clicking lost),
+    candy and cake course / cakes didn't cook / good name /
+    for all the families."""
+
+    def test_batch45_corrections(self):
+        # هەرا and بۆنە are correct words and must never change;
+        # هەرە and بنە are also correct and stay as they are.
+        for word in ("هەرا", "بۆنە", "هەرە", "بنە", "میل",
+                     "میلەکانیشی لە جووڵە وەستان",
+                     "کاتژمێرە کلاسیکییەکەم",
+                     "شووشەکەی درزی برد",
+                     "بردم بۆ لای کاتژمێرسازێک",
+                     "چەرخێکی ناوەوەی لە جێی خۆی دەرچوە",
+                     "لەسەر بچووکترین شت هەرا دەنێتەوە",
+                     "خۆڵ بکاتە چاوی خەڵکەوە",
+                     "دەنگێکی تەقەتەقی سەیر دەردەکات",
+                     "تەقەتەق",
+                     "خولێکی دروستکردنی شیرینی و کێک",
+                     "کێکەکانم هەڵنەدەهاتن",
+                     "ناوەکەیان بە باشی نەدەبرژا",
+                     "بۆ هەموو بۆنە خێزانییەکان"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_batch45_meanings(self):
+        cases = [
+            ("کاتژمێرە کلاسیکییەکەم لەسەر مێزەکەوە کەوتە خوارەوە",
+             "My classic watch fell off the table"),
+            ("کاتژمێرە کلاسیکییەکەم", "My classic watch"),
+            ("کاتژمێری کلاسیکی", "Classic watch"),
+            ("شووشەکەی درزی برد", "Its glass cracked"),
+            ("شووشەکە درزی برد", "The glass cracked"),
+            ("میلەکانیشی لە جووڵە وەستان",
+             "And its hands stopped moving"),
+            ("میلەکانی لە جووڵە وەستان", "Its hands stopped moving"),
+            ("میلەکان", "The hands"),
+            ("میلەکانی کاتژمێر", "The watch hands"),
+            ("میلی کاتژمێر", "Watch hand"),
+            ("بردم بۆ لای کاتژمێرسازێک",
+             "I took it to a watchmaker"),
+            ("کاتژمێرسازێک", "A watchmaker"),
+            ("کاتژمێرسازەکە", "The watchmaker"),
+            ("کاتژمێرساز", "Watchmaker"),
+            ("چەرخێکی ناوەوەی لە جێی خۆی دەرچوە",
+             "A gear inside had come out of place"),
+            ("چەرخێکی ناوەوە", "An inner gear"),
+            ("چەرخی ناوەوە", "Inner gear"),
+            ("چەرخی کاتژمێر", "Watch gear"),
+            ("چەرخ", "Potter's wheel"),
+            ("پاترییەکەشی تەواو بووە", "And its battery had run out"),
+            ("شووشەیەکی نوێی بۆ دەبەستێت",
+             "He'll fit a new glass for it"),
+            ("وەک تازەی لێ دەکاتەوە", "Make it like new"),
+            ("لەسەر بچووکترین شت هەرا دەنێتەوە",
+             "Makes a fuss over the smallest thing"),
+            ("هەرا دەنێتەوە", "Makes a fuss"),
+            ("هەرا", "Fuss"),
+            ("بە قسەی بێ بنەما خۆڵ بکاتە چاوی خەڵکەوە",
+             "Deceive people with baseless talk"),
+            ("خۆڵ بکاتە چاوی خەڵکەوە", "Deceive people"),
+            ("خۆڵ دەکاتە چاوی خەڵکەوە", "He deceives people"),
+            ("قسەی بێ بنەما", "Baseless talk"),
+            ("ئیتر کەس گوێی لێ ناگرێت",
+             "No one listens to him anymore"),
+            ("کەس گوێی لێ ناگرێت", "No one listens to him"),
+            ("بەرد بخاتە سەر ڕێگای سەرکەوتنی ئەوانی تر",
+             "Put obstacles in the way of others' success"),
+            ("بەرد دەخاتە سەر ڕێگای سەرکەوتنی ئەوانی تر",
+             "He puts obstacles in the way of others' success"),
+            ("دەنگێکی تەقەتەقی سەیر دەردەکات",
+             "Makes a strange clicking noise"),
+            ("دەنگی تەقەتەق", "Clicking noise"),
+            ("تەقەتەق", "Clicking"),
+            ("هاردە دەرەکییەکەم", "My external hard drive"),
+            ("هاردی دەرەکی", "External hard drive"),
+            ("لەسەر شاشەکە دەرناکەوێت",
+             "Doesn't show up on the screen"),
+            ("خێرایی گواستنەوەی فایلەکان", "File transfer speed"),
+            ("لە نیوەدا دەوەستێت", "Stops halfway"),
+            ("خولێکی دروستکردنی شیرینی و کێک",
+             "A pastry and cake-making course"),
+            ("دروستکردنی شیرینی", "Pastry making"),
+            ("شیرینی", "Pastry"),
+            ("ئامادەکردنی هەویر", "Preparing dough"),
+            ("هەویر", "Dough"),
+            ("ڕازاندنەوەی کێک", "Decorating cakes"),
+            ("کێکەکانم هەڵنەدەهاتن", "My cakes didn't rise"),
+            ("هەڵنەدەهاتن", "Didn't rise"),
+            ("کێکەکە هەڵنەهات", "The cake didn't rise"),
+            ("ناوەکەیان بە باشی نەدەبرژا",
+             "The inside didn't bake properly"),
+            ("ناوەکەی نەدەبرژا", "Its inside didn't bake"),
+            ("نەدەبرژا", "Didn't bake"),
+            ("بۆ هەموو بۆنە خێزانییەکان",
+             "For all family occasions"),
+            ("بۆنە خێزانییەکان", "Family occasions"),
+            ("بۆنە", "Occasion"),
+            ("کێکی بەتام", "Tasty cake"),
+            ("پلەی گەرمیی فڕنەکە", "The oven temperature"),
+            ("فڕن", "Oven"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            # Must also hold inside long text (placeholder path).
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch46Audit20261228(unittest.TestCase):
+    """Gemini Batch 46: spellchecker لەق->لق and کاڵن->کاڵان,
+    ankle torn off / knee branched / footpath / thick-skinned
+    girl, screen unnamed / colors very bright, January /
+    yellow flowers / tomatoes and nuts."""
+
+    def test_batch46_corrections(self):
+        for word in ("لەق", "کاڵن", "لق", "کاڵان", "کاڵ",
+                     "بنی پێڵاوە چەرمەکەم لەپڕ هەڵکەندرا",
+                     "پاژنەکەشی کەمێک لەق بو",
+                     "بردم بۆ لای پێڵاودرووەکەی سەر شەقامەکە",
+                     "بە تەنها چەسپ ڕاناوەستێت",
+                     "دەبێت بە دەزوی ئەستوور بیدورێتەوە",
+                     "شاشەی کۆمپیوتەرەکەم ناوبەناو دەترووکێت",
+                     "ڕەنگەکان زۆر کاڵن",
+                     "خولێکی باخەوانی",
+                     "ڕەگەکانیان دەڕزێن",
+                     "نەعنا"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_batch46_meanings(self):
+        cases = [
+            ("بنی پێڵاوە چەرمەکەم لەپڕ هەڵکەندرا",
+             "The sole of my leather shoe suddenly came off"),
+            ("بنی پێڵاو", "The sole of the shoe"),
+            ("پێڵاوە چەرمەکەم", "My leather shoe"),
+            ("پاژنەکەشی کەمێک لەق بو",
+             "And its heel was a bit loose"),
+            ("پاژنەکە لەق بووە", "The heel is loose"),
+            ("پاژنە", "Heel"),
+            ("بردم بۆ لای پێڵاودرووەکەی سەر شەقامەکە",
+             "I took it to the cobbler on the street"),
+            ("پێڵاودرووەکە", "The cobbler"),
+            ("پێڵاودروو", "Cobbler"),
+            ("بە تەنها چەسپ ڕاناوەستێت", "Glue alone won't hold"),
+            ("چەسپ", "Glue"),
+            ("دەبێت بە دەزوی ئەستوور بیدورێتەوە",
+             "It must be sewn with thick thread"),
+            ("دەزوی ئەستوور", "Thick thread"),
+            ("دەزوو", "Thread"),
+            ("بۆی تۆکمە کردمەوە", "He fixed it firmly for me"),
+            ("بۆیاخێکی جوانیشی لێ دا",
+             "And gave it a nice polish"),
+            ("پێی لە بەڕەی خۆی زیاتر ڕادەکێشێت",
+             "He lives beyond his means"),
+            ("قەرزی زۆر دەکات", "He borrows a lot"),
+            ("خۆی لە قەرەی نادات", "He avoids the subject"),
+            ("دەستی یارمەتیی بۆ درێژ بکات", "Lend him a hand"),
+            ("شاشەی کۆمپیوتەرەکەم ناوبەناو دەترووکێت",
+             "My monitor flickers from time to time"),
+            ("شاشەکە دەترووکێت", "The monitor flickers"),
+            ("دەترووکێت", "Flickers"),
+            ("هێڵێکی سەوز بە درێژایی لای چەپی شاشەکەدا دەرکەوتووە",
+             "A green line has appeared along the left side of the screen"),
+            ("کارتی شاشە", "Graphics card"),
+            ("ڕەنگەکان زۆر کاڵن", "The colors are very faded"),
+            ("ڕەنگەکان کاڵن", "The colors are faded"),
+            ("کاڵ", "Faded"),
+            ("شاشەکە خۆی دەکوژێتەوە",
+             "The screen turns itself off"),
+            ("خولێکی باخەوانی", "A gardening course"),
+            ("باخەوانی", "Gardening"),
+            ("ڕووەکە ناوماڵییەکان", "Indoor plants"),
+            ("ڕەگەکانیان دەڕزێن", "Their roots rot"),
+            ("ڕەگ دەڕزێن", "Roots rot"),
+            ("ڕەگ", "Root"),
+            ("گەڵاکانیان زەرد بوون و هەڵوەرین",
+             "Their leaves turned yellow and fell off"),
+            ("نەعنا", "Mint"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch47Audit20261228(unittest.TestCase):
+    """Gemini Batch 47: nut/bull/dance ringing, snake in my
+    garden, hard drive / air conditioner / forgets to restart,
+    arrow / blown them."""
+
+    def test_batch47_corrections(self):
+        for word in ("گێزەر", "گێزەرەکە لە بنەوە دڵۆپە دەکات",
+                     "بۆریچی", "هیتەر", "سەمامە ئەمان", "ژەنگ",
+                     "مارم لە باخەڵی خۆمدا بەخێو کردووە",
+                     "پانکە", "هەواگۆڕکێ",
+                     "لەپڕ ڕیستارت دەبێتەوە",
+                     "نیگارکێشی", "فڵچە", "هەڵمواسیون",
+                     "ئاوی گەرمی حەمامەکەمان بڕا",
+                     "سویچە کارەباییەکەشی دادەداتەوە"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_batch47_meanings(self):
+        cases = [
+            ("ئاوی گەرمی حەمامەکەمان بڕا",
+             "Our bathroom's hot water suddenly stopped"),
+            ("ئاوی گەرم بڕا", "The hot water stopped"),
+            ("گێزەرەکە لە بنەوە دڵۆپە دەکات",
+             "The water heater is dripping from the bottom"),
+            ("گێزەری ئاو", "Water heater"),
+            ("سویچە کارەباییەکەشی دادەداتەوە",
+             "And its electric switch kept tripping"),
+            ("سویچ دادەداتەوە", "The switch keeps tripping"),
+            ("بۆریچییەکمان بانگ کرد", "We called a plumber"),
+            ("بۆریچی", "Plumber"),
+            ("هیتەرەکەی سووتاوە",
+             "Its heating element had burned out"),
+            ("هیتەر", "Heating element"),
+            ("سەمامە ئەمانەکەشی ژەنگی هێناوە",
+             "And its safety valve had rusted"),
+            ("سەمامە ئەمان", "Safety valve"),
+            ("ژەنگی هێناوە", "Has rusted"),
+            ("ژەنگ", "Rust"),
+            ("هیتەرێکی نوێی بۆ بەستین",
+             "He fitted a new heating element for us"),
+            ("بۆرییەکانیشی بە تەواوی توند کردەوە",
+             "And tightened the pipes fully"),
+            ("ئەوانەی لە کاتی تەنگانەدا بەڕاستی لە پشتت دەوەستن بە پەنجەی دەست دەژمێردرێن",
+             "Those who truly stand by you in hard times can be counted on one hand"),
+            ("مارم لە باخەڵی خۆمدا بەخێو کردووە",
+             "I had been nurturing a snake in my bosom"),
+            ("ماری لە باخەڵی خۆیدا بەخێو کردووە",
+             "He had been nurturing a snake in his bosom"),
+            ("هیچ ڕوویەکی نەماوە سەیری ناو چاوم بکات",
+             "He has no face left to look me in the eye"),
+            ("هەر کە بەرنامەیەکی قورس لەسەر لاپتۆپەکەم دەکەمەوە",
+             "Whenever I open a heavy program on my laptop"),
+            ("بەرنامەیەکی قورس", "A heavy program"),
+            ("پانکەکەی دەنگێکی زۆر بەرز دەردەکات",
+             "Its fan makes a very loud noise"),
+            ("پانکە", "Fan"),
+            ("کونی هەواگۆڕکێکانیم لە تۆز پاک کردەوە",
+             "I cleaned its air vents of dust"),
+            ("کونی هەواگۆڕکێ", "Air vents"),
+            ("هەواگۆڕکێ", "Air vents"),
+            ("لە کاتی کارکردندا لەپڕ ڕیستارت دەبێتەوە",
+             "It suddenly restarts while working"),
+            ("لەپڕ ڕیستارت دەبێتەوە", "Suddenly restarts"),
+            ("ڕیستارت دەبێتەوە", "Restarts"),
+            ("خولێکی نیگارکێشی", "A painting course"),
+            ("نیگارکێشی بە ڕەنگی ڕۆنی", "Oil painting"),
+            ("نیگارکێشی", "Painting"),
+            ("فڵچەکە", "The brush"),
+            ("فڵچە", "Brush"),
+            ("چەند تابلۆیەکی جوانم کێشاوە و لە ژووری میوانەکەماندا هەڵمواسیون",
+             "I have painted several beautiful paintings and hung them in our guest room"),
+            ("لە ژووری میوانەکەماندا هەڵمواسیون",
+             "I have hung them in our guest room"),
+            ("هەڵمواسیون", "I have hung them"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch48Audit20261228(unittest.TestCase):
+    """Gemini Batch 48: floor/slave of righteousness/steam car,
+    eye of a wolf, scriptures/headers/alarm bells, sing...Play;
+    corrector پچڕپچڕ→پچڕپچڕی and گۆرانیی→گۆرانی."""
+
+    def test_batch48_corrections(self):
+        for word in ("پچڕپچڕ", "پچڕپچڕی", "گۆرانیی", "گۆرانی",
+                     "قات", "قۆڵی چاکەتەکە",
+                     "زنجیری پانتۆڵەکەش گیر ببو",
+                     "داوێنی پانتۆڵەکەش", "ئوتوی هەڵم",
+                     "گورگێکە لە پێستی مەڕدا", "چاوی تەماحی",
+                     "داو", "سەرەچاپ", "ئاکۆردەکان", "تەلەکان",
+                     "بژەنم", "حبر"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_batch48_meanings(self):
+        cases = [
+            ("قاتە نوێیەکەم برد بۆ لای بەرگدرووەکەی گەڕەکەکەمان",
+             "I took my new suit to the tailor in our neighborhood"),
+            ("قاتە نوێیەکەم", "My new suit"),
+            ("قات", "Suit"),
+            ("قۆڵی چاکەتەکە کەمێک درێژ بو",
+             "The jacket sleeve was a bit long"),
+            ("قۆڵی چاکەت", "Jacket sleeve"),
+            ("زنجیری پانتۆڵەکەش گیر ببو",
+             "And the trousers zip was stuck"),
+            ("زنجیری پانتۆڵ", "Trousers zip"),
+            ("پێوانەی شانی بۆ گرتمەوە",
+             "He re-took my shoulder measurement"),
+            ("داوێنی پانتۆڵەکەش دوو سانتیمەتر کورت بکەمەوە",
+             "Shorten the hem of the trousers by two centimeters too"),
+            ("داوێنی پانتۆڵ", "Trousers hem"),
+            ("داوێن", "Hem"),
+            ("تا سبەی ئێوارە", "By tomorrow evening"),
+            ("بە ئوتوی هەڵم بۆم ئامادە دەکات",
+             "Will have it ready for me steam-ironed"),
+            ("ئوتوی هەڵم", "Steam iron"),
+            ("گورگێکە لە پێستی مەڕدا",
+             "He is a wolf in sheep's clothing"),
+            ("گورگ لە پێستی مەڕدا", "A wolf in sheep's clothing"),
+            ("چاوی تەماحی بڕیوەتە سەرمایەی هاوبەشەکانمان",
+             "He had his greedy eye on our partners' capital"),
+            ("چاوی تەماح", "Greedy eye"),
+            ("کەوتە ناو ئەو داوەی خۆی نایبوویەوە",
+             "He fell into the trap he had set himself"),
+            ("داوەکە", "The trap"),
+            ("داو", "Trap"),
+            ("لەبەر چاوی هەمووان کەوت",
+             "He was exposed in front of everyone"),
+            ("کاغەزەکە لە ناویدا گیر دەبێت",
+             "The paper jams inside it"),
+            ("نووسینەکان بە هێڵی پچڕپچڕ و کاڵ دەردەچن",
+             "The text comes out in broken, faded lines"),
+            ("هێڵی پچڕپچڕ", "Broken lines"),
+            ("پچڕپچڕ", "Intermittent"),
+            ("حبرە ڕەشەکە", "The black ink"),
+            ("حبر", "Ink"),
+            ("پاککردنەوەی سەرەچاپەکەیم کرد",
+             "I ran the print-head cleaning"),
+            ("پاککردنەوەی سەرەچاپ", "Print-head cleaning"),
+            ("سەرەچاپەکە", "The print head"),
+            ("سەرەچاپ", "Print head"),
+            ("لاپەڕەکان بە لاری ڕادەکێشێت",
+             "It pulls the pages crooked"),
+            ("گڵۆپی ئاگادارکردنەوەکەی دەترووکێت",
+             "Its warning light flickers"),
+            ("خولێکی فێربوونی گیتار", "A guitar course"),
+            ("ئاوازە خۆشەکان بژەنم", "Play lovely melodies"),
+            ("بژەنم", "Play"),
+            ("بە دروستی تەلەکان دادەگرن",
+             "Pressing the strings properly"),
+            ("تەلەکان دادەگرن", "Pressing the strings"),
+            ("تەلەکان", "The strings"),
+            ("تەل", "String"),
+            ("گۆڕینی ئاکۆردەکان", "Changing chords"),
+            ("ئاکۆردەکان", "The chords"),
+            ("ئاکۆرد", "Chord"),
+            ("ڕیتمەکەم لێ تێک دەچوو", "I kept losing the rhythm"),
+            ("چەندین گۆرانیی جوان بژەنم",
+             "Play several beautiful songs"),
+            ("گۆرانیی جوان", "Beautiful songs"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch49Audit20261228(unittest.TestCase):
+    """Gemini Batch 49: judah/his tongue/doesn't sound good,
+    superior, power outlet, sentence splits; corrector
+    هەناسەدان→هەناسەدانی."""
+
+    def test_batch49_corrections(self):
+        for word in ("هەناسەدان", "هەناسەدانی",
+                     "ڕێکخستنی هەناسەدان",
+                     "کلیلی یەدەگ", "زمانەی قوفڵ", "ناسوڕێت",
+                     "چۆکم دانەدا", "سەربەرز", "سەربەرزم",
+                     "دەرچەی شەحن", "شەحنی خێرا",
+                     "شەحنە خێراکەی", "مەلەوانی",
+                     "خولێکی مەلەوانی"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_batch49_meanings(self):
+        cases = [
+            ("سێ کلیلی یەدەگیشی بۆ دروست کردین",
+             "And he made us three spare keys too"),
+            ("کلیلی یەدەگ", "Spare keys"),
+            ("یەدەگ", "Spare"),
+            ("زمانەکەی ژەنگی هێناوە", "Its bolt had rusted"),
+            ("زمانەی قوفڵ", "Lock bolt"),
+            ("چیتر بە باشی ناسوڕێت",
+             "It doesn't turn properly anymore"),
+            ("ناسوڕێت", "It doesn't turn"),
+            ("قوفڵەکەی هەڵوەشاندەوە", "He took the lock apart"),
+            ("کلیلسازێکم بانگ کرد", "I called a locksmith"),
+            ("شانی لە بەرپرسیارێتی خاڵی کردەوە",
+             "He shirked responsibility"),
+            ("هەموو بارەکەی خستە سەر شانی من",
+             "He dumped the whole burden on my shoulders"),
+            ("چۆکم بۆ دانەدا", "I didn't give in"),
+            ("چۆکم دانەدا", "I didn't give in"),
+            ("چۆکی دانەدا", "He didn't give in"),
+            ("سەربەرزم", "I hold my head high"),
+            ("سەربەرز", "With head held high"),
+            ("هیچ قسەیەکی بۆ گوتن نەماوە",
+             "He has nothing left to say"),
+            ("دەرچەی شەحنی مۆبایلەکەم",
+             "My phone's charging port"),
+            ("دەرچەی شەحن", "Charging port"),
+            ("بە باشی جێگیر نابێت", "It doesn't sit properly"),
+            ("بە گۆشەیەکی دیاریکراو ڕایبگرم",
+             "Hold it at a specific angle"),
+            ("هێشتا شەحنە خێراکەی کار ناکات",
+             "Fast charging still doesn't work"),
+            ("شەحنە خێراکەی کار ناکات",
+             "Fast charging doesn't work"),
+            ("شەحنە خێراکە", "Fast charging"),
+            ("شەحنی خێرا", "Fast charging"),
+            ("تا پڕ دەبێتەوە", "To fully charge"),
+            ("خولێکی مەلەوانی", "A swimming course"),
+            ("مەلەوانی", "Swimming"),
+            ("ڕێکخستنی هەناسەدان", "Regulating breathing"),
+            ("هەناسەدان", "Breathing"),
+            ("ترسم لە ئاوی قووڵ بشکێت",
+             "Overcome my fear of deep water"),
+            ("شێوازە جیاوازەکانی مەلەکردن",
+             "The different swimming strokes"),
+            ("لەسەر ئاوەکە بمێنمەوە", "Stay afloat"),
+            ("بە درێژایی مەلەوانگەکە مەلە بکەم",
+             "Swim the length of the pool"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch50Audit20261228(unittest.TestCase):
+    """Gemini Batch 50: قەت→قات/suit, lemon/feminine/voting/
+    milk carton, sentence splits in all four texts."""
+
+    def test_batch50_corrections(self):
+        for word in ("قەت", "قات", "چوارچێوە", "برغوو",
+                     "دەسک", "چاویلکەساز",
+                     "قسەی بریقەدار", "دەنگدانەوە",
+                     "بە کزی", "باریستا", "کەفی شیر",
+                     "هاڕین", "چوارچێوەکەی چەمایەوە"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_batch50_meanings(self):
+        cases = [
+            ("بە هەڵە لەسەر چاویلکە پزیشکییەکەم دانیشتم",
+             "I accidentally sat on my prescription glasses"),
+            ("چوارچێوەکەی چەمایەوە", "Its frame bent"),
+            ("چوارچێوە", "Frame"),
+            ("برغووی دەسکە ڕاستەکەشی لێ بوەوە",
+             "The screw of its right temple arm came out"),
+            ("دەسکە ڕاستەکە", "The right temple arm"),
+            ("دەسکی چاویلکە", "Temple arm"),
+            ("دەسک", "Temple arm"),
+            ("برغوو", "Screw"),
+            ("بردم بۆ لای چاویلکەسازەکەی ناو بازاڕ",
+             "I took them to the optician in the market"),
+            ("چاویلکەسازەکەی ناو بازاڕ",
+             "The optician in the market"),
+            ("چاویلکەساز", "Optician"),
+            ("شووشەکان بێ کێشەن و نەشکاون",
+             "The lenses are fine and unbroken"),
+            ("چوارچێوەکەی بە گەرمی ڕاست بکەمەوە",
+             "Straighten the frame with heat"),
+            ("برغوویەکی نوێی بۆ ببەستم",
+             "Fit a new screw for it"),
+            ("دەرگای بە ڕووماندا کراوەیە",
+             "His door is always open to us"),
+            ("قەت بەسەر کەسدا نایسەپێنێت کە چاکەی "
+             "لەگەڵ کردووە",
+             "He never throws his favors in anyone's face"),
+            ("قەت", "Never"),
+            ("قات", "Suit"),
+            ("قسەی بریقەدار", "Flashy words"),
+            ("بریقەدار", "Flashy"),
+            ("سەری خەڵک گەرم دەکەن", "They lead people on"),
+            ("لە کاتی کرداردا شوێنەواریان نامێنێت",
+             "When it is time to act, they are nowhere "
+             "to be found"),
+            ("دەنگم زۆر بە کزی و بە دەنگدانەوەوە دەگات",
+             "My voice comes through very faintly and "
+             "with an echo"),
+            ("بە دەنگدانەوەوە", "With an echo"),
+            ("دەنگدانەوە", "Echo"),
+            ("بە کزی", "Faintly"),
+            ("وێنەی کامێراکەشم ناوبەناو دەوەستێت",
+             "My camera feed freezes from time to time"),
+            ("خشەخشێکی بێزارکەر لە پاشبنەمای "
+             "دەنگەکەمدا هەیە",
+             "There is an annoying static noise in the "
+             "background of my voice"),
+            ("خولێکی باریستا", "A barista course"),
+            ("باریستا", "Barista"),
+            ("نەخشاندنی کەفی شیر", "Latte art"),
+            ("کەفی شیر", "Milk foam"),
+            ("وردیی هاڕین", "Grind fineness"),
+            ("هاڕین", "Grind"),
+            ("دەنکە قاوە", "Coffee beans"),
+            ("قاوەکانم زۆر تاڵ دەردەچوون",
+             "My coffees came out very bitter"),
+            ("شێوەی دڵ لەسەر کوپەکە",
+             "A heart shape on the cup"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch51Audit20261228(unittest.TestCase):
+    """Gemini Batch 51: تەنگ→تەنک, heavy snow/glass/head/
+    Patty/cup/knees, freeze regression, invented quote."""
+
+    def test_batch51_corrections(self):
+        for word in ("تەنگ", "تەنک", "ڕەشەبا", "شووشەبڕ",
+                     "شووشەی دەبڵ", "سلیکۆن",
+                     "پەتی درۆ کورتە", "کاسەی سەبر",
+                     "تەلەفزیۆنی زیرەک", "وایفای",
+                     "شاخەوانی", "کۆڵەپشت", "ڕێڕەو",
+                     "لووتکە", "کۆنترۆڵەکەیم",
+                     "هەناسەم تەنگ دەبوو"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_batch51_meanings(self):
+        cases = [
+            ("بەهۆی ڕەشەبا بەهێزەکەوە",
+             "Because of the strong wind"),
+            ("ڕەشەبا", "Strong wind"),
+            ("پەنجەرەی ژووری نوستنەکەمان بە توندی داخرا",
+             "Our bedroom window slammed shut"),
+            ("شووشەکەی بە تەواوی ورد بو",
+             "Its glass shattered completely"),
+            ("بەسەر فەرشەکەدا بڵاو بوەوە",
+             "Scattered over the carpet"),
+            ("فەرش", "Carpet"),
+            ("شووشەبڕێکمان بانگ کرد", "We called a glazier"),
+            ("شووشەبڕ", "Glazier"),
+            ("قەبارەی چوارچێوەکەی پێوا",
+             "He measured the frame"),
+            ("شووشەیەکی دەبڵی ئەستوور",
+             "Thick double-glazed glass"),
+            ("شووشەی دەبڵ", "Double-glazed glass"),
+            ("دەنگی دەرەوە و سەرما نەیەتە ژوورەوە",
+             "The outside noise and the cold do not come in"),
+            ("سەرما", "The cold"),
+            ("لە ماوەی کاتژمێرێکدا بۆی بەستین",
+             "He fitted it for us within an hour"),
+            ("قەراغەکەشی بە سلیکۆن بە باشی گرت",
+             "He sealed the edges well with silicone"),
+            ("سلیکۆن", "Silicone"),
+            ("قەراغ", "Edge"),
+            ("چیرۆکێکی نوێی هەڵدەبەست",
+             "Making up a new story"),
+            ("پەتی درۆ کورتە", "Lies do not last"),
+            ("کاسەی سەبری هەمووان پڕ بووە",
+             "Everyone's patience had run out"),
+            ("کاسەی سەبر", "Patience"),
+            ("دەستی لەو شووشتووە",
+             "He has washed his hands of him"),
+            ("تەلەفزیۆنە زیرەکەکەمان", "Our smart TV"),
+            ("تەلەفزیۆنی زیرەک", "Smart TV"),
+            ("هەر کاتێک ئەپی یوتیوب دەکەمەوە",
+             "Whenever I open the YouTube app"),
+            ("خۆی دادەخرێتەوە", "It closes by itself"),
+            ("پاتریی کۆنترۆڵەکەیم گۆڕی",
+             "I changed the remote's batteries"),
+            ("تەلەفزیۆنەکەم لە کارەبا دەرکرد و پێم کردەوە",
+             "I unplugged the TV and plugged it back in"),
+            ("وایفایەکەی ناوبەناو دەپچڕێت",
+             "Its Wi-Fi keeps dropping"),
+            ("وایفای", "Wi-Fi"),
+            ("دەنگەکەشی لەگەڵ وێنەکەدا ناگونجێت",
+             "Its sound does not match the picture"),
+            ("پەیوەندیم بە گرووپێکی شاخەوانییەوە کرد",
+             "I joined a mountaineering group"),
+            ("گرووپی شاخەوانی", "Mountaineering group"),
+            ("شاخەوانی", "Mountaineering"),
+            ("سەرکەوتن بەسەر شاخە بەرزەکاندا",
+             "Climbing high mountains"),
+            ("سەرکەوتن بۆ لووتکە", "Reaching the summit"),
+            ("لووتکە", "Summit"),
+            ("هەنگاونانی ڕێک", "Steady, even steps"),
+            ("کۆڵەپشتەکەم", "My backpack"),
+            ("کۆڵەپشت", "Backpack"),
+            ("هەناسەم تەنگ دەبوو", "I got short of breath"),
+            ("تەنگ", "Tight"),
+            ("بەسەر ڕێڕەوە سەختەکاندا سەربکەوم",
+             "Climb difficult trails"),
+            ("ڕێڕەوە سەختەکان", "Difficult trails"),
+            ("ڕێڕەو", "Trail"),
+            ("سەربکەوم", "Climb"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch52Audit20261228(unittest.TestCase):
+    """Gemini Batch 52: خوری→خۆری, outlet/power station/
+    screenshelf/running/January, sparrow split, queen."""
+
+    def test_batch52_corrections(self):
+        for word in ("خوری", "خۆری", "گەسکی کارەبایی",
+                     "ماتۆڕ", "فلتەر",
+                     "ڕیسەکەی دەبێتەوە بە خوری",
+                     "شاشەپارێز", "تابلێت", "شەترەنج",
+                     "شاژن", "پەلەکردن", "کۆمۆتاتۆر",
+                     "ئۆقرەی لێ بڕاوە"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_batch52_meanings(self):
+        cases = [
+            ("گەسکە کارەباییەکەمان", "Our vacuum cleaner"),
+            ("گەسکی کارەبایی", "Vacuum cleaner"),
+            ("گەسک", "Vacuum cleaner"),
+            ("بردم بۆ لای وەستای ئامێرە کارەباییەکان",
+             "I took it to the appliance repairman"),
+            ("وەستای ئامێرە کارەباییەکان",
+             "Appliance repairman"),
+            ("فلتەرەکەی بە تۆز گیراوە",
+             "Its filter was clogged with dust"),
+            ("فلتەر", "Filter"),
+            ("کۆمۆتاتۆری ماتۆڕەکەشی سووتاوە",
+             "The motor's commutator had burned out"),
+            ("کۆمۆتاتۆر", "Commutator"),
+            ("ماتۆڕێکی نوێی بۆ دەبەستێت",
+             "He will fit a new motor for it"),
+            ("ماتۆڕ", "Motor"),
+            ("بەهێز ڕاکێشان دەکاتەوە",
+             "It will have strong suction again"),
+            ("ڕاکێشان", "Suction"),
+            ("بۆنی سووتانی لێ هات", "It smelled of burning"),
+            ("بە یەک بەرد دوو چۆلەکە بکوژێت",
+             "Kill two birds with one stone"),
+            ("لەسەر ئاگر دانیشتبێت ئۆقرەی لێ بڕاوە",
+             "He is on pins and needles and cannot rest"),
+            ("ئۆقرەی لێ بڕاوە", "He cannot rest"),
+            ("هەموو ڕیسەکەی دەبێتەوە بە خوری",
+             "All his efforts will go back to square one"),
+            ("ڕیسەکەی دەبێتەوە بە خوری",
+             "Back to square one"),
+            ("ڕیس دەبێتەوە بە خوری", "Back to square one"),
+            ("خوری", "Wool"),
+            ("ڕیس", "Yarn"),
+            ("بەشی خوارەوەی شاشەی تابلێتەکەم بە هیچ شێوەیەک وەڵامی لەمس ناداتەوە",
+             "The bottom of my tablet screen does not respond to touch at all"),
+            ("شاشەی تابلێتەکەم", "My tablet screen"),
+            ("تابلێتەکەم", "My tablet"),
+            ("تابلێت", "Tablet"),
+            ("وەڵامی لەمس ناداتەوە",
+             "Does not respond to touch"),
+            ("شاشەپارێزەکەیم لێ کردەوە",
+             "I removed the screen protector"),
+            ("شاشەپارێز", "Screen protector"),
+            ("کیبۆردەکەی دوا دەکەوێت", "The keyboard lags"),
+            ("پیتەکان بە هەڵە تۆمار دەکات",
+             "It registers the wrong letters"),
+            ("خولێکی فێربوونی شەترەنج", "A chess course"),
+            ("شەترەنج", "Chess"),
+            ("پاراستنی سەبر لە کاتی فشاردا",
+             "Keeping your patience under pressure"),
+            ("لە مانگی یەکەمدا", "In the first month"),
+            ("بەهۆی پەلەکردنەوە", "Because of rushing"),
+            ("پەلەکردن", "Rushing"),
+            ("شاژنەکەم لەدەست دەدا", "I would lose my queen"),
+            ("شاژنەکەم", "My queen"),
+            ("شاژن", "Queen"),
+            ("یارییەکانم دەدۆڕاند", "I lost my games"),
+            ("چەند هەنگاوێک پێشوەختە بیر بکەمەوە",
+             "Think several moves ahead"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch53Audit20261228(unittest.TestCase):
+    """Gemini Batch 53: کاریگەر→کاریگەری, clothes/cleaned/
+    leaking/wrote, laundromat, cold iron box, filming."""
+
+    def test_batch53_corrections(self):
+        for word in ("کاریگەر", "کاریگەری", "جلشۆر",
+                     "وەستای جلشۆر", "پەمپ", "قایش",
+                     "ئاسنی سارد", "پشتی بە دیوارەوە نوسا",
+                     "ماوسی وایەرلێس", "دۆنگڵ", "فۆتۆگرافی",
+                     "پۆرترەیت", "سەرسەخت", "نیشانگر"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_batch53_meanings(self):
+        cases = [
+            ("جلشۆر", "Washing machine"),
+            ("وەستای جلشۆرمان بانگ کرد",
+             "We called a washing-machine repairman"),
+            ("وەستای جلشۆر", "Washing-machine repairman"),
+            ("ئاوەکەی نەدەکردە دەرەوە",
+             "It was not draining the water"),
+            ("دەرگاکەشی قوفڵ ببو و نەدەکرایەوە",
+             "Its door was locked and would not open"),
+            ("پەمپی دەرکردنی ئاوەکەی بە پارچە پەڕۆ و وردەپارە گیراوە",
+             "The drain pump was clogged with pieces of cloth and coins"),
+            ("پەمپی دەرکردنی ئاو", "Drain pump"),
+            ("پەمپ", "Pump"),
+            ("پارچە پەڕۆ", "Pieces of cloth"),
+            ("وردەپارە", "Coins"),
+            ("قایشەکەشی بۆ گۆڕین", "He changed its belt too"),
+            ("قایشەکەی", "Its belt"),
+            ("قایش", "Belt"),
+            ("دەنگێکی توندی لەرینەوە", "A loud rumbling sound"),
+            ("لەرینەوە", "Rumbling"),
+            ("وەک ئەوەی ئاسنی سارد بکوتیت وایە",
+             "It is like hammering cold iron"),
+            ("ئاسنی سارد بکوتیت", "Hammering cold iron"),
+            ("ئاسنی سارد", "Cold iron"),
+            ("قسەی کەس ناچێتە گوێیەوە",
+             "He does not listen to anyone"),
+            ("پشتی بە دیوارەوە نوسا",
+             "His back was against the wall"),
+            ("پشتی بە دیوارەوە", "His back against the wall"),
+            ("هاتەوە سەر هۆشی خۆی", "He came to his senses"),
+            ("دەست بە تەنیا تەقەی لێ نایەت",
+             "One hand alone cannot clap"),
+            ("سەرسەختە", "He is stubborn"),
+            ("سەرسەخت", "Stubborn"),
+            ("ماوسە وایەرلێسەکەم", "My wireless mouse"),
+            ("ماوسی وایەرلێس", "Wireless mouse"),
+            ("لەسەر شاشەکە بە ڕێکی ناجووڵێت",
+             "Does not move properly on the screen"),
+            ("کلیکە چەپەکەی دووجار لەسەریەک کار دەکات",
+             "The left click double-clicks"),
+            ("کلیکە چەپەکەی", "The left click"),
+            ("دۆنگڵە یووئێسبییەکەیم خستە دەرچەیەکی تر",
+             "I moved the USB dongle to another port"),
+            ("دۆنگڵە یووئێسبییەکەیم", "My USB dongle"),
+            ("دۆنگڵ", "Dongle"),
+            ("پەیوەندییەکەی دەپچڕێت",
+             "Its connection keeps dropping"),
+            ("نیشانگرەکەی دەوەستێت", "The cursor freezes"),
+            ("نیشانگر", "Cursor"),
+            ("خولێکی فۆتۆگرافی", "A photography course"),
+            ("فۆتۆگرافی", "Photography"),
+            ("وێنەگرتن", "Photography"),
+            ("وێنەیەکی کاریگەر", "A powerful photo"),
+            ("کاریگەر", "Powerful"),
+            ("قۆستنەوەی چرکەساتی گونجاو",
+             "Seizing the right moment"),
+            ("وێنەکانم لێڵ دەردەچوون",
+             "My photos came out blurry"),
+            ("فۆکەس", "Focus"),
+            ("وێنەی پۆرترەیت", "Portrait photos"),
+            ("پۆرترەیت", "Portrait"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch54Audit20261228(unittest.TestCase):
+    """Gemini Batch 54: dynamic/dynamometer/exploded, cold
+    water literal, one eye, Never he doesn't, space buttons,
+    singing/balls/fly."""
+
+    def test_batch54_corrections(self):
+        for word in ("دینامۆ", "داشبۆرد", "داشبۆردەکە",
+                     "کارەباچی", "ئاوێکی ساردی بەسەر ئاگرەکەدا کرد",
+                     "بە یەک چاو", "دوگمەی بۆشایی",
+                     "گۆزەکاری", "دەفر", "کوپ", "کوپەکانم",
+                     "قوڕ", "چەرخی گۆزەکاری"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_batch54_meanings(self):
+        cases = [
+            ("ئۆتۆمبێلەکەم هەڵنەبو", "My car would not start"),
+            ("گڵۆپی پاترییەکەی لەسەر داشبۆردەکە داگیرسابو",
+             "The battery light on the dashboard was on"),
+            ("گڵۆپی پاترییەکەی", "The battery light"),
+            ("لەسەر داشبۆردەکە", "On the dashboard"),
+            ("داشبۆردەکە", "The dashboard"),
+            ("داشبۆرد", "Dashboard"),
+            ("ناچار بووم کارەباچییەک بانگ بکەم",
+             "I had to call an auto electrician"),
+            ("کارەباچیی ئۆتۆمبێل", "Auto electrician"),
+            ("کارەباچی", "Electrician"),
+            ("بە ئامێری پشکنین تەماشای کرد",
+             "He checked it with a tester"),
+            ("پاترییەکە بێ کێشەیە", "The battery is fine"),
+            ("دینامۆکەی شەحن ناکات",
+             "Its alternator is not charging"),
+            ("دینامۆکەی بۆ چاک کردمەوە",
+             "He repaired the alternator for me"),
+            ("دینامۆکەی", "Its alternator"),
+            ("دینامۆ", "Alternator"),
+            ("کێبڵێکیشی شل بوەتەوە",
+             "And a cable had come loose"),
+            ("ئۆتۆمبێلەکە بە ئاسانی هەڵبوەوە",
+             "The car started easily"),
+            ("بە قسە هێمنەکانی ئاوێکی ساردی بەسەر ئاگرەکەدا کرد",
+             "With his calm words he defused the tension"),
+            ("ئاوێکی ساردی بەسەر ئاگرەکەدا کرد",
+             "He defused the tension"),
+            ("ئاوی سارد بەسەر ئاگرەکەدا کرد",
+             "He defused the tension"),
+            ("بە یەک چاو سەیری هەموو کارمەندەکان دەکات",
+             "He treats all the employees equally"),
+            ("بە یەک چاو سەیری هەمووان دەکات",
+             "He treats everyone equally"),
+            ("بە یەک چاو", "Equally"),
+            ("قەت بە چاوی سووک سەیری ماندووبوونی کەس ناکات",
+             "He never looks down on anyone's hard work"),
+            ("دوگمەی بۆشایی و چەند پیتێکی کیبۆردی کۆمپیوتەرەکەم گیر دەبن",
+             "The spacebar and a few letter keys on my computer keyboard get stuck"),
+            ("دوگمەی بۆشایی", "Spacebar"),
+            ("چەند پیتێکی کیبۆرد", "A few letter keys"),
+            ("دوگمەکانم هەڵکەند", "I pulled the keys off"),
+            ("ڕووناکیی پشتەوەی کیبۆردەکە کار ناکات",
+             "The keyboard backlighting does not work"),
+            ("ڕووناکیی پشتەوەی کیبۆردەکە",
+             "The keyboard backlighting"),
+            ("پیتەکان دووبارە دەنووسرێنەوە",
+             "The letters type twice"),
+            ("خولێکی گۆزەکاری", "A pottery course"),
+            ("گۆزەکاری", "Pottery"),
+            ("چەرخی گۆزەکاری", "Pottery wheel"),
+            ("لەسەر چەرخی گۆزەکاری", "On the pottery wheel"),
+            ("شێوەدان بە قوڕ", "Shaping clay"),
+            ("کوپ و گۆزەی دەستکرد", "Handmade cups and pots"),
+            ("قوڕەکە لەسەر چەرخەکە لار دەبێتەوە",
+             "The clay tilts on the wheel"),
+            ("کوپەکانم لە کاتی برژاندن لە فڕندا درزیان دەبرد و دەشکان",
+             "My cups cracked and broke while firing in the kiln"),
+            ("کوپەکانم", "My cups"),
+            ("کوپ", "Cup"),
+            ("دەفر و گۆزەی زۆر جوان و نەخشێنراو",
+             "Very beautiful, decorated bowls and pots"),
+            ("دەفر و گۆزە", "Bowls and pots"),
+            ("دەفرەکانم", "My bowls"),
+            ("دەفر", "Bowl"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch55Audit20261228(unittest.TestCase):
+    """Gemini Batch 55: icebox/stop in the snow/tire, fresh
+    water, undecided/benefits/nest, heart won't beat,
+    authorship/pearls."""
+
+    def test_batch55_corrections(self):
+        for word in ("بەفرگر", "فرێزەر", "تێرمۆستات",
+                     "لاستیکی دەرگا", "ئاوی لێڵ",
+                     "هێلکە لە سەبەتە", "کاتژمێری زیرەک",
+                     "لێدانی دڵ", "خۆشنووسی", "مەرەکەب",
+                     "سەهۆڵ", "هەمبانە", "چاوترووکان",
+                     "ژمێرەری هەنگاوەکان", "دەستم دەلەرزی"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+
+    def test_batch55_meanings(self):
+        cases = [
+            ("خواردنەکانی ناو بەفرگرەکەمان گەرم بون",
+             "The food in our fridge had got warm"),
+            ("بەفرگرەکەمان", "Our fridge"),
+            ("بەفرگرەکە", "The fridge"),
+            ("بەفرگر", "Fridge"),
+            ("فرێزەرەکەش سەهۆڵی زۆری بەستبو",
+             "And the freezer had built up a lot of ice"),
+            ("فرێزەرەکە", "The freezer"),
+            ("فرێزەر", "Freezer"),
+            ("وەستای بەفرگرمان بانگ کرد",
+             "We called a fridge repairman"),
+            ("وەستای بەفرگر", "Fridge repairman"),
+            ("تێرمۆستاتەکەی تێک چوە",
+             "Its thermostat is broken"),
+            ("تێرمۆستاتەکەی", "Its thermostat"),
+            ("تێرمۆستات", "Thermostat"),
+            ("لاستیکی دەرگاکەشی شل بوەتەوە",
+             "And the door seal had come loose"),
+            ("لاستیکی دەرگا", "Door seal"),
+            ("هەردوکیانی بۆ گۆڕین",
+             "He replaced both of them for us"),
+            ("ئێستا بە باشی سارد دەکاتەوە",
+             "Now it cools well"),
+            ("لە ئاوی لێڵدا ماسی بگرێت",
+             "Fish in troubled waters"),
+            ("ئاوی لێڵ", "Murky water"),
+            ("هەموو هێلکەکانی خستە یەک سەبەتەوە",
+             "He put all his eggs in one basket"),
+            ("هێلکەکانی خستە یەک سەبەتەوە",
+             "He put his eggs in one basket"),
+            ("هێلکە لە سەبەتە", "Eggs in a basket"),
+            ("بێ لێکدانەوە بڕیاری دا",
+             "He decided without thinking it through"),
+            ("بە چاوترووکانێک", "In the blink of an eye"),
+            ("هەموو قازانجەکەی لەدەست دا",
+             "He lost all his profit"),
+            ("دەستی لە بنی هەمبانەکەوە دەرچوو",
+             "He came away empty-handed"),
+            ("کاتژمێرە زیرەکەکەم", "My smartwatch"),
+            ("کاتژمێری زیرەک", "Smartwatch"),
+            ("ئاگادارکردنەوەکانی مۆبایلەکەم پیشان نادات",
+             "It does not show my phone notifications"),
+            ("ژمێرەری هەنگاوەکانیشی بە هەڵە کار دەکات",
+             "And its step counter works incorrectly"),
+            ("ژمێرەری هەنگاوەکان", "Step counter"),
+            ("لێدانی دڵم ناپێوێت",
+             "It does not measure my heart rate"),
+            ("لێدانی دڵ", "Heart rate"),
+            ("خولێکی خۆشنووسیدا", "A calligraphy course"),
+            ("خۆشنووسی", "Calligraphy"),
+            ("بە قەڵەمی قامیش و مەرەکەبی سروشتی",
+             "With a reed pen and natural ink"),
+            ("مەرەکەبی سروشتی", "Natural ink"),
+            ("مەرەکەب", "Ink"),
+            ("دەستم دەلەرزی", "My hand trembled"),
+            ("مەرەکەبەکە بەسەر کاغەزەکەدا بڵاو دەبووەوە",
+             "The ink would spread over the paper"),
+            ("تابلۆی شیعری", "Poetry panels"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch56Audit20261228(unittest.TestCase):
+    """Gemini Batch 56: سینیە→سینە, dishwasher/screen/melted,
+    hardware store, fuse on fire, microphone plate, law/
+    guards, my voice, race/guarding/treadmill/desert."""
+
+    def test_batch56_corrections(self):
+        for word in ("سینی", "سینیە", "سینە", "مایکرۆوەیڤ",
+                     "فیوز", "پریشکە", "پلێت", "مایکا",
+                     "تاوان", "پاساو", "سپیکەر",
+                     "سپیکەری بلوتوس", "ئەسپسواری", "جڵەو",
+                     "زین", "غاردان", "تەور", "بێتاوان",
+                     "شڵەژان"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        # The Batch 56 false positive itself, in context.
+        text = "سینیە شووشەکەی ناوەوەی چیتر نەدەسووڕایەوە"
+        self.assertEqual(core.correct_sorani(text).text, text)
+
+    def test_batch56_meanings(self):
+        cases = [
+            ("مایکرۆوەیڤەکەمان لەپڕ پریشکەی لێ دەرچو",
+             "Sparks suddenly flew out of our microwave"),
+            ("پریشکەی لێ دەرچو", "Sparks flew out of it"),
+            ("پریشکە", "Sparks"),
+            ("سینیە شووشەکەی ناوەوەی چیتر نەدەسووڕایەوە",
+             "The glass turntable tray inside no longer rotated"),
+            ("سینیە شووشەکەی", "The glass tray"),
+            ("سینیە شووشە", "Glass tray"),
+            ("سینی", "Tray"),
+            ("مایکرۆوەیڤەکەمان", "Our microwave"),
+            ("مایکرۆوەیڤەکە", "The microwave"),
+            ("مایکرۆوەیڤ", "Microwave"),
+            ("ویستم خواردنەکە گەرم بکەمەوە",
+             "I wanted to heat up the food"),
+            ("بردم بۆ لای وەستای ئامێرەکان",
+             "I took it to the appliance repairman"),
+            ("وەستای ئامێرەکان", "Appliance repairman"),
+            ("دوای ئەوەی کردیەوە گوتی",
+             "After he opened it up, he said"),
+            ("فیوزەکەی سووتاوە", "The fuse had blown"),
+            ("فیوزەکەی", "Its fuse"),
+            ("فیوز", "Fuse"),
+            ("پلێتی مایکاکەشی کون بووە",
+             "And the mica plate had a hole in it"),
+            ("پلێتی مایکا", "Mica plate"),
+            ("مایکا", "Mica"),
+            ("پلێت", "Plate"),
+            ("هەردوکیانی بۆ گۆڕیم",
+             "He replaced both of them for me"),
+            ("ئێستا بێ کێشە خواردن گەرم دەکاتەوە",
+             "Now it heats food without any problem"),
+            ("خواردن گەرم دەکاتەوە", "It heats food"),
+            ("بە پەلە و بێ بیرکردنەوە بڕیار دەدات",
+             "He decides hastily and without thinking"),
+            ("بێ بیرکردنەوە", "Without thinking"),
+            ("تاوانەکە بخاتە ئەستۆی ئەوانی تر",
+             "Shift the blame onto others"),
+            ("بخاتە ئەستۆی ئەوانی تر",
+             "Shift the blame onto others"),
+            ("تاوان بخاتە ئەستۆ", "Shift the blame"),
+            ("تاوانەکە", "The blame"),
+            ("خۆی وەک بێتاوان نیشان بدات",
+             "Present himself as innocent"),
+            ("بێتاوان", "Innocent"),
+            ("تەورەکەی لە بەرد دا",
+             "He hit a wall and got nowhere"),
+            ("گوێ بۆ پاساوە بێ بنەماکانی بگرێت",
+             "Listen to his baseless excuses"),
+            ("پاساوە بێ بنەماکانی", "His baseless excuses"),
+            ("پاساوەکان", "The excuses"),
+            ("پاساو", "Excuse"),
+            ("بێ بنەما", "Baseless"),
+            ("سپیکەرە بلوتوسەکەم", "My Bluetooth speaker"),
+            ("سپیکەری بلوتوس", "Bluetooth speaker"),
+            ("سپیکەر", "Speaker"),
+            ("دەنگی بەرز دەکەمەوە", "I turn the volume up"),
+            ("خشەخش دەکات", "It makes static noise"),
+            ("دەنگەکەی بە پچڕپچڕ دەردەچێت",
+             "The sound comes out choppy"),
+            ("پاترییەکەیم بە تەواوی شەحن کردەوە",
+             "I fully charged its battery"),
+            ("بە مۆبایلێکی تریشەوە بەستمەوە",
+             "I connected it to another phone too"),
+            ("دوگمەی کەمکردنەوەی دەنگەکەی کار ناکات",
+             "The volume-down button does not work"),
+            ("دوگمەی کەمکردنەوەی دەنگ", "Volume-down button"),
+            ("دوای پێنج خولەک خۆی دەکوژێتەوە",
+             "It turns itself off after five minutes"),
+            ("خولێکی ئەسپسواریدا", "A horse-riding course"),
+            ("ئەسپسواریدا", "Horse riding"),
+            ("ئەسپسواری", "Horse riding"),
+            ("لە کاتی غارداندا", "While galloping"),
+            ("غاردان", "Galloping"),
+            ("بە هێمنی و متمانەوە جڵەوەکەی بگریت",
+             "Hold its reins calmly and confidently"),
+            ("جڵەوەکەی بگریت", "Hold its reins"),
+            ("جڵەوەکەی", "Its reins"),
+            ("جڵەو", "Reins"),
+            ("شڵەژانی سوارەکەی", "The rider's nervousness"),
+            ("شڵەژان", "Nervousness"),
+            ("هاوسەنگیم لەدەست دەدا",
+             "I would lose my balance"),
+            ("لەسەر زینەکە بکەومە خوارەوە",
+             "Fall off the saddle"),
+            ("زینەکە", "The saddle"),
+            ("زین", "Saddle"),
+            ("بە ناو دەشتەکەدا ئەسپسواری بکەم",
+             "Ride through the plain"),
+            ("دەشتەکە", "The plain"),
+            ("بە هێمنی و متمانەوە",
+             "Calmly and confidently"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+class GeminiBatch57Audit20261228(unittest.TestCase):
+    """Gemini Batch 57: بەس→باس, chicken raising/electricity,
+    bread with water, game boot/geostation, swimming course."""
+
+    def test_batch57_corrections(self):
+        for word in ("بەس", "باس", "فڕن", "فڕنی کارەبایی",
+                     "هیتەر", "بێ ئەمەک", "ئەمەک",
+                     "دەسکی یاری", "جۆیستیک", "تیروکەوان",
+                     "تیر", "نیشانە", "برژاندن", "تەنگانە",
+                     "هاویشتن", "ئامانج"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        # The Batch 57 false positive itself, in context.
+        text = "هێزی قۆڵ بە تەنها بەس نییە"
+        self.assertEqual(core.correct_sorani(text).text, text)
+
+    def test_batch57_meanings(self):
+        cases = [
+            ("لە کاتی برژاندنی مریشکدا",
+             "While roasting the chicken"),
+            ("برژاندنی مریشک", "Roasting the chicken"),
+            ("برژاندن", "Roasting"),
+            ("فڕنە کارەباییەکەمان لەپڕ گەرمییەکەی نەما",
+             "Our electric oven suddenly lost its heat"),
+            ("فڕنە کارەباییەکەمان", "Our electric oven"),
+            ("فڕنی کارەبایی", "Electric oven"),
+            ("گڵۆپەکەی ناوەوەشی کوژایەوە",
+             "And its inside light went out"),
+            ("بردم بۆ لای وەستای ئامێرەکانی چێشتخانە",
+             "I took it to the kitchen-appliance repairman"),
+            ("وەستای ئامێرەکانی چێشتخانە",
+             "Kitchen-appliance repairman"),
+            ("دوای ئەوەی پشکنی گوتی",
+             "After he checked it, he said"),
+            ("هیتەرە سەرەوەکەی سووتاوە",
+             "The upper heating element had burned out"),
+            ("هیتەرە سەرەوەکەی", "The upper heating element"),
+            ("هیتەرێکی نوێی بۆ دەبەستێت",
+             "He will fit a new heating element for it"),
+            ("هیتەرێکی نوێ", "A new heating element"),
+            ("هیتەرەکە", "The heating element"),
+            ("کاتژمێرە تۆماتیکەکەش لەکار کەوتووە",
+             "And the timer had stopped working"),
+            ("کاتژمێرە تۆماتیکەکە", "The timer"),
+            ("کاتژمێرە تۆماتیک", "Timer"),
+            ("دەرگاکەش بۆ توند دەکاتەوە",
+             "And he will tighten the door for us too"),
+            ("هەزار بەڵێنی دەدا",
+             "He made a thousand promises"),
+            ("پشتی لە هەموومان کرد",
+             "He turned his back on all of us"),
+            ("نانەکی ئێمەی بە ئاوی چەم دادا",
+             "He betrayed us"),
+            ("نان بە ئاوی چەم دادا", "He betrayed us"),
+            ("نان بە ئاوی چەم", "Betrayed us"),
+            ("مرۆڤی بێ ئەمەک چاکەی لەگەڵ ناکرێت",
+             "There is no point doing good for an "
+             "ungrateful person"),
+            ("مرۆڤی بێ ئەمەک", "An ungrateful person"),
+            ("بێ ئەمەک", "Ungrateful"),
+            ("ئەمەک", "Gratitude"),
+            ("لە کاتی تەنگانەدا دێتە بەر دەرگاکەت",
+             "In hard times he comes to your door"),
+            ("کە کارت پێی بوو خۆی لە گێلی دەدات",
+             "When you need him, he plays dumb"),
+            ("خۆی لە گێلی دەدات", "He plays dumb"),
+            ("دەسکی یارییەکەم", "My game controller"),
+            ("دەسکی یاری", "Game controller"),
+            ("خۆی بەرەو لای چەپ دەجووڵێت",
+             "It moves to the left by itself"),
+            ("تەنانەت کاتێک دەستم لەسەری نییە",
+             "Even when my hand is not on it"),
+            ("دوگمەی دەستپێکردنەکەش", "And the start button"),
+            ("دوگمەی دەستپێکردن", "Start button"),
+            ("جۆیستیکەکەم ڕێکخستەوە",
+             "I recalibrated the joystick"),
+            ("جۆیستیکەکە", "The joystick"),
+            ("جۆیستیک", "Joystick"),
+            ("باترییەکەشیم گۆڕی", "I changed its battery too"),
+            ("دوگمەی خێراییەکەی گیر دەبێت",
+             "The turbo button sticks"),
+            ("دوگمەی خێرایی", "Turbo button"),
+            ("لە نیوەی یارییەکەدا پەیوەندییەکەی دەپچڕێت",
+             "Its connection drops in the middle of the game"),
+            ("خولێکی تیروکەواندا", "An archery course"),
+            ("تیروکەواندا", "Archery"),
+            ("تیروکەوان", "Archery"),
+            ("وردبینیی نیشانەگرتن", "Accuracy of aiming"),
+            ("نیشانەگرتن", "Aiming"),
+            ("لە کاتی هاویشتندا", "When shooting"),
+            ("هاویشتن", "Shooting"),
+            ("هێزی قۆڵ بە تەنها بەس نییە",
+             "Arm strength alone is not enough"),
+            ("بەس نییە", "Is not enough"),
+            ("بەس", "Enough"),
+            ("ئارامیی دەروون", "Calmness of mind"),
+            ("زۆربەی تیرەکانم لە نیشانەکە دەردەچوون",
+             "Most of my arrows missed the target"),
+            ("تیرەکانم", "My arrows"),
+            ("تیرەکان", "The arrows"),
+            ("تیرەکەم", "My arrow"),
+            ("تیر", "Arrow"),
+            ("نیشانەکە", "The target"),
+            ("نیشانە", "Target"),
+            ("زۆر بە وردی نیشانە بگرم", "Aim very precisely"),
+            ("نیشانە بگرم", "Aim"),
+            ("تیرەکەم ڕێک بخەمە ناوەڕاستی ئامانجەکەوە",
+             "Put my arrow right in the center of the target"),
+            ("ناوەڕاستی ئامانجەکە", "The center of the target"),
+            ("ئامانجەکە", "The target"),
+            ("ئامانج", "Target"),
+            ("لە مەودایەکی دوورەوە", "From a long distance"),
+        ]
+        for text, expected in cases:
+            corrected = core.correct_sorani(text).text
+            self.assertEqual(corrected, text, text)
+            self.assertEqual(
+                core.phrase_translate(corrected, "ckb", "en"),
+                expected, text)
+            _p, placeholders = core.protect_idioms(
+                f"دوێنێ {corrected} و زۆر ماندوو بووم",
+                "ckb", "en")
+            self.assertTrue(any(
+                v.lower() == expected.lower()
+                for v in placeholders.values()), text)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -21,7 +21,6 @@ class TestCorrection(unittest.TestCase):
         
         
         ("ئەمرو دەچمە بازار", "ئەمڕۆ دەچمە بازار"),
-        ("دەچم بو بازار", "دەچم بۆ بازار"),
         ("مالەکەم لە هەوليرە", "ماڵەکەم لە هەولێرە"),
         ("ماموستا لە قوتابخانهیە", "مامۆستا لە قوتابخانەیە"),
         ("نەخوشخانە لە کویە؟", "نەخۆشخانە لە کوێیە؟"),
@@ -35,7 +34,6 @@ class TestCorrection(unittest.TestCase):
         ("برسيەم", "برسیمە"),
         ("سليمانی شارێکی گەورەیە", "سلێمانی شارێکی گەورەیە"),
         ("دهوک و کەرکوک", "دهۆک و کەرکووک"),
-        ("چایەکم بو بێنە", "چایەکم بۆ بێنە"),
         ("نرخەکە چەندەە؟", "نرخەکە چەندە؟"),
         ("پارەم نیە", "پارەم نییە"),
     ]
@@ -61,6 +59,7 @@ class TestCorrection(unittest.TestCase):
         "دەمەوێت بچم بۆ بازاڕ",
         "هاوڕێکەم مامۆستایە لە قوتابخانە",
         "Hello 123 سڵاو",
+        "دەچم بو بازار", "چایەکم بو بێنە", "شاز بو", "گەڕام",
     ]
 
     def test_unchanged(self):
@@ -253,7 +252,7 @@ class GeminiProReview(unittest.TestCase):
             ("بەیانیت باش", "ckb", "en", "Good morning"),
             ("ئێوارەت باش", "ckb", "tr", "İyi akşamlar"),
             ("شەوت شاد", "ckb", "fa", "شب بخیر"),
-            ("دەستت خۆش بێت", "ckb", "en", "Well done"),
+            ("دەستت خۆش بێت", "ckb", "en", "Thank you"),
             ("Where is the airport?", "en", "ckb", "فڕۆکەخانە لە کوێیە؟"),
             ("فڕۆکەخانە لە کوێیە؟", "ckb", "ar", "أين المطار"),
             ("بلیتێکم دەوێت", "ckb", "en", "I want a ticket"),
@@ -740,7 +739,8 @@ class TestNightly20261225_2143(unittest.TestCase):
         self.assertGreaterEqual(len(core.MISSPELLINGS), 642)  # cycle A 14:43 پێستت (your skin) is valid, removed from typos
         self.assertGreaterEqual(len(core.GORANI_ROWS), 198)
     def test_chat_colloquial(self):
-        cases=[("قەیناکە","ckb","en","It is okay"),("قەینا","ckb","en","It is okay"),
+        # قەینا = No worries (Gemini Batch 3 supersedes It is okay)
+        cases=[("قەیناکە","ckb","en","It is okay"),("قەینا","ckb","en","No worries"),
                ("تەلەفۆنم بۆ بکە","ckb","en","Call me"),
                ("زەنگم بۆ لێ بدە","ckb","en","Call me"),
                ("لە ڕێگادام","ckb","en","I am on my way"),
@@ -2137,3 +2137,381 @@ class TestCycleD2143(unittest.TestCase):
         for chunk in chunks:
             self.assertTrue(chunk.startswith("\u1100"))
             self.assertTrue(chunk.endswith("\u11a8"))
+
+
+class TestAudit20261227LongText(unittest.TestCase):
+    """22:45: quotes/bot/from-now-on/check + natural phrases must
+    survive embedded in a long paragraph, not only standalone."""
+
+    LONG = ("ئەمە دەقێکی درێژە بۆ تاقیکردنەوە و دەمەوێت بزانم ئایا "
+            "وەرگێڕانەکە دروستە یان نا، بە قوربانت، دەستت خۆش بۆ "
+            "یارمەتییەکەت، سەرت مەیەشینە ئەگەر درەنگ بوو، لەم ساتەوە "
+            "بۆتەکە بپشکنە و پێم بڵێ «باشە» یان نا، چونکە ئەمە گرنگە "
+            "بۆ هەموومان.")
+
+    def setUp(self):
+        self._engine = bot.get_engine
+
+        class FakeEngine:
+            name = "fake"
+
+            def translate_many(self, texts, src, tgt):
+                return ["[EN:" + t + "]" for t in texts]
+
+        bot.get_engine = lambda: FakeEngine()
+        bot._translate_cache.clear()
+        bot._chunk_cache.clear()
+
+    def tearDown(self):
+        bot.get_engine = self._engine
+        bot._translate_cache.clear()
+        bot._chunk_cache.clear()
+
+    def test_quoted_phrase_keeps_quotes(self):
+        self.assertEqual(
+            bot.translate_text("«باشە»", "ckb", "en"), "\"It's okay\"")
+
+    def test_long_paragraph_embedded(self):
+        out = bot.translate_text(self.LONG, "ckb", "en")
+        for expected in ["my dear, thank you",
+                         "don't worry about it", "from now on",
+                         "check the bot", "\"It's okay\""]:
+            self.assertIn(expected, out)
+        for wrong in ["bottle", "sacrificing", "waving",
+                      "shaking your head", "from this year",
+                      "⁇", "«", "»", "my dear،"]:
+            self.assertNotIn(wrong, out)
+
+    def test_standalone_sentence(self):
+        self.assertEqual(
+            bot.translate_text("لەم ساتەوە بۆتەکە بپشکنە", "ckb", "en"),
+            "From now on, check the bot")
+
+
+class TestAudit20261227_2250LongText(unittest.TestCase):
+    """4-sentence long text: no sentence may vanish, no ⟧ leak."""
+
+    TEXT_EN = ("The committee approved the budget on Tuesday "
+               "morning. Farmers in the village planted wheat "
+               "before the rain arrived. The old bridge connects "
+               "the two sides of the river. Students gathered in "
+               "the library to prepare for the exam.")
+
+    def _with_fake_engine(self, fn):
+        calls = []
+
+        class FakeEngine:
+            def translate_many(self, texts, src, tgt):
+                calls.append(list(texts))
+                return ["وەرگێڕان."] * len(texts)
+
+        real = bot.get_engine
+        bot.get_engine = lambda: FakeEngine()
+        bot._chunk_cache.clear()
+        bot._translate_cache.clear()
+        try:
+            return fn(calls)
+        finally:
+            bot.get_engine = real
+            bot._chunk_cache.clear()
+            bot._translate_cache.clear()
+
+    def test_one_sentence_per_model_chunk(self):
+        chunks = bot.split_sentences(self.TEXT_EN, per_sentence=True)
+        self.assertEqual(len(chunks), 4)
+        for chunk in chunks:
+            self.assertTrue(chunk.endswith("."), chunk)
+            self.assertNotIn(". ", chunk)
+
+    def test_four_sentences_in_four_out(self):
+        def run(calls):
+            out = bot.translate_text(self.TEXT_EN, "en", "ckb")
+            # Every sentence reached the model as its own chunk...
+            sent = [c for batch in calls for c in batch]
+            self.assertEqual(len(sent), 4, sent)
+            # ...and every sentence is present in the output.
+            self.assertEqual(out.count("وەرگێڕان."), 4, out)
+            self.assertNotIn("⟧", out)
+            self.assertNotIn("⟦", out)
+        self._with_fake_engine(run)
+
+    def test_idiom_long_text_no_marker_leak(self):
+        text = ("دوێنێ شەو دەمویست بۆتەکە ڕێک بخەم، بەڵام هێڵی "
+                "ئینتەرنێت دەبڕا و سیستەمەکە قورس بووە. لە ناکاو "
+                "خەبەری داوە کە هەڵکردنەکە نەما و بەڕادەیەک سەرم "
+                "لێ دەرناچوو. بە قوربانت دەستت خۆش، سەرت "
+                "مەیەشینە، لەم ساتەوە بۆتەکە بپشکنە. سبەی "
+                "بەیەکەوە دەچین بۆ بازاڕ و «باشە» دەڵێین.")
+
+        def run(calls):
+            out = bot.translate_text(text, "ckb", "en")
+            self.assertNotIn("⟧", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("KT", out)
+            for expected in ("kept disconnecting", "became slow",
+                             "make sense of it", "My dear",
+                             "thank you", "don't worry about it",
+                             "from now on", "check the bot",
+                             "\"It's okay\""):
+                self.assertIn(expected, out)
+            # No chunk sent to the model packs two sentences.
+            for batch in calls:
+                for chunk in batch:
+                    self.assertNotIn(". ", chunk.rstrip("."), chunk)
+        self._with_fake_engine(run)
+
+
+class TestGeminiBatch1(unittest.TestCase):
+    """Gemini Batch 1 six texts: exact outputs, no model needed
+    (dictionary/segment paths), no metadata or comma leaks."""
+
+    def _run(self, text):
+        corrected = core.correct_sorani(text).text
+        return bot.translate_text(corrected, "ckb", "en")
+
+    def test_text1_question_preserved(self):
+        self.assertEqual(
+            self._run("سلاو هاوری گیان بەرەستی زۆر بیرت دەکەم، "
+                      "کەی یەیتەوە بۆ هەولیر با بە یەکەوە "
+                      "دابنیشین؟"),
+            "Hello, my dear friend, honestly, I miss you a lot, "
+            "when are you coming back to Erbil so we can hang "
+            "out together?")
+
+    def test_text2_natural_not_literal(self):
+        out = self._run(
+            "واز لەم مەوزوعە بهینە و سەرت مەیەشینە، بە قوربانت بم "
+            "خۆت تێک مەدە، هەموو شتیک چارەسەر دەبیت.")
+        self.assertEqual(
+            out, "Let this go, and don't worry about it, my dear, "
+            "don't stress out, everything will work out.")
+        self.assertNotIn("term of endearment", out)
+        self.assertNotIn("تاێک", core.correct_sorani(
+            "خۆت تێک مەدە").text)
+
+    def test_text3_bot_slow_not_heavy(self):
+        self.assertEqual(
+            self._run("بۆتەکە ئەمرۆ تۆزیک قورس بووە، هەر کە "
+                      "فایلەکەم بۆ نارد هێڵی ئینتەرنێتەکە دەبڕا و "
+                      "ئەپدەیتەکە تەواو نەبو."),
+            "The bot has been a bit slow today, as soon as I sent "
+            "it the file, the internet kept disconnecting, and "
+            "the update wasn't finished.")
+
+    def test_text5_quotes_and_thanked(self):
+        self.assertEqual(
+            self._run("هاوڕێکەم پێی گوتم «ئەگەر بۆتەکە بە باشی "
+                      "بپشکنیت، لەم ساتەوە هیچ هەڵەیەک نامێنێت» و "
+                      "دەستی خۆش کرد."),
+            'My friend told me, "If you check the bot well, from '
+            'now on, there will be no errors" and he thanked me.')
+
+    def test_polish_english(self):
+        self.assertEqual(
+            bot._polish_english(
+                "my dear، thank you . the bot It was slow , "
+                "Honestly I miss you"),
+            "My dear, thank you. The bot it was slow, honestly "
+            "I miss you")
+        self.assertNotIn("،", bot._polish_english("hello، world"))
+
+    def test_english_grammar_gemini_points(self):
+        # 1. Although...but -> Although only.
+        self.assertEqual(
+            bot._polish_english(
+                "Although my friend told me not to, but I have "
+                "a gut feeling that it will fail."),
+            "Although my friend told me not to, I have a gut "
+            "feeling that it will fail.")
+        # Gemini Batch 19: even though...but -> even though only.
+        self.assertEqual(
+            bot._polish_english(
+                "Even though he didn't let it show, but it's "
+                "better to talk to him."),
+            "Even though he didn't let it show, it's better "
+            "to talk to him.")
+        # 2. No extra comma before that/whether/how.
+        for raw, expected in [
+                ("The system was so slow, that I could not work.",
+                 "The system was so slow that I could not work."),
+                ("I have a gut feeling, that this will go to waste.",
+                 "I have a gut feeling that this will go to waste."),
+                ("I don't know, whether he will take it back.",
+                 "I don't know whether he will take it back."),
+                ("Maybe you can tell me, how to fix this.",
+                 "Maybe you can tell me how to fix this."),
+                # Direct question keeps its comma.
+                ("Tell me, how are you?",
+                 "Tell me, how are you?")]:
+            self.assertEqual(bot._polish_english(raw), expected, raw)
+        # 3. Quoted/rhetorical question ends with ?
+        self.assertEqual(
+            bot._polish_english(
+                'He said, "Can\'t you see the price is written '
+                'on it."'),
+            'He said, "Can\'t you see the price is written '
+            'on it?"')
+        self.assertEqual(
+            bot._polish_english(
+                "He said, can't you see the price is written "
+                "on it."),
+            "He said, can't you see the price is written on it?")
+
+    def test_quote_spacing_batch3(self):
+        # Gemini Batch 3: spaces around quotes were eaten
+        # ('He said "hi" and' -> 'He said"Hi"And').
+        cases = [
+            ('He said "hello there" and left.',
+             'He said "Hello there" and left.'),
+            ('She asked "why?" quietly.',
+             'She asked "Why?" quietly.'),
+            ('It is "fine" now.', 'It is "fine" now.'),
+            ('He said, "Can\'t you see it?"',
+             'He said, "Can\'t you see it?"'),
+            ('"Hello" she said.', '"Hello" she said.'),
+        ]
+        for raw, expected in cases:
+            self.assertEqual(bot._polish_english(raw), expected, raw)
+
+class TestGeminiBatch4Polish(unittest.TestCase):
+    def test_mid_sentence_capitals_and_unclosed_quote(self):
+        cases = [
+            ("the bot Is slow And The system Failed in Erbil",
+             "The bot is slow and the system failed in Erbil"),
+            ("Brother, How much is this phone? Honestly It is expensive",
+             "Brother, how much is this phone? Honestly it is expensive"),
+            ('I asked, "Is everything okay? What happened?',
+             'I asked, "Is everything okay? What happened?"'),
+            ('He said "hello and left', 'He said "Hello and left"'),
+        ]
+        for raw, expected in cases:
+            self.assertEqual(bot._polish_english(raw), expected, raw)
+
+class TestGeminiBatch5Polish(unittest.TestCase):
+    def test_comma_capitalisation_and_quote_spacing(self):
+        cases = [
+            ('He said, "Hello, How are you?"',
+             'He said, "Hello, how are you?"'),
+            ('He said ," hello " , and left.',
+             'He said, "hello", and left.'),
+            ("Tell me, Whether it will arrive within 24 hours, Please",
+             "Tell me whether it will arrive within 24 hours, please"),
+            ("Do not just Rush Through It, Please",
+             "Do not just rush through it, please"),
+        ]
+        for raw, expected in cases:
+            self.assertEqual(bot._polish_english(raw), expected, raw)
+
+class TestGeminiBatch6Polish(unittest.TestCase):
+    def test_no_space_before_closing_quote(self):
+        cases = [
+            ('He said "hello " and left.',
+             'He said "Hello" and left.'),
+            ('She said "yes " , then left.',
+             'She said "Yes", then left.'),
+            ('He said "hello".', 'He said "Hello".'),
+        ]
+        for raw, expected in cases:
+            self.assertEqual(bot._polish_english(raw), expected, raw)
+            self.assertNotIn(' "', bot._english_grammar(raw)
+                             .replace('said "', 'said"'), raw)
+
+class TestGeminiBatch13Polish(unittest.TestCase):
+    def test_instagram_capitalised(self):
+        self.assertEqual(
+            bot._polish_english(
+                "a short video for instagram, posted today"),
+            "A short video for Instagram, posted today")
+
+class TestGeminiBatch14Polish(unittest.TestCase):
+    def test_google_drive_capitalised(self):
+        self.assertEqual(
+            bot._polish_english(
+                "i uploaded them to google drive and sent "
+                "you the link"),
+            "I uploaded them to Google Drive and sent "
+            "you the link")
+
+class TestGeminiBatch23Polish(unittest.TestCase):
+    def test_bluetooth_capitalised(self):
+        self.assertEqual(
+            bot._polish_english(
+                "my new bluetooth headphones only connect "
+                "on the right side"),
+            "My new Bluetooth headphones only connect "
+            "on the right side")
+
+class TestGeminiBatch30Polish(unittest.TestCase):
+    def test_quote_comma_after_day_phrase(self):
+        # Gemini Batch 30: a time/place phrase between the
+        # speech verb and the quote still takes the comma
+        # ('told me on the first day "Good...' -> 'told me on
+        # the first day, "Good...'), but a quoted object does
+        # not ('told me the "truth"').
+        cases = [
+            ('My instructor told me on the first day "Good '
+             'driving is not just about driving fast".',
+             'My instructor told me on the first day, "Good '
+             'driving is not just about driving fast".'),
+            ('The manager told us yesterday "Your room is '
+             'ready".',
+             'The manager told us yesterday, "Your room is '
+             'ready".'),
+            ('She told them in the morning "Breakfast is at '
+             'eight".',
+             'She told them in the morning, "Breakfast is at '
+             'eight".'),
+            ('He told me the "truth" about it.',
+             'He told me the "truth" about it.'),
+            ('He said "hello there" and left.',
+             'He said "Hello there" and left.'),
+            ('My friend told me, "If you check the bot well".',
+             'My friend told me, "If you check the bot well".'),
+        ]
+        for raw, expected in cases:
+            self.assertEqual(bot._polish_english(raw), expected, raw)
+
+class TestGeminiBatch40Polish(unittest.TestCase):
+    def test_quote_comma_after_before_clause(self):
+        # Gemini Batch 40: comma before the quote even when a
+        # before-clause intervenes; quoted object stays bare.
+        cases = [
+            ('He told us to stop at the factory before we '
+             'started working "Mud like humans".',
+             'He told us to stop at the factory before we '
+             'started working, "Mud like humans".'),
+            ('She said after we finished eating "Time to go".',
+             'She said after we finished eating, "Time to go".'),
+            ('He told me the "truth" about it.',
+             'He told me the "truth" about it.'),
+        ]
+        for raw, expected in cases:
+            self.assertEqual(bot._polish_english(raw), expected, raw)
+
+class TestGeminiBatch38Polish(unittest.TestCase):
+    def test_though_yet_and_though_but(self):
+        # Gemini Batch 38: though...yet (like Although...but)
+        # keeps only the first conjunction; a plain yet in a
+        # new clause or sentence is untouched.
+        cases = [
+            ("Though many thought he could not succeed in "
+             "this work, yet by his deeds he silenced everyone.",
+             "Though many thought he could not succeed in "
+             "this work, by his deeds he silenced everyone."),
+            ("Even though it rained, yet we went out.",
+             "Even though it rained, we went out."),
+            ("Although I swallowed water a few times, yet now "
+             "I can swim.",
+             "Although I swallowed water a few times, now "
+             "I can swim."),
+            ("Though tired, but he kept working.",
+             "Though tired, he kept working."),
+            ("He is tired, yet he keeps working.",
+             "He is tired, yet he keeps working."),
+            ("Although it rained, we went out. Yet the road "
+             "was dry.",
+             "Although it rained, we went out. Yet the road "
+             "was dry."),
+        ]
+        for raw, expected in cases:
+            self.assertEqual(bot._polish_english(raw), expected, raw)

@@ -56,10 +56,12 @@ from kurdish_core import (  # noqa: E402
     detect_language,
     did_you_mean_line,
     GORANI_NOT_FOUND_NOTE,
+    normalize_quotes,
     phrase_translate,
     post_edit_sorani,
     protect_idioms,
     restore_idioms,
+    strip_internal_markers,
 )
 
 # ---------------------------------------------------------------------------
@@ -196,7 +198,7 @@ class WebFallbackEngine:
         if len(text.encode("utf-8")) <= 450:
             return self._mymemory(text, src, tgt)
         outs = []
-        for piece in split_sentences(text, max_len=180):
+        for piece in split_sentences(text, max_len=180, per_sentence=True):
             value = self._mymemory(piece, src, tgt)
             if not value:
                 return ""
@@ -297,12 +299,17 @@ _ABBREV_END_RE = re.compile(
     re.IGNORECASE)
 
 
-def split_sentences(text, max_len=800):
+def split_sentences(text, max_len=800, per_sentence=False):
     """Split long text into chunks the model can handle well.
 
     Order is always preserved: the pending buffer is flushed before a
     long sentence is hard-split (before cycle D the sentence before a
-    long one was moved after it, scrambling long messages)."""
+    long one was moved after it, scrambling long messages).
+
+    per_sentence=True (audit 2026-12-27 22:50): one sentence per
+    model chunk, never packed. A packed 4-sentence chunk made NLLB
+    drop half of sentence 1 and all of sentence 4; sentence-by-
+    sentence (batched in parallel) keeps 100% of the sentences."""
     text = text.strip()
     if not text:
         return []
@@ -330,6 +337,14 @@ def split_sentences(text, max_len=800):
         else:
             merged.append(part)
     parts = merged
+    if per_sentence:
+        chunks = []
+        for part in parts:
+            if len(part) > max_len:
+                chunks.extend(_hard_split(part, max_len))
+            else:
+                chunks.append(part)
+        return chunks or [text]
     chunks, current = [], ""
     for part in parts:
         if len(part) > max_len:
@@ -415,6 +430,13 @@ def _chunk_cache_put(text, src, tgt, value):
             _chunk_cache.popitem(last=False)
 
 
+_PROFANITY_RE = re.compile(
+    r"\b(ass|fuck\w*|shit\w*|bitch\w*|bastard\w*|damn|"
+    r"piss\w*|dick\w*|whore\w*)\b", re.I)
+_PROFANITY_SRC_RE = re.compile(
+    r"(قوڕمساغ|گەواد|حیز|قەحبە|کێر|قون)")
+
+
 def translate_text(text, src, tgt):
     return _translate_cached(text, src, tgt)[0]
 
@@ -430,6 +452,10 @@ def _translate_cached(text, src, tgt):
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     if src == tgt:
         return text, True
+    # Audit 2026-12-27 22:45: « » came back as ⁇ from the model.
+    # Convert to " before translation; " is a verbatim span below,
+    # so quotes are preserved exactly and never reach the model.
+    text = normalize_quotes(text)
     key = (_cache_key_text(text), src, tgt)
     with _translate_cache_lock:
         hit = _translate_cache.get(key)
@@ -437,6 +463,19 @@ def _translate_cached(text, src, tgt):
             _translate_cache.move_to_end(key)
             return hit, True
     result, complete = _translate_text_uncached(text, src, tgt)
+    # Gemini Batch 28 profanity guardrail: پسوولەکەت لا بمێنێت came
+    # back as "you'd have to get your ass kicked". If the English
+    # output has profanity the Sorani source never had, drop that
+    # clause rather than ship it, and mark the result incomplete.
+    if tgt == "en" and result and _PROFANITY_RE.search(result) \
+            and not _PROFANITY_SRC_RE.search(text):
+        kept = [c for c in re.split(r"(?<=[.!?])\s+", result)
+                if not _PROFANITY_RE.search(c)]
+        result = " ".join(kept).strip()
+        complete = False
+    # Audit 2026-12-27 22:50: internal ⟦KTn⟧/⟧ markers must never
+    # reach the user, whatever path produced them.
+    result = strip_internal_markers(result)
     if result and complete and len(text) <= 2000:
         with _translate_cache_lock:
             _translate_cache[key] = result
@@ -639,7 +678,10 @@ _VERBATIM_RE = re.compile(
     r"|\b\d+/\d+\b"
     r"|\b\d+\.\d{3,}\b"
     r"|\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b"
-    r"|\b\d{7,}\b",
+    r"|\b\d{7,}\b"
+    # Audit 2026-12-27 22:45: a plain " (from « ») copies exactly;
+    # the model turned « » into ⁇.
+    r'|"',
     re.DOTALL)
 
 
@@ -734,6 +776,36 @@ def _batch_translate_chunks(texts, src, tgt):
     return values, complete, any_translated
 
 
+_FRAG_EDGE_RE = re.compile(r"^([\s.؟?!،,؛:…]*)(.*?)([\s.؟?!،,؛:…]*)$",
+                           re.DOTALL)
+
+
+def _fragment_edges(part):
+    """(lead, core, trail) of a fragment around a placeholder.
+
+    Audit 2026-12-27 22:50: the fragment after an idiom was
+    ". سبەی ..." -- stripping it for translation lost the sentence
+    full stop, glued the placeholder to the next sentence
+    (⟦KT1⟧Tomorrow) and leaked a stray ⟧. Edge punctuation and
+    whitespace belong to the layout, not the model: keep them and
+    re-attach them around the translation."""
+    m = _FRAG_EDGE_RE.match(part)
+    if not m or not m.group(2).strip():
+        return "", part.strip(), ""
+    return m.group(1), m.group(2).strip(), m.group(3)
+
+
+def _join_fragment(lead, sub, trail):
+    # The translation usually ends with its own sentence mark;
+    # don't duplicate the fragment's trailing one, but keep its
+    # separating whitespace.
+    if trail.strip(" \t\n") and sub.rstrip().endswith(
+            (".", "؟", "?", "!", "،", ",", "؛", ";", ":", "…")):
+        trail = " " if trail[-1] in " \t" else \
+            ("\n" if "\n" in trail else "")
+    return lead + sub + trail
+
+
 def _translate_fragments(fragments, src, tgt):
     """Translate the text fragments around verbatim/idiom spans.
 
@@ -761,7 +833,7 @@ def _translate_fragments(fragments, src, tgt):
                 or protect_idioms(fragment, src, tgt)[1]):
             results[idx] = _translate_cached(fragment, src, tgt)
             continue
-        chunks = split_sentences(fragment)
+        chunks = split_sentences(fragment, per_sentence=True)
         resolved = [phrase_translate(c, src, tgt) for c in chunks]
         for i, r in enumerate(resolved):
             if r:
@@ -799,6 +871,203 @@ def _translate_fragments(fragments, src, tgt):
     return results
 
 
+def _latin_punct(result, tgt):
+    """Arabic ، ؛ ؟ never belong in Latin-script output (audit
+    2026-12-27 22:45: "my dear، thank you" in a long paragraph)."""
+    if tgt in ("ckb", "gor", "ar", "fa", "ur", "ps", "he"):
+        return result
+    result = result.replace("،", ", ").replace("؛", "; ")
+    result = result.replace("؟", "?")
+    result = re.sub(r"\s+([,.!?;:])", r"\1", result)
+    return re.sub(r"([,;])\s+", r"\1 ", result)
+
+
+
+_PROPER_KEEP = {"Erbil", "Kurdistan", "Sulaymaniyah", "Kirkuk",
+                "Duhok", "Halabja", "Baghdad", "Iraq", "God",
+                "Telegram", "GitHub", "Gemini", "English", "Instagram",
+                "Google", "Drive", "Bluetooth",
+                "Kurdish", "Sorani", "January", "February",
+                "March", "April", "May", "June", "July", "August",
+                "September", "October", "November", "December",
+                "Monday", "Tuesday", "Wednesday", "Thursday",
+                "Friday", "Saturday", "Sunday"}
+
+
+def _english_grammar(result):
+    """Gemini Batch 1 review, 3 remaining grammar points:
+    1. هەرچەندە...بەڵام -> Although only, never Although...but.
+    2. No extra comma before that/whether/how in integrated
+       clauses ("so slow that", "gut feeling that", "don't know
+       whether", "tell me how to..."). A direct question keeps
+       its comma ("tell me, how are you?").
+    3. A quoted/rhetorical question ends with ? not full stop
+       ("can't you see the price is written on it?")."""
+    result = re.sub(r"\b(Although\b[^.!?]*?),\s+but\s+",
+                    r"\1, ", result, flags=re.I)
+    result = re.sub(r"\b(Although\b[^.!?]*?)\s+but\s+",
+                    r"\1, ", result, flags=re.I)
+    # Gemini Batch 19: same rule for even though...but.
+    result = re.sub(r"\b((?:Even though|even though)\b[^.!?]*?),"
+                    r"\s+but\s+", r"\1, ", result)
+    result = re.sub(r"\b((?:Even though|even though)\b[^.!?]*?)"
+                    r"\s+but\s+", r"\1, ", result)
+    # Gemini Batch 38: same rule for though...yet and
+    # Although/even though...yet ("though many thought he could
+    # not succeed, yet by his deeds..." -> drop the yet).
+    result = re.sub(
+        r"\b((?:Although|Even though|Though|although|even though|"
+        r"though)\b[^.!?]*?),\s+yet\s+", r"\1, ", result)
+    result = re.sub(
+        r"\b((?:Although|Even though|Though|although|even though|"
+        r"though)\b[^.!?]*?)\s+yet\s+", r"\1, ", result)
+    result = re.sub(r"\b((?:Though|though)\b[^.!?]*?),\s+but\s+",
+                    r"\1, ", result)
+    result = re.sub(r"\b((?:Though|though)\b[^.!?]*?)\s+but\s+",
+                    r"\1, ", result)
+    result = re.sub(r",\s+(that)\s+(?!is\b|was\b)",
+                    r" \1 ", result, flags=re.I)
+    result = re.sub(r",\s+(whether)\b", r" \1", result, flags=re.I)
+    result = re.sub(
+        r"\b(know|tell me|show me|explain|wonder|understand|"
+        r"remember|forget|decide|check|see|ask(?:ed)?"
+        r"(?: me| him| her| them)?),\s+(how)\s+"
+        r"(?!are\b|is\b|was\b|were\b|do\b|does\b|did\b|"
+        r"can\b|could\b|will\b|would\b)",
+        r"\1 \2 ", result, flags=re.I)
+    result = re.sub(
+        r'"((?:Can\'t|Can|Could|Why|How|What|Where|When|Who|'
+        r'Do|Does|Did|Is|Are|Was|Were)\b[^"]*?)\."',
+        r'"\1?"', result)
+    result = re.sub(r"\b(can't you see [^.!?]*)\.",
+                    r"\1?", result, flags=re.I)
+    # Gemini Batch 6: no space before a closing quote
+    # ('"hello " and' -> '"hello" and'); an opening quote is
+    # followed by a letter, so it keeps its preceding space.
+    result = re.sub(r'\s+"(?=[\s,.!?;:]|$)', '"', result)
+    # Gemini Batch 13: brand names keep their capital.
+    result = re.sub(r"\binstagram\b", "Instagram", result,
+                    flags=re.I)
+    # Gemini Batch 14: Google Drive keeps both capitals.
+    result = re.sub(r"\bgoogle drive\b", "Google Drive", result,
+                    flags=re.I)
+    # Gemini Batch 23: Bluetooth keeps its capital.
+    result = re.sub(r"\bbluetooth\b", "Bluetooth", result,
+                    flags=re.I)
+    # Gemini Batch 28: model duplicated a noun with "and"
+    # ("heavy snow and snow", "slippery and slippery").
+    result = re.sub(r"\b(\w+)\s+and\s+\1\b", r"\1", result,
+                    flags=re.I)
+    # Gemini Batch 28: comma before a direct quote after a speech
+    # verb ("told us \"Don't..." -> 'told us, "Don't...').
+    # Gemini Batch 30: same when a time/place phrase sits between
+    # the speech verb and the quote ("told me on the first day
+    # \"Good driving..." -> 'told me on the first day, "Good...').
+    # The intervening phrase must start with a preposition or a
+    # time adverb, so a quoted object ("told me the \"truth\"")
+    # is never given a comma.
+    result = re.sub(
+        r"\b(told (?:us|me|him|her|them)"
+        r"(?:\s+(?:on|in|at|during|before|after)"
+        r"(?:\s+[\w'-]+){0,5}"
+        r"|\s+(?:yesterday|today|tomorrow|later|earlier|then|"
+        r"now|once|twice|again|finally))?)\s+\"",
+        r'\1, "', result, flags=re.I)
+    # Gemini Batch 40: same comma when a before/after/when
+    # clause sits between the speech verb and the quote
+    # ('told us to stop at the factory before we started
+    # working "Mud...' -> '...working, "Clay...'). A quoted
+    # object has no such clause, so it stays comma-free.
+    result = re.sub(
+        r"\b((?:told (?:us|me|him|her|them)|said)"
+        r"(?:\s+[\w'-]+){0,8}?\s+(?:before|after|when|while)"
+        r"(?:\s+[\w'-]+){0,6}?\w+ing)\s+\"",
+        r'\1, "', result, flags=re.I)
+    return result
+
+
+def _polish_english(result):
+    """Gemini Batch 1: fragment joins leaked Kurdish commas,
+    mid-sentence capitals and stray punctuation ("my dear،
+    thank you", "the bot It was..."). Normalise Latin output:
+    ،؛؟ -> ,;?, no space before punctuation, one space after,
+    capitalise sentence starts, lower-case a capitalised common
+    word after a comma/semicolon (proper nouns and I keep theirs).
+    Only called on paths with no verbatim span, so URLs/code are
+    never rewritten."""
+    result = _latin_punct(result, "en")
+    result = re.sub(r"\s+([,.!?;:])", r"\1", result)
+    result = re.sub(r"([,;:])(?=[A-Za-z])", r"\1 ", result)
+    result = re.sub(r"([.!?])(?=[A-Z])", r"\1 ", result)
+    result = re.sub(r"([.!?])\1+", r"\1", result)
+    # Quote spacing (Gemini Batch 3): the old blanket rules ate
+    # every space around quotes ('He said "hi" and' ->
+    # 'He said"Hi"And'). Walk quotes with parity instead:
+    # opening quote keeps a space before it, none after, and
+    # capitalises the quoted sentence; closing quote has no
+    # space before it and keeps one after before a word.
+    chars = list(result)
+    out, opening = [], True
+    for i, ch in enumerate(chars):
+        if ch != '"':
+            out.append(ch)
+            continue
+        if opening:
+            while out and out[-1] == " ":
+                out.pop()
+            if out and (out[-1].isalnum() or out[-1] in ",;:"):
+                out.append(" ")
+            out.append('"')
+            j = i + 1
+            while j < len(chars) and chars[j] == " ":
+                chars[j] = ""
+                j += 1
+            # Capitalise only a quoted sentence, not a quoted
+            # word mid-sentence ('it is "fine" now').
+            prev = out[-2] if len(out) > 1 else ""
+            before = "".join(out).rstrip(' "').rsplit(" ", 1)[-1]
+            if (not prev or prev in ".!?,;:"
+                    or before.lower() in ("said", "asked", "told",
+                                          "replied", "shouted",
+                                          "whispered", "wrote")) \
+                    and j < len(chars) and chars[j].islower():
+                chars[j] = chars[j].upper()
+        else:
+            while out and out[-1] == " ":
+                out.pop()
+            out.append('"')
+            j = i + 1
+            if j < len(chars) and chars[j].isalnum():
+                out.append(" ")
+        opening = not opening
+    result = "".join(out)
+
+    def _lower(m):
+        word = m.group(2)
+        if word in _PROPER_KEEP or word == "I" or word.isupper():
+            return m.group(0)
+        return m.group(1) + word[0].lower() + word[1:]
+    result = re.sub(r"([,;] )([A-Z][a-z]+)", _lower, result)
+    # Gemini Batch 4: capitalised common words mid-sentence
+    # ("the bot Is slow And The system") and unclosed quotes.
+    def _lower_mid(m):
+        word = m.group(1)
+        if word in _PROPER_KEEP or word == "I" or word.isupper():
+            return word
+        return word[0].lower() + word[1:]
+    result = re.sub(r"(?<=[a-z] )([A-Z][a-z]+)(?=\s|$|[,.!?;:])",
+                    _lower_mid, result)
+    if result.count('"') % 2 == 1:
+        result = result.rstrip() + '"'
+
+    # Opening-quote capitalisation is done in the parity pass
+    # above; a closing quote must not capitalise the next word.
+    result = re.sub(r'(^|[.!?]\s+)([a-z])',
+                    lambda m: m.group(1) + m.group(2).upper(), result)
+    result = _english_grammar(result)
+    return re.sub(r"[ \t]{2,}", " ", result).strip()
+
+
 def _translate_text_uncached(text, src, tgt):
     """Return (result, complete). complete=False when some chunk
     could not be translated and the original was kept (cycle D)."""
@@ -809,8 +1078,12 @@ def _translate_text_uncached(text, src, tgt):
     if not any(c.isalpha() for c in text):
         return text, True
     # Common expressions come from the phrase dictionary, not the model.
-    phrase = phrase_translate(text, src, tgt)
+    # A quoted phrase («باشە» -> "باشە") must keep its quotes, so it
+    # goes through the verbatim path below instead of this shortcut.
+    phrase = phrase_translate(text, src, tgt) if '"' not in text else None
     if phrase:
+        if tgt == "en":
+            phrase = _english_grammar(phrase)
         return phrase, True
     # Links/code/mentions: translate only the text around them and
     # restore them exactly, after polishing (cycle D).
@@ -825,7 +1098,8 @@ def _translate_text_uncached(text, src, tgt):
                     if part not in verbatim
                     and part.strip(" ؟?!.،,؛:\n\t")]
         translated = _translate_fragments(
-            [parts[i].strip() for i in frag_idx], src, tgt)
+            [_fragment_edges(parts[i])[1] for i in frag_idx],
+            src, tgt)
         by_idx = dict(zip(frag_idx, translated))
         out_parts, complete = [], True
         for i, part in enumerate(parts):
@@ -834,16 +1108,64 @@ def _translate_text_uncached(text, src, tgt):
             elif i not in by_idx:
                 out_parts.append(part)
             else:
-                # Keep the part's own leading/trailing whitespace
-                # (line and paragraph breaks around a span).
-                lead = part[:len(part) - len(part.lstrip())]
-                trail = part[len(part.rstrip()):]
+                # Keep the part's own edge punctuation/whitespace
+                # (sentence marks and breaks around a span).
+                lead, _core, trail = _fragment_edges(part)
                 sub, sub_complete = by_idx[i]
                 complete = complete and sub_complete
-                out_parts.append(lead + sub + trail)
-        return "".join(out_parts).strip(), complete
+                out_parts.append(_join_fragment(lead, sub, trail))
+        result = "".join(out_parts).strip()
+        if tgt == "en":
+            # Only punctuation/case around the restored spans;
+            # _polish_english must not rewrite a URL/code span,
+            # so apply it per fragment above, not here. Here just
+            # drop a stray full stop before a quote and the
+            # Kurdish comma (Gemini Batch 1, text 5).
+            result = result.replace("،", ",")
+            result = re.sub(r'\.\s*"', ' "', result)
+            # "…errors" and he thanked me: a conjunction after a
+            # closing quote continues the sentence, lower-case.
+            result = re.sub(r'" (And|But|So) ',
+                            lambda m: '" ' + m.group(1).lower()
+                            + " ", result)
+            result = re.sub(r'\b(told me|said) "',
+                            r'\1, "', result)
+            result = re.sub(r'([,;] )([A-Z][a-z]+)',
+                            lambda m: m.group(0)
+                            if m.group(2) in _PROPER_KEEP
+                            or m.group(2) == "I"
+                            else m.group(1) + m.group(2)[0].lower()
+                            + m.group(2)[1:], result)
+            result = _english_grammar(result)
+        return result, complete
     if src == "gor" or tgt == "gor":
         return GORANI_NOT_FOUND_NOTE, True
+    # Gemini Batch 1: a multi-sentence fragment with idioms used to
+    # go through protect_idioms whole, and the model mangled the
+    # text around the placeholders sentence by sentence anyway.
+    # Translate sentence by sentence (each gets phrase/segment/
+    # idiom handling) and join: no sentence is lost or merged.
+    if "\n" not in text:
+        sentences = split_sentences(text, per_sentence=True)
+        if len(sentences) > 1:
+            out, complete = [], True
+            for sentence in sentences:
+                sub, sub_complete = _translate_cached(
+                    sentence, src, tgt)
+                complete = complete and sub_complete
+                if sub:
+                    sub = sub.strip()
+                    end = sentence.rstrip()[-1:]
+                    if end in ".؟?!" and not sub.endswith(
+                            (".", "?", "!")):
+                        sub += "?" if end in "؟?" else end
+                    out.append(sub)
+            result = " ".join(out)
+            if tgt == "en":
+                result = _polish_english(result)
+            elif tgt == "ckb":
+                result = post_edit_sorani(result)
+            return result, complete
     # Cycle B pre-processing: idioms/proverbs become protected
     # placeholders; only the text around them reaches the model, then
     # the real meaning is restored (never word-for-word).
@@ -859,7 +1181,8 @@ def _translate_text_uncached(text, src, tgt):
                     if part not in placeholders
                     and part.strip(" ؟?!.،,؛:\n\t")]
         translated = _translate_fragments(
-            [parts[i].strip() for i in frag_idx], src, tgt)
+            [_fragment_edges(parts[i])[1] for i in frag_idx],
+            src, tgt)
         by_idx = dict(zip(frag_idx, translated))
         out_parts = []
         complete = True
@@ -867,13 +1190,14 @@ def _translate_text_uncached(text, src, tgt):
             if i not in by_idx:
                 out_parts.append(part)
             else:
-                lead = part[:len(part) - len(part.lstrip())]
-                trail = part[len(part.rstrip()):]
+                lead, _core, trail = _fragment_edges(part)
                 sub, sub_complete = by_idx[i]
                 complete = complete and sub_complete
-                out_parts.append(lead + sub + trail)
+                out_parts.append(_join_fragment(lead, sub, trail))
         result = restore_idioms("".join(out_parts), placeholders)
         result = re.sub(r"\s+([؟?!.،,؛:])", r"\1", result).strip()
+        result = _polish_english(result) if tgt == "en" \
+            else _latin_punct(result, tgt)
         if tgt == "ckb":
             result = post_edit_sorani(result)
         return result, complete
@@ -895,7 +1219,7 @@ def _translate_text_uncached(text, src, tgt):
         block = block.strip()
         if not block:
             continue
-        chunks = split_sentences(block)
+        chunks = split_sentences(block, per_sentence=True)
         resolved = [phrase_translate(c, src, tgt) for c in chunks]
         li = len(layout)
         for i, r in enumerate(resolved):
@@ -934,6 +1258,8 @@ def _translate_text_uncached(text, src, tgt):
         for item in layout
     ]
     result = "".join(out_blocks).strip()
+    result = _polish_english(result) if tgt == "en" \
+        else _latin_punct(result, tgt)
     if tgt == "ckb":
         result = post_edit_sorani(result)
     return result, not partial
