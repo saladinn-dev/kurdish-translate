@@ -476,6 +476,14 @@ def _translate_cached(text, src, tgt):
     # Audit 2026-12-27 22:50: internal ⟦KTn⟧/⟧ markers must never
     # reach the user, whatever path produced them.
     result = strip_internal_markers(result)
+    # Gemini Batch 108: a source sentence ending in '.' lost its
+    # final period when the whole sentence matched an idiom row
+    # stored without terminal punctuation. Restore it (also ?/!).
+    _src_end = text.rstrip()
+    if result and _src_end and _src_end[-1] in ".!?؟" \
+            and not result.rstrip().endswith((".", "!", "?", '"', "'")):
+        result = result.rstrip() + (
+            "?" if _src_end[-1] in "?؟" else _src_end[-1])
     if result and complete and len(text) <= 2000:
         with _translate_cache_lock:
             _translate_cache[key] = result
@@ -886,7 +894,7 @@ def _latin_punct(result, tgt):
 _PROPER_KEEP = {"Erbil", "Kurdistan", "Sulaymaniyah", "Kirkuk",
                 "Duhok", "Halabja", "Baghdad", "Iraq", "God",
                 "Telegram", "GitHub", "Gemini", "English", "Instagram",
-                "Google", "Drive", "Bluetooth",
+                "Google", "Drive", "Bluetooth", "Thunderbolt", "Foley",
                 "Kurdish", "Sorani", "January", "February",
                 "March", "April", "May", "June", "July", "August",
                 "September", "October", "November", "December",
@@ -903,6 +911,16 @@ def _english_grammar(result):
        its comma ("tell me, how are you?").
     3. A quoted/rhetorical question ends with ? not full stop
        ("can't you see the price is written on it?")."""
+    # Gemini Batch 203: fragment joins doubled a function word
+    # ("all all the walls are coated in grease"). Collapse only
+    # words English never doubles on purpose.
+    result = re.sub(r"\b(all|the|a|an|and|of)(\s+)\1\b",
+                    r"\1", result, flags=re.I)
+    # Gemini Batch 204: Although in one sentence, But opening
+    # the next -- keep the contrast as However, never both.
+    result = re.sub(
+        r"\b((?:Although|Even though|Though)\b[^.!?]*[.!?])"
+        r"\s+But\s+", r"\1 However, ", result)
     result = re.sub(r"\b(Although\b[^.!?]*?),\s+but\s+",
                     r"\1, ", result, flags=re.I)
     result = re.sub(r"\b(Although\b[^.!?]*?)\s+but\s+",
@@ -954,6 +972,18 @@ def _english_grammar(result):
     # Gemini Batch 23: Bluetooth keeps its capital.
     result = re.sub(r"\bbluetooth\b", "Bluetooth", result,
                     flags=re.I)
+    # Gemini Batch 83: Thunderbolt keeps its capital, and a
+    # placeholder starting with "and" after a translated "and"
+    # must not double it ("and and water was dripping").
+    result = re.sub(r"\bthunderbolt\b", "Thunderbolt", result,
+                    flags=re.I)
+    # Gemini Batch 84: Foley keeps its capital.
+    result = re.sub(r"\bfoley\b", "Foley", result,
+                    flags=re.I)
+    # Gemini Batch 204: limiter is not a proper noun.
+    result = re.sub(r'(?<=[a-z,;] ")Limiter\b', "limiter", result)
+    result = re.sub(r"(?<=[a-z,;] )Limiter\b", "limiter", result)
+    result = re.sub(r"\band\s+and\b", "and", result, flags=re.I)
     # Gemini Batch 28: model duplicated a noun with "and"
     # ("heavy snow and snow", "slippery and slippery").
     result = re.sub(r"\b(\w+)\s+and\s+\1\b", r"\1", result,
@@ -1080,7 +1110,31 @@ def _translate_text_uncached(text, src, tgt):
     # Common expressions come from the phrase dictionary, not the model.
     # A quoted phrase («باشە» -> "باشە") must keep its quotes, so it
     # goes through the verbatim path below instead of this shortcut.
-    phrase = phrase_translate(text, src, tgt) if '"' not in text else None
+    phrase = phrase_translate(text, src, tgt)
+    if phrase and '"' in text and '"' not in phrase:
+        # Batch 203: «کێرەی گەرم» inside a sentence whose meaning
+        # already says "a chaotic mess" -- the quotes are emphasis,
+        # not a quoted utterance, so the phrase still wins. Only
+        # when every quoted span's own translation (or the span
+        # itself, for English tech terms) appears in the meaning,
+        # and the text is more than just the quoted span («باشە»
+        # alone keeps its quotes via the verbatim path).
+        spans = re.findall(r'"([^"]*)"', text)
+        outside = re.sub(r'"[^"]*"', " ", text)
+        # A long quoted span is an utterance, not emphasis: its
+        # quotes must survive (Batch 1 text 5), so only short
+        # spans (tech term / idiom, <=4 words) qualify.
+        if not any(c.isalpha() for c in outside) or not all(
+                len(s.split()) <= 4 and
+                ((phrase_translate(s, src, tgt) or s).lower()
+                 in phrase.lower()
+                 # Hourly 14:43: quoted «بۆت» in a tech sentence
+                 # is the bot, not "for you"; a lock saying
+                 # "bot" already carries the quoted span.
+                 or (s.strip() in ("بۆت", "بۆتەکە")
+                     and "bot" in phrase.lower()))
+                for s in spans):
+            phrase = None
     if phrase:
         if tgt == "en":
             phrase = _english_grammar(phrase)
@@ -1088,6 +1142,47 @@ def _translate_text_uncached(text, src, tgt):
     # Links/code/mentions: translate only the text around them and
     # restore them exactly, after polishing (cycle D).
     protected_text, verbatim = _extract_verbatim(text)
+    # Gemini Batch 222: a standalone clock (١١:١٥) is verbatim
+    # too, and it used to block this sentence-split path, so the
+    # whole multi-sentence text fragmented around quotes/time
+    # and the model mangled it ("One per hour. ١١:١٥
+    # Refurbished"). Quotes + clock/date spans still split by
+    # sentence; each sentence keeps its own verbatim handling.
+    # Batch 223: percent (٩٢٪) and two-part dates (١٠/٠٥,
+    # ٢٠٢٦/١٢) blocked it the same way -- same class, allowed.
+    # Batch 224: temperature (٤°C) blocked it the same way.
+    if verbatim and "\n" not in text and all(
+            v == '"' or re.fullmatch(
+                r"\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?"
+                r"(?:\s?[aApP][mM])?"
+                r"|\d{4}-\d{1,2}-\d{1,2}"
+                r"(?:[T ]\d{1,2}:\d{2}(?::\d{2})?"
+                r"(?:Z|[+-]\d{2}:?\d{2})?)?"
+                r"|\d{1,2}[/.]\d{1,2}[/.]\d{2,4}"
+                r"|\d{1,4}[/.]\d{1,2}(?:[/.]\d{1,4})?"
+                r"|٪?\d+(?:[.,]\d+)?٪|٪\d+(?:[.,]\d+)?"
+                r"|[+-]?\d+(?:[.,]\d+)?\s?°[CF]?"
+                r"|[A-Za-z]{2,}\d+[A-Za-z0-9]*", v)
+            for v in verbatim.values()):
+        sentences = split_sentences(text, per_sentence=True)
+        if len(sentences) > 1:
+            out, complete = [], True
+            for sentence in sentences:
+                sub, sub_complete = _translate_cached(sentence, src, tgt)
+                complete = complete and sub_complete
+                if sub:
+                    sub = sub.strip()
+                    end = sentence.rstrip()[-1:]
+                    if end in ".؟?!" and not sub.endswith(
+                            (".", "?", "!")):
+                        sub += "?" if end in "؟?" else end
+                    out.append(sub)
+            result = " ".join(out)
+            if tgt == "en":
+                result = _polish_english(result)
+            elif tgt == "ckb":
+                result = post_edit_sorani(result)
+            return result, complete
     if verbatim:
         parts = re.split(
             "(" + "|".join(re.escape(k) for k in verbatim) + ")",

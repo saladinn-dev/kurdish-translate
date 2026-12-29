@@ -1367,8 +1367,10 @@ class TestCycleD2143VerbatimSpeed(unittest.TestCase):
             lengths = [len(t) for t in batch]
             self.assertEqual(lengths, sorted(lengths, reverse=True))
         # Message order is the input order, not the batch order.
+        # Batch 108: final source period is restored on output.
         self.assertEqual(out.split("\n"),
-                         [f"T{len(line)}" for line in lines])
+                         [f"T{len(line)}" for line in lines[:-1]]
+                         + [f"T{len(lines[-1])}."])
 
     def test_fallback_stops_after_two_failures(self):
         class EmptyEngine:
@@ -2515,3 +2517,4378 @@ class TestGeminiBatch38Polish(unittest.TestCase):
         ]
         for raw, expected in cases:
             self.assertEqual(bot._polish_english(raw), expected, raw)
+
+class TestGeminiBatch108TerminalPeriod(unittest.TestCase):
+    def test_final_period_restored(self):
+        text = ("لەم دوو ڕۆژەدا دۆکی سەندەربۆڵتەکەم کاتێک لە نێوان "
+                "دوو شاشەی OLEDدا دەیگۆڕم، هەندێک جار دەرچەی "
+                "DisplayPort وێنە نانێرێت و مایکەکە دەپچڕێت؛ "
+                "هەرچەندە کێبڵەکەیم گۆڕی و لەسەر پۆرتێکی تر "
+                "تاقیم کردەوە، هێشتا لە کاتی گواستنەوەی ڤیدیۆدا "
+                "پەیوەندییەکەی بۆ چەند چرکەیەک دەپچڕێت.")
+        out = bot.translate_text(text, "ckb", "en")
+        self.assertTrue(out.endswith("for a few seconds."), out)
+
+
+class TestGeminiBatch203QuotedEnglish(unittest.TestCase):
+    """Batch 203: «USB-C dock»ەکە بپشکنێتەوە etc. must not split
+    at the quotes (person flips, "Heat heat", "all all")."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «USB-C dock»ـەکە بپشکنێتەوە، یەکسەر گوتی "
+         "«بە چاوان» و هەر زوو دەستی پێ کرد. بەڵام دوای نیو کاتژمێر "
+         "هاتەوە و گوتی ئەو کارە بووە بە «کێرەی گەرم»، چونکە "
+         "کابڵەکە لە بنەڕەتەوە پچڕابوو.",
+         'When we told him to check the USB-C dock, he immediately '
+         'said "With pleasure" and got right to work. But after '
+         "half an hour he came back and said the job had turned "
+         "into a chaotic mess, because the cable had snapped at "
+         "the base."),
+        ("هەرچەندە «compressor»ـی ساردکەرەوەکە تازە گۆڕدرابوو، "
+         "دەنگێکی نامۆی دەردەکرد و لە نیوەی شەودا دەکوژایەوە. "
+         "بەپێچەوانەی ئەوەی چاوەڕێ دەکرا، کاتێک پلەی گەرمیی "
+         "ژوورەکە دادەبەزێت، کارەکەی بە جێگیری دەمێنێتەوە.",
+         "Although the refrigerator's compressor had just been "
+         "replaced, it made a strange noise and kept switching off "
+         "in the middle of the night. Contrary to expectations, "
+         "when the room temperature drops, its operation stays "
+         "steady."),
+        ("هەر لە سەرەتاوە گوتمان «extractor fan»ـەکە بەبێ "
+         "«gasket»ـی نوێ دامەنێن، چونکە دووکەڵەکە دەگەڕێتەوە ناو "
+         "چێشتخانەکە. ئێستا کە کەس گوێی نەگرت، هەموو دیوارەکان "
+         "چەور بوون و هیچ کەسێک ناتوانێت بڵێت هۆکارەکەی نەزانراو بوو.",
+         "From the start we said not to install the extractor fan "
+         "without a new gasket, because the smoke would blow back "
+         "into the kitchen. Now that nobody listened, all the "
+         "walls are coated in grease and no one can say the cause "
+         "was unknown."),
+        ("ئەو برادەرەمان هەموو شتێک بە «تێپەڕین بەسەر پردی "
+         "باریکدا» دەبینێت، بەتایبەت کاتێک باسی چاککردنەوەی "
+         "«magnetron»ـی مایکرۆوەیڤەکە دەکرێت. بەڵام کە کارەکەی "
+         "بە سەرکەوتوویی تەواو کرد، تەنانەت یەک وشەی شانازیشی "
+         "نەگوت و بە بێدەنگی ڕۆیشت.",
+         "That friend of ours sees everything as walking a "
+         "tightrope, especially when it comes to repairing the "
+         "microwave's magnetron. But when he completed the job "
+         "successfully, he did not utter a single boastful word "
+         "and left quietly."),
+    ]
+
+    def test_batch203_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch203_embedded_in_long_text(self):
+        # Same sentences inside a longer message: no sentence lost,
+        # no quote-split garble, no "all all".
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("all all", out)
+            self.assertNotIn("Heat heat", out)
+
+    def test_batch203_dedup(self):
+        self.assertEqual(
+            bot._polish_english("all all the walls are coated"),
+            "All the walls are coated")
+        self.assertEqual(
+            bot._polish_english("he had had enough, very very tired"),
+            "He had had enough, very very tired")
+
+
+class TestGeminiBatch204QuotedEnglish(unittest.TestCase):
+    """Batch 204: «steam oven»ەکە بپشکنێتەوە etc. must not split
+    at the quotes (person flips, "lid full of water", Although
+    in one sentence with But opening the next)."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «steam oven»ـەکە بپشکنێتەوە، بە "
+         "«بە چاوان» وەڵامی دایەوە و دەستی بە کار کرد. بەڵام دوای "
+         "کەمتر لە نیو کاتژمێر گەڕایەوە و گوتی هەڵمەکە هەموو "
+         "ژوورەکەی پڕ کردووە، چونکە دەرگاکەی بە تەواوی دانەخراوە.",
+         'When we told him to check the steam oven, he answered '
+         '"With pleasure" and got to work. But less than half an '
+         "hour later he came back and said the steam had filled "
+         "the whole room, because the door had not been fully "
+         "closed."),
+        ("هەرچەندە «freezer»ـەکە بە تازەیی ساردکەرەوەکەی پڕ "
+         "کرابووەوە، لە کاتی هەڵکردندا لەرزینێکی کەمێک بەهێزی "
+         "هەبوو. بەڵام دوای ئەوەی پاراستنی ناوەوەی جێگیر بوو، بێ "
+         "هیچ دەنگێکی زیادە بەردەوام بوو.",
+         "Although the freezer's cooling system had just been "
+         "refilled, it vibrated a bit strongly at startup. After "
+         "its internal balance settled, however, it kept running "
+         "with no extra noise."),
+        ("لە سەرەتاوە هۆشداریمان دا کە «coffee machine»ـەکە "
+         "بەبێ فلتەری نوێ کار پێ نەکرێت، چونکە پاشماوەی قاوەکە "
+         "بۆرییەکە دەگرێت. ئێستا کە کەس گوێی نەگرت، هەموو "
+         "ڕێڕەوەکان گیراون و هیچ کەسێک ناتوانێت بڵێت لە خۆوە "
+         "وا بوو.",
+         "From the start we warned that the coffee machine should "
+         "not be operated without a new filter, because coffee "
+         "residue clogs the pipe. Now that nobody listened, all "
+         "the passages are clogged and no one can say it happened "
+         "by itself."),
+        ("ئەو هاوڕێیەمان هەمیشە مامەڵەکردن لەگەڵ «loudness» و "
+         "«لمیتر»ـەکەدا وەک هەڵگرتنی پەرداخی پڕ لە ئاو دەبینێت. "
+         "کاتێکیش تەرازووی دەنگەکەی بە بێدەنگی ڕێک خست، هیچ "
+         "خۆهەڵکێشا تێکی نەکرد و هەر زوو بەڕێ کەوت.",
+         "That friend of ours always sees dealing with loudness "
+         "and the limiter as carrying a brimming glass of water. "
+         "And when he quietly balanced the audio level, he showed "
+         "no boastfulness at all and headed out right away."),
+    ]
+
+    def test_batch204_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch204_embedded_in_long_text(self):
+        # Same sentences inside a longer message: no sentence
+        # lost, no quote-split garble, no Although+But pair.
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("lid full of water", out)
+            self.assertNotIn("Although", out.split(". But")[0]
+                             if ". But" in out else "")
+
+    def test_batch204_although_but_and_limiter(self):
+        self.assertEqual(
+            bot._polish_english(
+                "Although it vibrated at startup. But it kept "
+                "running."),
+            "Although it vibrated at startup. However, it kept "
+            "running.")
+        self.assertEqual(
+            bot._polish_english(
+                'dealing with loudness and "Limiter" is hard'),
+            'Dealing with loudness and "limiter" is hard')
+
+
+class TestGeminiBatch205QuotedEnglish(unittest.TestCase):
+    """Batch 205: «OLED displays»ەکان etc. must not split at the
+    quotes (person/gender flips, "windows" for دەرچەکان,
+    Although+However), and ەکان must not correct to ەکەن."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «OLED displays»ـەکان بپشکنێتەوە، بە "
+         "«بە چاوان» وەڵامی دایەوە و دەستی بە کار کرد. بەڵام دوای "
+         "کەمتر لە نیو کاتژمێر گوتی ڕەنگەکان تێکچوون و کارەکە "
+         "بووە بە سەرئێشەیەکی گەورە، چونکە کابڵی گواستنەوە بە "
+         "تەواوی جێگیر نەبوو.",
+         'When we told him to check the OLED displays, he '
+         'answered "With pleasure" and got to work. But less '
+         "than half an hour later he said the colors had got "
+         "distorted and the job had become a major headache, "
+         "because the transfer cable was not fully stable."),
+        ("هەرچەندە «compressor»ـی سیستەمی ساردکەرەوەکە تازە پڕ "
+         "کرابووەوە، لە کاتی هەڵکردندا لەرزینێکی کەمێک بەهێزی "
+         "هەبوو. بەڵام دوای ئەوەی هاوسەنگیی ناوەوەی جێگیر بوو، "
+         "بێ هیچ دەنگێکی زیادە بەردەوام بوو.",
+         "Although the refrigeration system's compressor had "
+         "just been refilled, it vibrated a bit strongly at "
+         "startup. After its internal balance settled, it kept "
+         "running with no extra noise."),
+        ("لە سەرەتاوە هۆشداریمان دا کە «extractor fan»ـەکە "
+         "بەبێ «gasket»ـی نوێ کار پێ نەکرێت، چونکە چەورییەکە "
+         "ڕێڕەوەکان دەگرێت. ئێستا کە کەس گوێی نەگرت، هەموو "
+         "دەرچەکان گیراون و هیچ کەسێک ناتوانێت بڵێت لە خۆوە "
+         "وا بوو.",
+         "From the start we warned that the extractor fan "
+         "should not be operated without a new gasket, because "
+         "the grease clogs the passages. Now that nobody "
+         "listened, all the outlets are blocked and no one can "
+         "say it happened by itself."),
+        ("ئەو هاوڕێیەمان هەمیشە مامەڵەکردن لەگەڵ «magnetron» و "
+         "«USB-C dock»ـەکەدا وەک هەڵگرتنی پەرداخی پڕ لە ئاو "
+         "دەبینێت. کاتێکیش بە بێدەنگی دۆخەکەی ڕێک خست، هیچ "
+         "خۆهەڵکێشانێکی نەکرد و هەر زوو بەڕێ کەوت.",
+         "That friend of ours always sees dealing with the "
+         "magnetron and the USB-C dock as carrying a brimming "
+         "glass of water. And when he quietly sorted the "
+         "situation out, he showed no boastfulness at all and "
+         "headed out right away."),
+    ]
+
+    def test_batch205_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch205_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("windows", out)
+            self.assertNotIn("she said", out)
+            self.assertNotIn("However", out)
+
+    def test_batch205_suffix_not_corrected(self):
+        corrected = core.correct_sorani(
+            "«OLED displays»ـەکان بپشکنێتەوە")
+        self.assertFalse(corrected.meaningful)
+        self.assertIn("ەکان", corrected.text)
+        self.assertNotIn("ەکەن", corrected.text)
+
+
+class TestGeminiBatch206QuotedEnglish(unittest.TestCase):
+    """Batch 206: «coffee machine»ەکە etc. must not split at
+    the quotes (person/gender flips, "when it was fired",
+    spurious "dealing with us" / "data is stored")."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «coffee machine»ـەکە بپشکنێتەوە، بە "
+         "«بە چاوان» وەڵامی دایەوە و دەستی بە کار کرد. بەڵام دوای "
+         "کەمتر لە نیو کاتژمێر گوتی تامەکەی تاڵ بوو و کارەکە "
+         "بووە بە سەرئێشەیەکی گەورە، چونکە پەستانی ئاوەکە بە "
+         "تەواوی جێگیر نەبوو.",
+         'When we told him to check the coffee machine, he '
+         'answered "With pleasure" and got to work. But less '
+         "than half an hour later he said its taste was bitter "
+         "and the job had become a major headache, because the "
+         "water pressure was not fully stable."),
+        ("هەرچەندە «freezer»ـەکە تازە ساردکەرەوەکەی پڕ "
+         "کرابووەوە، لە کاتی هەڵکردندا لەرزینێکی کەمێک بەهێزی "
+         "هەبوو. بەڵام دوای ئەوەی هاوسەنگیی ناوەوەی جێگیر بوو، "
+         "بێ هیچ دەنگێکی زیادە بەردەوام بوو.",
+         "Although the freezer's cooling system had just been "
+         "refilled, it vibrated a bit strongly at startup. "
+         "After its internal balance settled, it kept running "
+         "with no extra noise."),
+        ("لە سەرەتاوە هۆشداریمان دا کە «steam oven»ـەکە "
+         "بەبێ «gasket»ـی نوێ کار پێ نەکرێت، چونکە چەورییەکە "
+         "ڕێڕەوەکان دەگرێت. ئێستا کە کەس گوێی نەگرت، هەموو "
+         "دەرچەکان گیراون و هیچ کەسێک ناتوانێت بڵێت لە خۆوە "
+         "وا بوو.",
+         "From the start we warned that the steam oven should "
+         "not be operated without a new gasket, because the "
+         "grease clogs the passages. Now that nobody listened, "
+         "all the outlets are blocked and no one can say it "
+         "happened by itself."),
+        ("ئەو هاوڕێیەمان هەمیشە مامەڵەکردن لەگەڵ "
+         "«OLED displays» و «لمیتر»ـەکەدا وەک هەڵگرتنی "
+         "پەرداخی پڕ لە ئاو دەبینێت. کاتێکیش بە بێدەنگی "
+         "دۆخەکەی ڕێک خست، هیچ خۆهەڵکێشانێکی نەکرد و هەر زوو "
+         "بەڕێ کەوت.",
+         "That friend of ours always sees dealing with the "
+         "OLED displays and the limiter as carrying a brimming "
+         "glass of water. And when he quietly sorted the "
+         "situation out, he showed no boastfulness at all and "
+         "headed out right away."),
+    ]
+
+    def test_batch206_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch206_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("she said", out)
+            self.assertNotIn("data is stored", out)
+            self.assertNotIn("dealing with us", out)
+            self.assertNotIn("fired", out)
+
+
+class TestGeminiBatch207QuotedEnglish(unittest.TestCase):
+    """Batch 207: «USB-C dock»ەکە etc. must not split at
+    the quotes (person/gender flips, "the load", spurious
+    "dealing with us" / "data is stored")."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «USB-C dock»ـەکە بپشکنێتەوە، بە "
+         "«بە چاوان» وەڵامی دایەوە و دەستی بە کار کرد. بەڵام دوای "
+         "کەمتر لە نیو کاتژمێر گوتی پەیوەندییەکەی دەپچڕێت و "
+         "کارەکە بووە بە سەرئێشەیەکی گەورە، چونکە "
+         "بارگاویکردنەکە بە تەواوی جێگیر نەبوو.",
+         'When we told him to check the USB-C dock, he '
+         'answered "With pleasure" and got to work. But less '
+         "than half an hour later he said its connection keeps "
+         "dropping and the job had become a major headache, "
+         "because the charging was not fully stable."),
+        ("هەرچەندە «compressor»ـی ساردکەرەوەکە تازە پڕ "
+         "کرابووەوە، لە کاتی هەڵکردندا لەرزینێکی کەمێک بەهێزی "
+         "هەبوو. بەڵام دوای ئەوەی هاوسەنگیی ناوەوەی جێگیر بوو، "
+         "بێ هیچ دەنگێکی زیادە بەردەوام بوو.",
+         "Although the refrigerator's compressor had just been "
+         "refilled, it vibrated a bit strongly at startup. "
+         "After its internal balance settled, it kept running "
+         "with no extra noise."),
+        ("لە سەرەتاوە هۆشداریمان دا کە «magnetron»ـەکە "
+         "بەبێ «gasket»ـی نوێ کار پێ نەکرێت، چونکە چەورییەکە "
+         "ڕێڕەوەکان دەگرێت. ئێستا کە کەس گوێی نەگرت، هەموو "
+         "دەرچەکان گیراون و هیچ کەسێک ناتوانێت بڵێت لە خۆوە "
+         "وا بوو.",
+         "From the start we warned that the magnetron should "
+         "not be operated without a new gasket, because the "
+         "grease clogs the passages. Now that nobody listened, "
+         "all the outlets are blocked and no one can say it "
+         "happened by itself."),
+        ("ئەو هاوڕێیەمان هەمیشە مامەڵەکردن لەگەڵ "
+         "«extractor fan» و «لمیتر»ـەکەدا وەک هەڵگرتنی "
+         "پەرداخی پڕ لە ئاو دەبینێت. کاتێکیش بە بێدەنگی "
+         "دۆخەکەی ڕێک خست، هیچ خۆهەڵکێشانێکی نەکرد و هەر زوو "
+         "بەڕێ کەوت.",
+         "That friend of ours always sees dealing with the "
+         "extractor fan and the limiter as carrying a brimming "
+         "glass of water. And when he quietly sorted the "
+         "situation out, he showed no boastfulness at all and "
+         "headed out right away."),
+    ]
+
+    def test_batch207_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch207_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("she said", out)
+            self.assertNotIn("data is stored", out)
+            self.assertNotIn("dealing with us", out)
+            self.assertNotIn("the load was", out)
+
+
+class TestGeminiBatch208QuotedEnglish(unittest.TestCase):
+    """Batch 208: «steam oven»ەکە etc. must not split at
+    the quotes (gender flip, spurious "dealing with us" /
+    "data is stored")."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «steam oven»ـەکە بپشکنێتەوە، بە "
+         "«بە چاوان» وەڵامی دایەوە و دەستی بە کار کرد. بەڵام دوای "
+         "کەمتر لە نیو کاتژمێر گوتی هەڵمەکە هەموو ژوورەکەی پڕ "
+         "کردووە و کارەکە بووە بە سەرئێشەیەکی گەورە، چونکە "
+         "دەرگاکەی بە تەواوی دانەخراوە.",
+         'When we told him to check the steam oven, he '
+         'answered "With pleasure" and got to work. But less '
+         "than half an hour later he said the steam had filled "
+         "the whole room and the job had become a major "
+         "headache, because the door had not been fully "
+         "closed."),
+        ("هەرچەندە «freezer»ـەکە تازە ساردکەرەوەکەی پڕ "
+         "کرابووەوە، لە کاتی هەڵکردندا لەرزینێکی کەمێک بەهێزی "
+         "هەبوو. بەڵام دوای ئەوەی هاوسەنگیی ناوەوەی جێگیر بوو، "
+         "بێ هیچ دەنگێکی زیادە بەردەوام بوو.",
+         "Although the freezer's cooling system had just been "
+         "refilled, it vibrated a bit strongly at startup. "
+         "After its internal balance settled, it kept running "
+         "with no extra noise."),
+        ("لە سەرەتاوە هۆشداریمان دا کە «coffee machine»ـەکە "
+         "بەبێ «gasket»ـی نوێ کار پێ نەکرێت، چونکە چەورییەکە "
+         "ڕێڕەوەکان دەگرێت. ئێستا کە کەس گوێی نەگرت، هەموو "
+         "دەرچەکان گیراون و هیچ کەسێک ناتوانێت بڵێت لە خۆوە "
+         "وا بوو.",
+         "From the start we warned that the coffee machine "
+         "should not be operated without a new gasket, because "
+         "the grease clogs the passages. Now that nobody "
+         "listened, all the outlets are blocked and no one "
+         "can say it happened by itself."),
+        ("ئەو هاوڕێیەمان هەمیشە مامەڵەکردن لەگەڵ "
+         "«OLED displays» و «USB-C dock»ـەکەدا وەک هەڵگرتنی "
+         "پەرداخی پڕ لە ئاو دەبینێت. کاتێکیش بە بێدەنگی "
+         "دۆخەکەی ڕێک خست، هیچ خۆهەڵکێشانێکی نەکرد و هەر زوو "
+         "بەڕێ کەوت.",
+         "That friend of ours always sees dealing with the "
+         "OLED displays and the USB-C dock as carrying a "
+         "brimming glass of water. And when he quietly sorted "
+         "the situation out, he showed no boastfulness at all "
+         "and headed out right away."),
+    ]
+
+    def test_batch208_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch208_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("she said", out)
+            self.assertNotIn("data is stored", out)
+            self.assertNotIn("dealing with us", out)
+
+
+class TestGeminiBatch209QuotedEnglish(unittest.TestCase):
+    """Batch 209: «extractor fan»ەکە etc. must not split at
+    the quotes (person/gender flip, دووکەڵەکە=pregnancy,
+    spurious "dealing with us" / "data is stored")."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «extractor fan»ـەکە بپشکنێتەوە، بە "
+         "«بە چاوان» وەڵامی دایەوە و دەستی بە کار کرد. بەڵام دوای "
+         "کەمتر لە نیو کاتژمێر گوتی دووکەڵەکە هەموو ژوورەکەی پڕ "
+         "کردووە و کارەکە بووە بە سەرئێشەیەکی گەورە، چونکە "
+         "دەرچەکەی بە تەواوی دانەخرابوو.",
+         'When we told him to check the extractor fan, he '
+         'answered "With pleasure" and got to work. But less '
+         "than half an hour later he said the smoke had filled "
+         "the whole room and the job had become a major "
+         "headache, because its outlet had not been fully "
+         "closed."),
+        ("هەرچەندە «magnetron»ـەکە تازە سیستەمی ساردکەرەوەکەی "
+         "پڕ کرابووەوە، لە کاتی هەڵکردندا لەرزینێکی کەمێک بەهێزی "
+         "هەبوو. بەڵام دوای ئەوەی هاوسەنگیی ناوەوەی جێگیر بوو، "
+         "بێ هیچ دەنگێکی زیادە بەردەوام بوو.",
+         "Although the magnetron's cooling system had just been "
+         "refilled, it vibrated a bit strongly at startup. "
+         "After its internal balance settled, it kept running "
+         "with no extra noise."),
+        ("لە سەرەتاوە هۆشداریمان دا کە «USB-C dock»ـەکە "
+         "بەبێ «gasket»ـی نوێ کار پێ نەکرێت، چونکە چەورییەکە "
+         "ڕێڕەوەکان دەگرێت. ئێستا کە کەس گوێی نەگرت، هەموو "
+         "دەرچەکان گیراون و هیچ کەسێک ناتوانێت بڵێت لە خۆوە "
+         "وا بوو.",
+         "From the start we warned that the USB-C dock "
+         "should not be operated without a new gasket, because "
+         "the grease clogs the passages. Now that nobody "
+         "listened, all the outlets are blocked and no one "
+         "can say it happened by itself."),
+        ("ئەو هاوڕێیەمان هەمیشە مامەڵەکردن لەگەڵ "
+         "«compressor» و «لمیتر»ـەکەدا وەک هەڵگرتنی پەرداخی پڕ "
+         "لە ئاو دەبینێت. کاتێکیش بە بێدەنگی دۆخەکەی ڕێک خست، "
+         "هیچ خۆهەڵکێشانێکی نەکرد و هەر زوو بەڕێ کەوت.",
+         "That friend of ours always sees dealing with the "
+         "compressor and the limiter as carrying a brimming "
+         "glass of water. And when he quietly sorted the "
+         "situation out, he showed no boastfulness at all and "
+         "headed out right away."),
+    ]
+
+    def test_batch209_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch209_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("she said", out)
+            self.assertNotIn("pregnancy", out)
+            self.assertNotIn("data is stored", out)
+            self.assertNotIn("dealing with us", out)
+
+
+class TestGeminiBatch210QuotedEnglish(unittest.TestCase):
+    """Batch 210: «freezer»ەکە etc. must not split at the
+    quotes (person flip, سەرماکەی=capital, spurious
+    "dealing with us" / "data is stored")."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «freezer»ـەکە بپشکنێتەوە، بە "
+         "«بە چاوان» وەڵامی دایەوە و دەستی بە کار کرد. بەڵام دوای "
+         "کەمتر لە نیو کاتژمێر گوتی سەرماکەی بە تەواوی ڕۆیشتووە "
+         "و کارەکە بووە بە سەرئێشەیەکی گەورە، چونکە دەرگاکەی "
+         "بە تەواوی دانەخرابوو.",
+         'When we told him to check the freezer, he '
+         'answered "With pleasure" and got to work. But less '
+         "than half an hour later he said it had completely "
+         "lost its cold and the job had become a major "
+         "headache, because its door had not been fully "
+         "closed."),
+        ("هەرچەندە «coffee machine»ـەکە تازە سیستەمی "
+         "ساردکەرەوەکەی پڕ کرابووەوە، لە کاتی هەڵکردندا "
+         "لەرزینێکی کەمێک بەهێزی هەبوو. بەڵام دوای ئەوەی "
+         "هاوسەنگیی ناوەوەی جێگیر بوو، بێ هیچ دەنگێکی زیادە "
+         "بەردەوام بوو.",
+         "Although the coffee machine's cooling system had "
+         "just been refilled, it vibrated a bit strongly at "
+         "startup. After its internal balance settled, it "
+         "kept running with no extra noise."),
+        ("لە سەرەتاوە هۆشداریمان دا کە «OLED displays»ـەکە "
+         "بەبێ «gasket»ـی نوێ کار پێ نەکرێت، چونکە چەورییەکە "
+         "ڕێڕەوەکان دەگرێت. ئێستا کە کەس گوێی نەگرت، هەموو "
+         "دەرچەکان گیراون و هیچ کەسێک ناتوانێت بڵێت لە خۆوە "
+         "وا بوو.",
+         "From the start we warned that the OLED displays "
+         "should not be operated without a new gasket, because "
+         "the grease clogs the passages. Now that nobody "
+         "listened, all the outlets are blocked and no one "
+         "can say it happened by itself."),
+        ("ئەو هاوڕێیەمان هەمیشە مامەڵەکردن لەگەڵ "
+         "«steam oven» و «لمیتر»ـەکەدا وەک هەڵگرتنی پەرداخی پڕ "
+         "لە ئاو دەبینێت. کاتێکیش بە بێدەنگی دۆخەکەی ڕێک خست، "
+         "هیچ خۆهەڵکێشانێکی نەکرد و هەر زوو بەڕێ کەوت.",
+         "That friend of ours always sees dealing with the "
+         "steam oven and the limiter as carrying a brimming "
+         "glass of water. And when he quietly sorted the "
+         "situation out, he showed no boastfulness at all and "
+         "headed out right away."),
+    ]
+
+    def test_batch210_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch210_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("capital", out)
+            self.assertNotIn("data is stored", out)
+            self.assertNotIn("dealing with us", out)
+
+
+class TestGeminiBatch211QuotedEnglish(unittest.TestCase):
+    """Batch 211: «compressor»ەکە etc. must not split at the
+    quotes (person/gender flip, فشارەکەی fragmented,
+    spurious "dealing with us" / "data is stored")."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «compressor»ـەکە بپشکنێتەوە، بە "
+         "«بە چاوان» وەڵامی دایەوە و دەستی بە کار کرد. بەڵام دوای "
+         "کەمتر لە نیو کاتژمێر گوتی فشارەکەی بە تەواوی دابەزیوە "
+         "و کارەکە بووەتە سەرئێشەیەکی گەورە، چونکە دەرگاکەی "
+         "بە تەواوی دانەخراوە.",
+         'When we told him to check the compressor, he '
+         'answered "With pleasure" and got to work. But less '
+         "than half an hour later he said its pressure had "
+         "dropped completely and the job had become a major "
+         "headache, because its door had not been fully "
+         "closed."),
+        ("هەرچەندە «extractor fan»ـەکە تازە سیستەمی "
+         "ساردکەرەوەکەی پڕ کرابووەوە، لە کاتی هەڵکردندا "
+         "لەرزینێکی کەمێک بەهێزی هەبوو. دوای ئەوەی هاوسەنگیی "
+         "ناوەکییەکەی جێگیر بوو، بەبێ دەنگی زیادە بەردەوام بوو "
+         "لە کارکردن.",
+         "Although the extractor fan's cooling system had "
+         "just been refilled, it vibrated a bit strongly at "
+         "startup. After its internal balance settled, it "
+         "kept running with no extra noise."),
+        ("لە سەرەتاوە هۆشداریمان دا کە «magnetron»ـەکە "
+         "بەبێ «gasket»ـی نوێ کار پێ نەکرێت، چونکە چەورییەکە "
+         "ڕێڕەوەکان دەگرێت. ئێستا کە کەس گوێی نەگرت، هەموو "
+         "دەرچەکان گیراون و کەسیش ناتوانێت بڵێت خۆی بووە.",
+         "From the start we warned that the magnetron "
+         "should not be operated without a new gasket, because "
+         "the grease clogs the passages. Now that nobody "
+         "listened, all the outlets are blocked and no one "
+         "can say it happened by itself."),
+        ("ئەو هاوڕێیەمان هەمیشە مامەڵەکردن لەگەڵ "
+         "«USB-C dock» و «لمیتر»ـەکەدا وەک هەڵگرتنی پەرداخی پڕ "
+         "لە ئاو دەبینێت. کاتێکیش بە بێدەنگی بارودۆخەکەی "
+         "ڕێکخست، هیچ خۆهەڵکێشانێکی نەکرد و دەستبەجێ بەڕێ "
+         "کەوت.",
+         "That friend of ours always sees dealing with the "
+         "USB-C dock and the limiter as carrying a brimming "
+         "glass of water. And when he quietly sorted the "
+         "situation out, he showed no boastfulness at all and "
+         "headed out right away."),
+    ]
+
+    def test_batch211_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch211_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("it was him", out)
+            self.assertNotIn("data is stored", out)
+            self.assertNotIn("dealing with us", out)
+            self.assertNotIn("ran away", out)
+
+
+class TestGeminiBatch212QuotedEnglish(unittest.TestCase):
+    """Batch 212: «magnetron»ەکە etc. must not split at the
+    quotes (person/gender flip, وزەکەی fragmented,
+    "gate the microwave ... installed", "he was")."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «magnetron»ـەکە بپشکنێتەوە، بە "
+         "«بە چاوان» وەڵامی دایەوە و دەستی بە کار کرد. بەڵام دوای "
+         "کەمتر لە نیو کاتژمێر گوتی وزەکەی بە تەواوی دابەزیوە "
+         "و کارەکە بووە بە سەرئێشەیەکی گەورە، چونکە دەرگای "
+         "مایکرۆوەیڤەکە بە تەواوی دانەخرابوو.",
+         'When we told him to check the magnetron, he '
+         'answered "With pleasure" and got to work. But less '
+         "than half an hour later he said its power had "
+         "dropped completely and the job had become a major "
+         "headache, because the microwave door had not been "
+         "fully closed."),
+        ("هەرچەندە «OLED displays»ـەکە تازە سیستەمی "
+         "ساردکەرەوەکەی پڕ کرابووەوە، لە کاتی هەڵکردندا "
+         "لەرزینێکی کەمێک بەهێزی هەبوو. دوای ئەوەی هاوسەنگیی "
+         "ناوەوەی جێگیر بوو، بێ هیچ دەنگێکی زیادە بەردەوام بوو.",
+         "Although the OLED displays' cooling system had "
+         "just been refilled, it vibrated a bit strongly at "
+         "startup. After its internal balance settled, it "
+         "kept running with no extra noise."),
+        ("لە سەرەتاوە هۆشداریمان دا کە «compressor»ـەکە "
+         "بەبێ «gasket»ـی نوێ کار پێ نەکرێت، چونکە چەورییەکە "
+         "ڕێڕەوەکان دەگرێت. ئێستا کە کەس گوێی نەگرت، هەموو "
+         "دەرچەکان گیراون و هیچ کەسێک ناتوانێت بڵێت لە خۆوە "
+         "وابوو.",
+         "From the start we warned that the compressor "
+         "should not be operated without a new gasket, because "
+         "the grease clogs the passages. Now that nobody "
+         "listened, all the outlets are blocked and no one "
+         "can say it happened by itself."),
+        ("ئەو هاوڕێیەمان هەمیشە مامەڵەکردن لەگەڵ "
+         "«coffee machine» و «لمیتر»ـەکەدا وەک هەڵگرتنی پەرداخی "
+         "پڕ لە ئاو دەبینێت. کاتێکیش بە بێدەنگی دۆخەکەی ڕێک "
+         "خست، هیچ خۆهەڵکێشانێکی نەکرد و هەر زوو بەڕێ کەوت.",
+         "That friend of ours always sees dealing with the "
+         "coffee machine and the limiter as carrying a "
+         "brimming glass of water. And when he quietly sorted "
+         "the situation out, he showed no boastfulness at all "
+         "and headed out right away."),
+    ]
+
+    def test_batch212_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch212_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("she said", out)
+            self.assertNotIn("gate the microwave", out)
+            self.assertNotIn("new system", out)
+            self.assertNotIn("say he was", out)
+
+
+class TestGeminiBatch213QuotedEnglish(unittest.TestCase):
+    """Batch 213: «USB-C dock»ەکە etc. must not split at the
+    quotes ("communication outlet wasn't fully installed",
+    "It's a new system", "The new one will not work")."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «USB-C dock»ـەکە بپشکنێتەوە، بە "
+         "«بە چاوان» وەڵامی دایەوە و دەستی بە کار کرد. بەڵام دوای "
+         "کەمتر لە نیو کاتژمێر گوتی وزەکەی بە تەواوی دابەزیوە "
+         "و کارەکە بووە بە سەرئێشەیەکی گەورە، چونکە دەرچەی "
+         "پەیوەندییەکەی بە تەواوی جێگیر نەکرابوو.",
+         'When we told him to check the USB-C dock, he '
+         'answered "With pleasure" and got to work. But less '
+         "than half an hour later he said its power had "
+         "dropped completely and the job had become a major "
+         "headache, because its connection port had not been "
+         "fully secured."),
+        ("هەرچەندە «steam oven»ـەکە تازە سیستەمی "
+         "ساردکەرەوەکەی پڕ کرابووەوە، لە کاتی هەڵکردندا "
+         "لەرزینێکی کەمێک بەهێزی هەبوو. دوای ئەوەی هاوسەنگیی "
+         "ناوەوەی جێگیر بوو، بێ هیچ دەنگێکی زیادە بەردەوام بوو.",
+         "Although the steam oven's cooling system had "
+         "just been refilled, it vibrated a bit strongly at "
+         "startup. After its internal balance settled, it "
+         "kept running with no extra noise."),
+        ("لە سەرەتاوە هۆشداریمان دا کە «freezer»ـەکە "
+         "بەبێ «gasket»ـی نوێ کار پێ نەکرێت، چونکە چەورییەکە "
+         "ڕێڕەوەکان دەگرێت. ئێستا کە کەس گوێی نەگرت، هەموو "
+         "دەرچەکان گیراون و هیچ کەسێک ناتوانێت بڵێت لە خۆوە "
+         "وابوو.",
+         "From the start we warned that the freezer "
+         "should not be operated without a new gasket, because "
+         "the grease clogs the passages. Now that nobody "
+         "listened, all the outlets are blocked and no one "
+         "can say it happened by itself."),
+        ("ئەو هاوڕێیەمان هەمیشە مامەڵەکردن لەگەڵ "
+         "«extractor fan» و «لمیتر»ـەکەدا وەک هەڵگرتنی پەرداخی "
+         "پڕ لە ئاو دەبینێت. کاتێکیش بە بێدەنگی دۆخەکەی ڕێک "
+         "خست، هیچ خۆهەڵکێشانێکی نەکرد و هەر زوو بەڕێ کەوت.",
+         "That friend of ours always sees dealing with the "
+         "extractor fan and the limiter as carrying a "
+         "brimming glass of water. And when he quietly sorted "
+         "the situation out, he showed no boastfulness at all "
+         "and headed out right away."),
+    ]
+
+    def test_batch213_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch213_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("communication outlet", out)
+            self.assertNotIn("fully installed", out)
+            self.assertNotIn("new system", out)
+            self.assertNotIn("new one will not work", out)
+
+
+class TestGeminiBatch214QuotedEnglish(unittest.TestCase):
+    """Batch 214: «OLED displays»ەکان / «compressor»ەکە must
+    not flip gender or split at the quotes ("her lights
+    were on. Has dropped completely", "It's new")."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «OLED displays»ـەکان بپشکنێتەوە، "
+         "بە «بە چاوان» وەڵامی دایەوە و دەستی بە کار کرد. بەڵام "
+         "دوای کەمتر لە نیو کاتژمێر گوتی ڕووناکییەکەی بە "
+         "تەواوی دابەزیوە و کارەکە بووە بە سەرئێشەیەکی گەورە، "
+         "چونکە دەرچەی پەیوەندییەکەی بە تەواوی جێگیر نەبوو.",
+         'When we told him to check the OLED displays, he '
+         'answered "With pleasure" and got to work. But less '
+         "than half an hour later he said its brightness had "
+         "dropped completely and the job had become a major "
+         "headache, because its connection port was not fully "
+         "stable."),
+        ("هەرچەندە «compressor»ـەکە تازە سیستەمی "
+         "ساردکەرەوەکەی پڕ کرابووەوە، لە کاتی هەڵکردندا "
+         "لەرزینێکی کەمێک بەهێزی هەبوو. دوای ئەوەی هاوسەنگیی "
+         "ناوەوەی جێگیر بوو، بێ هیچ دەنگێکی زیادە بەردەوام بوو.",
+         "Although the compressor's cooling system had "
+         "just been refilled, it vibrated a bit strongly at "
+         "startup. After its internal balance settled, it "
+         "kept running with no extra noise."),
+        ("لە سەرەتاوە هۆشداریمان دا کە «coffee machine»ـەکە "
+         "بەبێ «gasket»ـی نوێ کار پێ نەکرێت، چونکە چەورییەکە "
+         "ڕێڕەوەکان دەگرێت. ئێستا کە کەس گوێی نەگرت، هەموو "
+         "دەرچەکان گیراون و هیچ کەسێک ناتوانێت بڵێت لە خۆوە "
+         "وابوو.",
+         "From the start we warned that the coffee machine "
+         "should not be operated without a new gasket, because "
+         "the grease clogs the passages. Now that nobody "
+         "listened, all the outlets are blocked and no one "
+         "can say it happened by itself."),
+        ("ئەو هاوڕێیەمان هەمیشە مامەڵەکردن لەگەڵ "
+         "«magnetron» و «لمیتر»ـەکەدا وەک هەڵگرتنی پەرداخی "
+         "پڕ لە ئاو دەبینێت. کاتێکیش بە بێدەنگی دۆخەکەی ڕێک "
+         "خست، هیچ خۆهەڵکێشانێکی نەکرد و هەر زوو بەڕێ کەوت.",
+         "That friend of ours always sees dealing with the "
+         "magnetron and the limiter as carrying a "
+         "brimming glass of water. And when he quietly sorted "
+         "the situation out, he showed no boastfulness at all "
+         "and headed out right away."),
+    ]
+
+    def test_batch214_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch214_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("she said", out)
+            self.assertNotIn("her lights", out)
+            self.assertNotIn("It's new", out)
+            self.assertNotIn("new system", out)
+
+
+class TestGeminiBatch215QuotedEnglish(unittest.TestCase):
+    """Batch 215: سیستەمی ساردکەرەوەی «USB-C dock»ەکە must
+    keep izafa attachment, not split at the quotes
+    ('the refrigeration system "USB-C dock" It had just
+    been filled')."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «freezer»ـەکە بپشکنێتەوە، "
+         "بە «بە چاوان» وەڵامی دایەوە و دەستی بە کار کرد. بەڵام "
+         "دوای کەمتر لە نیو کاتژمێر گوتی سەرماکەی بە تەواوی "
+         "ڕۆیشتووە و کارەکە بووە بە سەرئێشەیەکی گەورە، چونکە "
+         "دەرگاکەی بە تەواوی دانەخراوە.",
+         'When we told him to check the freezer, he answered '
+         '"With pleasure" and got to work. But less than half '
+         "an hour later he said it had completely lost its "
+         "cold and the job had become a major headache, "
+         "because the door had not been fully closed."),
+        ("هەرچەندە سیستەمی ساردکەرەوەی «USB-C dock»ـەکە "
+         "تازە پڕ کرابووەوە، لە کاتی هەڵکردندا لەرزینێکی "
+         "کەمێک بەهێزی هەبوو. دوای ئەوەی هاوسەنگیی ناوەوەی "
+         "جێگیر بوو، بێ هیچ دەنگێکی زیادە بەردەوام بوو.",
+         "Although the USB-C dock's cooling system had just "
+         "been refilled, it vibrated a bit strongly at "
+         "startup. After its internal balance settled, it "
+         "kept running with no extra noise."),
+        ("لە سەرەتاوە هۆشداریمان دا کە «extractor fan»ـەکە "
+         "بەبێ «gasket»ـی نوێ کار پێ نەکرێت، چونکە چەورییەکە "
+         "ڕێڕەوەکان دەگرێت. ئێستا کە کەس گوێی نەگرت، هەموو "
+         "دەرچەکان گیراون و هیچ کەسێک ناتوانێت بڵێت لە خۆوە "
+         "وابوو.",
+         "From the start we warned that the extractor fan "
+         "should not be operated without a new gasket, because "
+         "the grease clogs the passages. Now that nobody "
+         "listened, all the outlets are blocked and no one "
+         "can say it happened by itself."),
+        ("ئەو هاوڕێیەمان هەمیشە مامەڵەکردن لەگەڵ "
+         "«steam oven» و «لمیتر»ـەکەدا وەک هەڵگرتنی پەرداخی "
+         "پڕ لە ئاو دەبینێت. کاتێکیش بە بێدەنگی دۆخەکەی ڕێک "
+         "خست، هیچ خۆهەڵکێشانێکی نەکرد و هەر زوو بەڕێ کەوت.",
+         "That friend of ours always sees dealing with the "
+         "steam oven and the limiter as carrying a "
+         "brimming glass of water. And when he quietly sorted "
+         "the situation out, he showed no boastfulness at all "
+         "and headed out right away."),
+    ]
+
+    def test_batch215_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch215_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("refrigeration system", out)
+            self.assertNotIn("just been filled", out)
+            self.assertNotIn("dealing with us", out)
+            self.assertNotIn("data is stored", out)
+
+
+class TestGeminiBatch216QuotedEnglish(unittest.TestCase):
+    """Batch 216: پەستانی ئاوەکەی must stay water pressure
+    (not 'she was depressed'), سەرە تانکەکەی tank lid,
+    plural کار پێ نەکرێن should not be operated."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «coffee machine»ـەکە بپشکنێتەوە، "
+         "بە «بە چاوان» وەڵامی دایەوە و دەستی بە کار کرد. بەڵام "
+         "دوای کەمتر لە نیو کاتژمێر گوتی پەستانی ئاوەکەی بە "
+         "تەواوی دابەزیوە و کارەکە بووە بە سەرئێشەیەکی گەورە، "
+         "چونکە سەرە تانکەکەی بە تەواوی دانەخرابوو.",
+         'When we told him to check the coffee machine, he '
+         'answered "With pleasure" and got to work. But less '
+         "than half an hour later he said its water pressure "
+         "had dropped completely and the job had become a "
+         "major headache, because its tank lid had not been "
+         "fully closed."),
+        ("هەرچەندە سیستەمی ساردکەرەوەی «magnetron»ـەکە "
+         "تازە پڕ کرابووەوە، لە کاتی هەڵکردندا لەرزینێکی "
+         "کەمێک بەهێزی هەبوو. دوای ئەوەی هاوسەنگیی ناوەوەی "
+         "جێگیر بوو، بێ هیچ دەنگێکی زیادە بەردەوام بوو.",
+         "Although the magnetron's cooling system had just "
+         "been refilled, it vibrated a bit strongly at "
+         "startup. After its internal balance settled, it "
+         "kept running with no extra noise."),
+        ("لە سەرەتاوە هۆشداریمان دا کە «OLED displays»ـەکان "
+         "بەبێ «gasket»ـی نوێ کار پێ نەکرێن، چونکە چەورییەکە "
+         "ڕێڕەوەکان دەگرێت. ئێستا کە کەس گوێی نەگرت، هەموو "
+         "دەرچەکان گیراون و هیچ کەسێک ناتوانێت بڵێت لە خۆوە "
+         "وابوو.",
+         "From the start we warned that the OLED displays "
+         "should not be operated without a new gasket, because "
+         "the grease clogs the passages. Now that nobody "
+         "listened, all the outlets are blocked and no one "
+         "can say it happened by itself."),
+        ("ئەو هاوڕێیەمان هەمیشە مامەڵەکردن لەگەڵ "
+         "«freezer» و «لمیتر»ـەکەدا وەک هەڵگرتنی پەرداخی "
+         "پڕ لە ئاو دەبینێت. کاتێکیش بە بێدەنگی دۆخەکەی ڕێک "
+         "خست، هیچ خۆهەڵکێشانێکی نەکرد و هەر زوو بەڕێ کەوت.",
+         "That friend of ours always sees dealing with the "
+         "freezer and the limiter as carrying a brimming "
+         "glass of water. And when he quietly sorted the "
+         "situation out, he showed no boastfulness at all and "
+         "headed out right away."),
+    ]
+
+    def test_batch216_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch216_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("depressed", out)
+            self.assertNotIn("tank head", out)
+            self.assertNotIn("new ones are not working", out)
+            self.assertNotIn("dealing with us", out)
+            self.assertNotIn("data is stored", out)
+
+
+class TestGeminiHourly1443QuotedEnglish(unittest.TestCase):
+    """Hourly 14:43 full Gemini texts: no ڕێوی, no
+    pregnancy/nuclear/accident/unlock/disappointed."""
+
+    TEXTS = [
+        ("لەم ساتەوە با «بۆتەکە» بپشکنە بزانین چۆن مامەڵە "
+         "لەگەڵ دەقە تێکەڵەکان دەکات. کاتێک پێم گوت دەستکاریی "
+         "«steam oven»ـەکە مەکە، بە «بە قوربانت» وەڵامی دایەوە "
+         "و دەستی بە کار کرد. دەستت خۆش بێت بۆ ڕێکخستنی "
+         "سیستەمەکە، بەڵام سەرت مەیەشینە بەو هەڵانەی کە لە ناو "
+         "ڕستە درێژەکاندا دەردەکەون. هەرچەندە «freezer»ـەکە "
+         "تازە چاک کرابووەوە، لە کاتی هەڵکردندا دەنگێکی زۆری "
+         "لێوە دەهات و هێشتا ساردییەکەی بە تەواوی دابەزیبوو. "
+         "لە کۆتاییدا زانیمان کە دەرگاکە بە باشی دانەخرابوو، "
+         "بۆیە دوای داخستنەوەی هەموو شتێک وەک خۆی لێ هاتەوە.",
+         "From now on, let's check the bot to see how it "
+         "handles mixed texts. When I told him not to touch "
+         'the steam oven, he replied "My dear" and got to '
+         "work. Thank you for setting up the system, but "
+         "don't worry about the errors that appear in long "
+         "sentences. Although the freezer had just been "
+         "repaired, it was making a lot of noise at startup "
+         "and its coldness had completely dropped. In the "
+         "end we knew that the door had not been closed "
+         "properly, so after closing it everything returned "
+         "to normal."),
+        ("لەم ساتەوە «بۆت»ـەکە بپشکنە و بزانە لە دۆخی "
+         "لۆکاڵدا چۆن کار دەکات. هەرچەندە «compressor»ـەکە "
+         "تازە پڕ کرابووەوە، لە کاتی هەڵکردندا لەرزینێکی "
+         "کەمێک بەهێزی هەبوو. دوای ئەوەی هاوسەنگیی ناوەکیی "
+         "جێگیر بوو، بەبێ دەنگی زیادە بەردەوام بوو لە "
+         "کارکردن. کاتێک پێمان گوت دەست لە «gasket»ـەکە "
+         "بدات، گوتی «دەستت خۆش» و بە ڕێکوپێکی دەستی پێ "
+         "کرد. بەڵام سەرت مەیەشینە ئەگەر لە سەرەتادا هەندێک "
+         "نیشانەی سەیر دەربکەون، چونکە هەموویان لە کۆتاییدا "
+         "ڕاست دەبنەوە.",
+         "From now on, check the bot and see how it works "
+         "in local mode. Although the compressor had just "
+         "been refilled, it vibrated a bit strongly at "
+         "startup. After its internal balance settled, it "
+         "kept running with no extra noise. When we told "
+         'him to touch the gasket, he said "Thank you" and '
+         "started neatly. But don't worry if some strange "
+         "signs appear at first, because they will all be "
+         "corrected in the end."),
+        ("تکایە لەم ساتەوە «بۆتەکە» بپشکنە بۆ دڵنیابوون لە "
+         "یەکپارچەیی ڕەگەز لە ناو دەقە درێژەکاندا. کاتێک "
+         "پێمان گوت چاودێریی «extractor fan»ـەکە بکات، بە "
+         "«بە قوربانت» وەڵامی دایەوە و دەستی بە کار کرد. "
+         "هەرچەندە سیستەمەکە تازە پاک کرابووەوە، هێشتا "
+         "بۆنێکی کەمی دووکەڵی لێ دەهات. دەستت خۆش بێت بۆ "
+         "ئارامگرتنەکەت، بەڵام سەرت مەیەشینە بە گەڕان بەدوای "
+         "هەڵەی بچووکدا لە کاتی تێستەکەدا. لە کۆتاییدا "
+         "کارەکەی تەواو کرد و بەبێ هیچ خۆهەڵکێشانێک ڕێی "
+         "خۆی گرت و ڕۆیشت.",
+         "Please check the bot from now on to ensure gender "
+         "consistency in long texts. When we told him to "
+         'check the extractor fan, he replied "My dear" '
+         "and got to work. Although the system had just "
+         "been cleaned, there was still a slight smell of "
+         "smoke from it. Thank you for your patience, but "
+         "don't worry about searching for minor errors "
+         "during the test. In the end he finished his work "
+         "and, without any boasting, went on his way."),
+    ]
+
+    def test_hourly1443_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_hourly1443_no_bad_words(self):
+        for text, _expected in self.TEXTS:
+            out = bot.translate_text(text, "ckb", "en")
+            for bad in ("pregnancy", "nuclear", "accident",
+                        "unlock", "disappointed", "For you",
+                        "⁇", "⟧", "⟦"):
+                self.assertNotIn(bad, out)
+
+
+class TestGeminiBatch217QuotedEnglish(unittest.TestCase):
+    """Batch 217: هێزی ڕاکێشانەکەی must stay suction power
+    (not 'gravitational pull'), دەرچەی هەواکەی air outlet
+    had not been fully closed."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «extractor fan»ـەکە بپشکنێتەوە، "
+         "بە «بە چاوان» وەڵامی دایەوە و دەستی بە کار کرد. بەڵام "
+         "دوای کەمتر لە نیو کاتژمێر گوتی هێزی ڕاکێشانەکەی بە "
+         "تەواوی دابەزیوە و کارەکە بووە بە سەرئێشەیەکی گەورە، "
+         "چونکە دەرچەی هەواکەی بە تەواوی دانەخرابوو.",
+         'When we told him to check the extractor fan, he '
+         'answered "With pleasure" and got to work. But less '
+         "than half an hour later he said its suction power "
+         "had dropped completely and the job had become a "
+         "major headache, because its air outlet had not been "
+         "fully closed."),
+        ("هەرچەندە سیستەمی ساردکەرەوەی «freezer»ـەکە "
+         "تازە پڕ کرابووەوە، لە کاتی هەڵکردندا لەرزینێکی "
+         "کەمێک بەهێزی هەبوو. دوای ئەوەی هاوسەنگیی ناوەوەی "
+         "جێگیر بوو، بێ هیچ دەنگێکی زیادە بەردەوام بوو.",
+         "Although the freezer's cooling system had just "
+         "been refilled, it vibrated a bit strongly at "
+         "startup. After its internal balance settled, it "
+         "kept running with no extra noise."),
+        ("لە سەرەتاوە هۆشداریمان دا کە «USB-C dock»ـەکە "
+         "بەبێ «gasket»ـی نوێ کار پێ نەکرێت، چونکە چەورییەکە "
+         "ڕێڕەوەکان دەگرێت. ئێستا کە کەس گوێی نەگرت، هەموو "
+         "دەرچەکان گیراون و هیچ کەسێک ناتوانێت بڵێت لە خۆوە "
+         "وابوو.",
+         "From the start we warned that the USB-C dock "
+         "should not be operated without a new gasket, because "
+         "the grease clogs the passages. Now that nobody "
+         "listened, all the outlets are blocked and no one "
+         "can say it happened by itself."),
+        ("ئەو هاوڕێیەمان هەمیشە مامەڵەکردن لەگەڵ "
+         "«compressor» و «لمیتر»ـەکەدا وەک هەڵگرتنی پەرداخی "
+         "پڕ لە ئاو دەبینێت. کاتێکیش بە بێدەنگی دۆخەکەی ڕێک "
+         "خست، هیچ خۆهەڵکێشانێکی نەکرد و هەر زوو بەڕێ کەوت.",
+         "That friend of ours always sees dealing with the "
+         "compressor and the limiter as carrying a brimming "
+         "glass of water. And when he quietly sorted the "
+         "situation out, he showed no boastfulness at all and "
+         "headed out right away."),
+    ]
+
+    def test_batch217_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch217_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("gravitational", out)
+            self.assertNotIn("air intake", out)
+            self.assertNotIn("she said", out)
+            self.assertNotIn("dealing with us", out)
+            self.assertNotIn("data is stored", out)
+
+
+class TestGeminiBatch218QuotedEnglish(unittest.TestCase):
+    """Batch 218: هێزی هەڵمەکەی its steam power had
+    dropped (not 'his steam power. Has'), دەرچەی هەڵمەکەی
+    steam outlet had not been fully closed, coffee
+    machine cooling izafa."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «steam oven»ـەکە بپشکنێتەوە، "
+         "بە «بە چاوان» وەڵامی دایەوە و دەستی بە کار کرد. بەڵام "
+         "دوای کەمتر لە نیو کاتژمێر گوتی هێزی هەڵمەکەی بە "
+         "تەواوی دابەزیوە و کارەکە بووە بە سەرئێشەیەکی گەورە، "
+         "چونکە دەرچەی هەڵمەکەی بە تەواوی دانەخرابوو.",
+         'When we told him to check the steam oven, he '
+         'answered "With pleasure" and got to work. But less '
+         "than half an hour later he said its steam power "
+         "had dropped completely and the job had become a "
+         "major headache, because its steam outlet had not "
+         "been fully closed."),
+        ("هەرچەندە سیستەمی ساردکەرەوەی «coffee machine»ـەکە "
+         "تازە پڕ کرابووەوە، لە کاتی هەڵکردندا لەرزینێکی "
+         "کەمێک بەهێزی هەبوو. دوای ئەوەی هاوسەنگیی ناوەوەی "
+         "جێگیر بوو، بێ هیچ دەنگێکی زیادە بەردەوام بوو.",
+         "Although the coffee machine's cooling system had "
+         "just been refilled, it vibrated a bit strongly at "
+         "startup. After its internal balance settled, it "
+         "kept running with no extra noise."),
+        ("لە سەرەتاوە هۆشداریمان دا کە «magnetron»ـەکە "
+         "بەبێ «gasket»ـی نوێ کار پێ نەکرێت، چونکە چەورییەکە "
+         "ڕێڕەوەکان دەگرێت. ئێستا کە کەس گوێی نەگرت، هەموو "
+         "دەرچەکان گیراون و هیچ کەسێک ناتوانێت بڵێت لە خۆوە "
+         "وابوو.",
+         "From the start we warned that the magnetron "
+         "should not be operated without a new gasket, because "
+         "the grease clogs the passages. Now that nobody "
+         "listened, all the outlets are blocked and no one "
+         "can say it happened by itself."),
+        ("ئەو هاوڕێیەمان هەمیشە مامەڵەکردن لەگەڵ "
+         "«OLED displays» و «لمیتر»ـەکەدا وەک هەڵگرتنی پەرداخی "
+         "پڕ لە ئاو دەبینێت. کاتێکیش بە بێدەنگی دۆخەکەی ڕێک "
+         "خست، هیچ خۆهەڵکێشانێکی نەکرد و هەر زوو بەڕێ کەوت.",
+         "That friend of ours always sees dealing with the "
+         "OLED displays and the limiter as carrying a brimming "
+         "glass of water. And when he quietly sorted the "
+         "situation out, he showed no boastfulness at all and "
+         "headed out right away."),
+    ]
+
+    def test_batch218_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch218_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("his steam power", out)
+            self.assertNotIn("fully installed", out)
+            self.assertNotIn("refrigeration system", out)
+            self.assertNotIn("dealing with us", out)
+            self.assertNotIn("data is stored", out)
+
+
+class TestGeminiBatch219QuotedEnglish(unittest.TestCase):
+    """Batch 219: پەستانەکەی بە تەواوی دابەزیوە its
+    pressure had dropped completely (not she said /
+    has dropped)."""
+
+    TEXTS = [
+        ("کاتێک پێمان گوت «compressor»ـەکە بپشکنێتەوە، "
+         "بە «بە چاوان» وەڵامی دایەوە و دەستی بە کار کرد. بەڵام "
+         "دوای کەمتر لە نیو کاتژمێر گوتی پەستانەکەی بە "
+         "تەواوی دابەزیوە و کارەکە بووە بە سەرئێشەیەکی گەورە، "
+         "چونکە دەرچەی هەواکەی بە تەواوی دانەخرابوو.",
+         'When we told him to check the compressor, he '
+         'answered "With pleasure" and got to work. But less '
+         "than half an hour later he said its pressure had "
+         "dropped completely and the job had become a major "
+         "headache, because its air outlet had not been "
+         "fully closed."),
+        ("هەرچەندە سیستەمی ساردکەرەوەی «extractor fan»ـەکە "
+         "تازە پڕ کرابووەوە، لە کاتی هەڵکردندا لەرزینێکی "
+         "کەمێک بەهێزی هەبوو. دوای ئەوەی هاوسەنگیی ناوەوەی "
+         "جێگیر بوو، بێ هیچ دەنگێکی زیادە بەردەوام بوو.",
+         "Although the extractor fan's cooling system had "
+         "just been refilled, it vibrated a bit strongly at "
+         "startup. After its internal balance settled, it "
+         "kept running with no extra noise."),
+        ("لە سەرەتاوە هۆشداریمان دا کە «steam oven»ـەکە "
+         "بەبێ «gasket»ـی نوێ کار پێ نەکرێت، چونکە چەورییەکە "
+         "ڕێڕەوەکان دەگرێت. ئێستا کە کەس گوێی نەگرت، هەموو "
+         "دەرچەکان گیراون و هیچ کەسێک ناتوانێت بڵێت لە خۆوە "
+         "وابوو.",
+         "From the start we warned that the steam oven "
+         "should not be operated without a new gasket, because "
+         "the grease clogs the passages. Now that nobody "
+         "listened, all the outlets are blocked and no one "
+         "can say it happened by itself."),
+        ("ئەو هاوڕێیەمان هەمیشە مامەڵەکردن لەگەڵ "
+         "«USB-C dock» و «لمیتر»ـەکەدا وەک هەڵگرتنی پەرداخی "
+         "پڕ لە ئاو دەبینێت. کاتێکیش بە بێدەنگی دۆخەکەی ڕێک "
+         "خست، هیچ خۆهەڵکێشانێکی نەکرد و هەر زوو بەڕێ کەوت.",
+         "That friend of ours always sees dealing with the "
+         "USB-C dock and the limiter as carrying a brimming "
+         "glass of water. And when he quietly sorted the "
+         "situation out, he showed no boastfulness at all and "
+         "headed out right away."),
+    ]
+
+    def test_batch219_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch219_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("she said", out)
+            self.assertNotIn("has dropped", out)
+            self.assertNotIn("dealing with us", out)
+            self.assertNotIn("data is stored", out)
+
+
+class TestGeminiBatch222QuotedEnglish(unittest.TestCase):
+    """Batch 222: all 4 Fail, 22 errors, 1 correction false
+    positive («thermal throttling»ـەوە). Standalone clock
+    ١١:١٥ must not block sentence-split idiom handling."""
+
+    TEXTS = [
+        ("کاتێک لە کاژێر ٠٨:٣٠ـدا «NVMe SSD»ـەکەی هاوڕێکەمان پشکنرا، دەرکەوت کە بەهۆی «thermal throttling»ـەوە خێراییەکەی نەگەیشتووەتە ٢٤٠٠ مێگابایت لە چرکەیەکدا. لەگەڵ ئەوەشدا هیچ داتایەک لە ناو «RAID array»ـەکەدا لەدەست نەچوو، چونکە ڕێکخستنی پاشەکەوتکردنەکە پێشتر بە دروستی چالاک نەکرابوو.",
+         "When our friend's NVMe SSD was checked at 08:30, it turned out that due to thermal throttling, its speed had not reached 2,400 megabytes per second. Nevertheless, no data was lost inside the RAID array, because the backup configuration had not been properly activated beforehand."),
+        ("لە ماوەی ٤٥ خولەکدا «oscilloscope»ـەکەی تاقیگە نەیتوانی «voltage ripple»ـی سەر «power supply»ـەکە بە تەواوی تۆمار بکات. تەنانەت دوای گۆڕینی «probe»ـەکەش، شەپۆلەکان جێگیر نەبوون و هیچ نیشانەیەکی چاکبوونەوە لەسەر شاشەکە دەرنەکەوت.",
+         "Within 45 minutes, the lab's oscilloscope could not accurately capture the voltage ripple on the power supply. Even after replacing the probe, the waveforms remained unstable and no signs of recovery appeared on the screen."),
+        ("سەرەڕای ئەوەی «firmware»ـی «router»ـەکە لە کاتژمێر ١١:١٥ نوێ کرایەوە، «DNS resolver»ـەکەی هێشتا بەردەوام نەبوو لە وەڵامدانەوە. پێش دووبارە هەڵکردنەوەی، تەنها ٣ پۆرتی «VLAN» چالاک بوون و هیچ کامێکیان نەیانتوانی پەیوەندیی دەرەکی دروست بکەن.",
+         "Despite the router's firmware being updated at 11:15, its DNS resolver still failed to respond. Before restarting it, only 3 VLAN ports were active, and none of them could establish an external connection."),
+        ("لە کاتی پشکنینی «lidar sensor»ـەکەی ئۆتۆمبێلەکەدا، «point cloud»ـەکەی لە مەودای ١٢ مەترەوە ورد نەبوو و «calibration»ـەکەی بە سەرکەوتوویی تەواو نەبوو. بەڵام کاتێک «IMU»ـەکە دووبارە ڕێک خرایەوە، هیچ کێشەیەکی تری «latency» لە سیستەمەکەدا نەمایەوە.",
+         "During the inspection of the car's lidar sensor, its point cloud was inaccurate beyond 12 meters and its calibration did not complete successfully. However, when the IMU was recalibrated, no further latency issues remained in the system."),
+    ]
+
+    def test_batch222_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch222_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Refurbished", out)
+            self.assertNotIn("One per hour", out)
+            self.assertNotIn("There you go", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch223QuotedEnglish(unittest.TestCase):
+    """Batch 223: all 4 Fail, 26 errors, 4 correction false
+    positives (ـەکەوە / ـێک after quoted terms). Conditional
+    ئەگەر...ئەوا, dates/clocks/percents must survive intact."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕۆژی ٢٠٢٦/١٢/٢٨ـدا کاتژمێر ٠٩:١٥ «pulse oximeter»ـەکە نیشانی نەدا کە ڕێژەی ئۆکسجین لە ٩٢٪ نزمترە، ئەوا پەرستارەکە لە ناو «triage»ـەکەدا هیچ هەنگاوێکی دەستبەجێ نانێت. ئەگەر دوای ٤٥ خولەک «telemetry»ـەکەوە «artifact»ـی تێدا نەبێت، ئەوا پزیشکەکە بە دەنگی بەرز دەڵێت هێشتا بۆ نەخۆشەکە هیچ مەترسییەکی گەورە نییە.',
+         'On 2026/12/28 at 09:15, if the pulse oximeter did not show that the oxygen level was below 92%, the nurse in triage will take no immediate action. If after 45 minutes there is no artifact in the telemetry, the doctor will say loudly that there is still no major risk to the patient.'),
+        ('ئەگەر تا ١٥/٠١/٢٠٢٧ کاژێر ١٤:٠٠ «arbitration»ـەکە لە لایەن «legal counsel»ـەکەوە پەسەند نەکرێت، ئەوا دادگاکە لە ناو «injunction»ـەکەدا هیچ بڕیارێکی کاتی دەرناکات. ئەگەر لە «court docket»ـەکەدا کاتەکە بە ١٠:٣٠ تۆمار نەکرابێت، ئەوا پارێزەرەکە دەڵێت لەوێدا «force majeure» بە هیچ شێوەیەک کاریگەریی لەسەر دۆسیەکە نابێت.',
+         'If the arbitration is not approved by legal counsel by 15/01/2027 at 14:00, the court will not issue any temporary decision under the injunction. If the time had not been recorded as 10:30 in the court docket, the lawyer says that force majeure there will not affect the case in any way.'),
+        ('ئەگەر لە ٢٨/١٢/٢٠٢٦ کاتژمێر ١٦:٠٠ «inflation hedge»ـەکە لە ناو «portfolio»ـەکەدا دابەزینێکی لە ١٨٪ زیاتری تێدا نەبێت، ئەوا بازرگانەکە لە «liquidity pool»ـەکەدا هیچ پارەیەک دەرناهێنێت. ئەگەر تا کۆتاییی مانگەکە «margin call»ـەکە نەدرێت، ئەوا لە بازاڕەکەدا هیچ «settlement»ـێک لە کاتی خۆیدا ئەنجام نادرێت.',
+         'On 28/12/2026 at 16:00, if the inflation hedge in the portfolio does not show a drop of more than 18%, the trader will withdraw no funds from the liquidity pool. If the margin call is not issued by the end of the month, no settlement will be completed on time in the market.'),
+        ('ئەگەر لە وەرزی ٢٠٢٦ـدا لە ڕێکەوتی ١٠/٠٥ کاتژمێر ٠٦:٤٥ «drip irrigation»ـەکە لە ناو «soil moisture»ـەکەدا ئاستی شێی بە ٪٣٥ نەگەیاند، ئەوا جووتیارەکە بە «بە چاوان» گوتی هیچ «crop rotation»ـێک لەوێدا سوودی نابێت. ئەگەر لە کۆتاییی هەفتەکەشدا «pest control»ـەکە بە کار نەهێنرێت، ئەوا هیچ بەرهەمێک لە کێڵگەکەدا نامێنێتەوە.',
+         'In the 2026 season, on 10/05 at 06:45, if the drip irrigation did not bring the soil moisture level to 35%, the farmer said "With pleasure" that no crop rotation would be useful there. If pest control is not applied by the end of the weekend, no crops will remain in the field.'),
+    ]
+
+    def test_batch223_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch223_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("milk", out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch224QuotedEnglish(unittest.TestCase):
+    """Batch 224: all 4 Fail, 26 errors, 1 correction false
+    positive (خەرج -> خەرجی). Conditional ئەگەر...ئەوا,
+    dates/clocks/percents/units must survive intact."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٦/١٢/٢٩ کاژێر ٠٧:٣٠ «edge gateway»ـەکە لە ناو «telemetry pipeline»ـەکەدا نیشانی نەدا کە «packet loss» لە ١.٥٪ کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «failover»ـێک پێویست نییە و لەوێدا «load balancer»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٣٠ خولەک «TLS handshake»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «session token»ـێک لە «cache cluster»ـەکەدا تۆمار ناکرێت.',
+         'On 2026/12/29 at 07:30, if the edge gateway in the telemetry pipeline did not show that packet loss had fallen below 1.5%, the engineer said "With pleasure" that no failover was needed and the load balancer would not stop there. Also, if the TLS handshake does not complete successfully after 30 minutes, no session token will be recorded in the cache cluster.'),
+        ('ئەگەر تا ٢٠/٠١/٢٠٢٧ کاژێر ١٦:١٥ «audit trail»ـەکە لە لایەن «compliance officer»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «payout»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «chargeback»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «indemnity clause»ـەکە بە شێوەیەکی ڕوون نەسەلمێنرێت، ئەوا هیچ قەرەبووکردنەوەیەک لە «settlement fund»ـەکەدا خەرج ناکرێت.',
+         "If the audit trail is not approved by the compliance officer by 20/01/2027 at 16:15, the escrow account will make no payout there, and don't worry—no chargeback will be processed either. However, if the indemnity clause is not clearly proven in the meeting, no compensation will be paid out from the settlement fund."),
+        ('ئەگەر لە ٣١/١٢/٢٠٢٦ کاژێر ١٩:٠٠ «cold chain»ـەکە لە ناو «warehouse sensor»ـەکەدا پلەی گەرمیی بە ٤°C نەگەیاند، ئەوا بەرپرسی کۆگاکە بە دەستت خۆشییەوە گوتی هیچ «batch recall»ـێک پێویست نییە و لەوێدا «inventory ledger»ـەکە ناگۆڕدرێت. ئەگەر لە ماوەی ٦ کاتژمێردا «humidity log»ـەکە جێگیر نەکرێت، ئەوا هیچ بارێک لە «dispatch dock»ـەکەدا ناڕوات.',
+         'On 31/12/2026 at 19:00, if the cold chain did not bring the temperature in the warehouse sensor to 4°C, the warehouse manager said gratefully that no batch recall was needed and the inventory ledger would not be changed there. If the humidity log is not stabilized within 6 hours, no shipment will leave the dispatch dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠٤/٠٢ کاژێر ٠٨:٠٠ «solar inverter»ـەکە لە ناو «grid sync»ـەکەدا «voltage sag»ـەکەی لە ٥٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «load shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ وزەیەک لە «microgrid»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 04/02 at 08:00, if the solar inverter\'s voltage sag in the grid sync was not more than 5%, the technician said "With pleasure" that no load shedding would be implemented there. If the battery bank is not recharged by the end of the day, no energy will remain in the microgrid.'),
+    ]
+
+    def test_batch224_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch224_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch225QuotedEnglish(unittest.TestCase):
+    """Batch 225: all 4 Fail, 25 errors, 0 correction false
+    positives. Conditional ئەگەر...ئەوا / Although,
+    dates/clocks/percents/units must survive intact."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠١/٠٥ کاژێر ١٠:٢٠ «packet broker»ـەکە لە ناو «mirror port»ـەکەدا نیشانی نەدا کە «jitter» لە ٨ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «reroute»ـێک پێویست نییە و لەوێدا «NAT gateway»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٢٠ خولەک «certificate chain»ـەکە بە دروستی تەواو نەبێت، ئەوا هیچ «API key»ـێک لە «vault»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/01/05 at 10:20, if the packet broker inside the mirror port did not show that jitter had fallen below 8 milliseconds, the engineer said "With pleasure" that no reroute was needed and the NAT gateway would not stop there. Also, if the certificate chain does not complete properly after 20 minutes, no API key will be recorded in the vault.'),
+        ('ئەگەر تا ٢٥/٠١/٢٠٢٧ کاژێر ١٣:٤٥ «custody log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «retainer account»ـەکە هیچ «refund»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «dispute»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «waiver clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the custody log is not approved by the auditor by 25/01/2027 at 13:45, the retainer account will issue no refund there, and don't worry—no dispute will be processed either. However, if the waiver clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٠٢/٠١/٢٠٢٧ کاژێر ١٧:٣٠ «cold storage»ـەکە لە ناو «sensor array»ـەکەدا پلەی گەرمیی بە ٢°C گەیاند، «telemetry drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 02/01/2027 at 17:30 the cold storage reached 2°C inside the sensor array, its telemetry drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١٢/٠٢ کاژێر ٠٦:١٥ «grid controller»ـەکە لە ناو «frequency lock»ـەکەدا «phase shift»ـەکەی لە ٣٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «substation»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 12/02 at 06:15, if the grid controller\'s phase shift in the frequency lock was not more than 3%, the technician said "With pleasure" that no curtailment would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the substation.'),
+    ]
+
+    def test_batch225_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch225_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch226QuotedEnglish(unittest.TestCase):
+    """Batch 226: all 4 Fail, 25 errors, 0 correction false
+    positives. Conditional ئەگەر...ئەوا / Although,
+    dates/clocks/percents/units must survive intact."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠١/١٢ کاژێر ٠٩:٤٠ «syslog forwarder»ـەکە لە ناو «ingest queue»ـەکەدا نیشانی نەدا کە «clock skew» لە ١٢ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «failback»ـێک پێویست نییە و لەوێدا «rate limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٥ خولەک «key rotation»ـەکە بە دروستی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/01/12 at 09:40, if the syslog forwarder inside the ingest queue did not show that clock skew had fallen below 12 milliseconds, the engineer said "With pleasure" that no failback was needed and the rate limiter would not stop there. Also, if the key rotation does not complete properly after 15 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٣٠/٠١/٢٠٢٧ کاژێر ١٥:١٠ «chain of custody»ـەکە لە لایەن «inspector»ـەکەوە پەسەند نەکرێت، ئەوا «trust account»ـەکە هیچ «rebate»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «appeal»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «severability clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «contingency fund»ـەکەدا خەرج ناکرێت.',
+         "If the chain of custody is not approved by the inspector by 30/01/2027 at 15:10, the trust account will issue no rebate there, and don't worry—no appeal will be processed either. However, if the severability clause is not clearly proven in the meeting, no amount will be disbursed from the contingency fund."),
+        ('هەرچەندە لە ٠٨/٠١/٢٠٢٧ کاژێر ١٨:٢٠ «blast chiller»ـەکە لە ناو «probe matrix»ـەکەدا پلەی گەرمیی بە -18°C گەیاند، «sensor offset»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold tag»ـێک لە «staging area»ـەکەدا نەما.',
+         'Although on 08/01/2027 at 18:20 the blast chiller reached -18°C inside the probe matrix, its sensor offset was still ongoing. After the compressor and the limiter were recalibrated, no hold tag remained in the staging area.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١٩/٠٢ کاژێر ٠٧:٠٥ «tap changer»ـەکە لە ناو «busbar sync»ـەکەدا «harmonic distortion»ـەکەی لە ٢.٥٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «island mode»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «flywheel bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 19/02 at 07:05, if the tap changer\'s harmonic distortion in the busbar sync was not more than 2.5%, the technician said "With pleasure" that no island mode would be implemented there. If the flywheel bank is not recharged by the end of the day, no charge will remain in the feeder.'),
+    ]
+
+    def test_batch226_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch226_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("Seerability", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch227QuotedEnglish(unittest.TestCase):
+    """Batch 227: all 4 Fail, 24 errors, 0 correction false
+    positives. Conditional ئەگەر...ئەوا / Although,
+    dates/clocks/percents/units must survive intact."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠١/١٨ کاژێر ١١:٠٥ «metric scraper»ـەکە لە ناو «scrape buffer»ـەکەدا نیشانی نەدا کە «jitter buffer» لە ٦ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «drain»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٢٥ خولەک «revocation check»ـەکە بە دروستی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «KMS»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/01/18 at 11:05, if the metric scraper inside the scrape buffer did not show that the jitter buffer had fallen below 6 milliseconds, the engineer said "With pleasure" that no drain was needed and the burst limiter would not stop there. Also, if the revocation check does not complete properly after 25 minutes, no lease token will be recorded in the KMS.'),
+        ('ئەگەر تا ٠٥/٠٢/٢٠٢٧ کاژێر ١٤:٥٠ «manifest log»ـەکە لە لایەن «reviewer»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit note»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the manifest log is not approved by the reviewer by 05/02/2027 at 14:50, the clearing account will issue no credit note there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ١٤/٠١/٢٠٢٧ کاژێر ٢٠:١٠ «cryo tunnel»ـەکە لە ناو «thermocouple grid»ـەکەدا پلەی گەرمیی بە -40°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «docking bay»ـەکەدا نەما.',
+         'Although on 14/01/2027 at 20:10 the cryo tunnel reached -40°C inside the thermocouple grid, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the docking bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٦/٠٢ کاژێر ٠٨:٣٥ «phase regulator»ـەکە لە ناو «synchroscope»ـەکەدا «voltage dip»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «derating»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «supercapacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 26/02 at 08:35, if the phase regulator\'s voltage dip in the synchroscope was not more than 1.8%, the technician said "With pleasure" that no derating would be implemented there. If the supercapacitor bank is not recharged by the end of the day, no charge will remain in the switchgear.'),
+    ]
+
+    def test_batch227_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch227_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("proof", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch228QuotedEnglish(unittest.TestCase):
+    """Batch 228: all 4 Fail, 24 errors, 0 correction false
+    positives."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠١/٢٤ کاژێر ١٠:١٥ «trace collector»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «tail latency» لە ٤ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «flush»ـێک پێویست نییە و لەوێدا «token limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٨ خولەک «attestation check»ـەکە بە دروستی تەواو نەبێت، ئەوا هیچ «nonce token»ـێک لە «enclave»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/01/24 at 10:15, if the trace collector inside the ring buffer did not show that tail latency had fallen below 4 milliseconds, the engineer said "With pleasure" that no flush was needed and the token limiter would not stop there. Also, if the attestation check does not complete properly after 18 minutes, no nonce token will be recorded in the enclave.'),
+        ('ئەگەر تا ١١/٠٢/٢٠٢٧ کاژێر ١٦:٠٥ «ledger snapshot»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «settlement account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «escrow reserve»ـەکەدا خەرج ناکرێت.',
+         "If the ledger snapshot is not approved by the verifier by 11/02/2027 at 16:05, the settlement account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the escrow reserve."),
+        ('هەرچەندە لە ٢١/٠١/٢٠٢٧ کاژێر ١٩:٤٥ «vacuum chamber»ـەکە لە ناو «sensor bus»ـەکەدا پلەی گەرمیی بە -25°C گەیاند، «calibration drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer bay»ـەکەدا نەما.',
+         'Although on 21/01/2027 at 19:45 the vacuum chamber reached -25°C inside the sensor bus, its calibration drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠٣/٠٣ کاژێر ٠٧:٥٠ «voltage regulator»ـەکە لە ناو «phasor meter»ـەکەدا «frequency dip»ـەکەی لە ١.٢٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «throttling»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery rack»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «transformer bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 03/03 at 07:50, if the voltage regulator\'s frequency dip in the phasor meter was not more than 1.2%, the technician said "With pleasure" that no throttling would be implemented there. If the battery rack is not recharged by the end of the day, no charge will remain in the transformer bay.'),
+    ]
+
+    def test_batch228_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch228_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("proof", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch229QuotedEnglish(unittest.TestCase):
+    """Batch 229: all 4 Fail, 28 errors, 0 correction false
+    positives."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠١/٢٩ کاژێر ٠٩:٢٥ «span exporter»ـەکە لە ناو «batch queue»ـەکەدا نیشانی نەدا کە «p99 latency» لە ٥ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «drop»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٢ خولەک «key exchange»ـەکە بە دروستی تەواو نەبێت، ئەوا هیچ «ephemeral token»ـێک لە «keystore»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/01/29 at 09:25, if the span exporter inside the batch queue did not show that p99 latency had fallen below 5 milliseconds, the engineer said "With pleasure" that no drop was needed and the quota limiter would not stop there. Also, if the key exchange does not complete properly after 12 minutes, no ephemeral token will be recorded in the keystore.'),
+        ('ئەگەر تا ١٧/٠٢/٢٠٢٧ کاژێر ١٥:٤٠ «audit log»ـەکە لە لایەن «controller»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـیەک لەوێدا دەرناکات و خەمت نەبێت، هیچ «dispute»ـێکیش جێبەجێ ناکرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «termination clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕە پارەیەک لە «reserve account»ـەکە خەرج ناکرێت.',
+         "If the audit log is not approved by the controller by 17/02/2027 at 15:40, the clearing account will issue no credit memo there, and don't worry—no dispute will be processed either. However, if the termination clause is not clearly proven in the meeting, no amount will be disbursed from the reserve account."),
+        ('هەرچەندە لە ٢٧/٠١/٢٠٢٧ کاژێر ١٨:٥٥ «environmental chamber»ـەکە لە ناو «telemetry bus»ـەکەدا پلەی گەرمیی بە -٣٥°C گەیاند، بەڵام «thermal drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «limiter»ـەکە دووبارە ڕێک خرانەوە، هیچ «quarantine tag»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 27/01/2027 at 18:55 the environmental chamber reached -35°C inside the telemetry bus, its thermal drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine tag remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠٩/٠٣ کاژێر ٠٨:١٥ «load regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage swell»ـەکەی لە ٠.٩٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «load transfer»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر تا کۆتایی ڕۆژەکە «battery string»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێت.',
+         'In the 2027 season, on 09/03 at 08:15, if the load regulator\'s voltage swell in the PMU meter was not more than 0.9%, the technician said "With pleasure" that no load transfer would be implemented there. If the battery string is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch229_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch229_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("spanish", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch230QuotedEnglish(unittest.TestCase):
+    """Batch 230: all 4 Fail, 26 errors, 0 correction false
+    positives."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٢/٠٢ کاژێر ١٠:٥٠ «log shipper»ـەکە لە ناو «wal buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٩ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «replay»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٦ خولەک «certificate renewal»ـەکە بە دروستی تەواو نەبێت، ئەوا هیچ «refresh token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/02/02 at 10:50, if the log shipper inside the wal buffer did not show that ack latency had fallen below 9 milliseconds, the engineer said "With pleasure" that no replay was needed and the burst limiter would not stop there. Also, if the certificate renewal does not complete properly after 16 minutes, no refresh token will be recorded in the vault store.'),
+        ('ئەگەر تا ٢٢/٠٢/٢٠٢٧ کاژێر ١٦:٢٥ «compliance log»ـەکە لە لایەن «registrar»ـەکەوە پەسەند نەکرێت، ئەوا «settlement account»ـەکە هیچ «debit note»ـێک لەوێدا دەرناکات و خەمت نەبێت، هیچ «appeal»ـێکیش جێبەجێ ناکرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «arbitration clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕە پارەیەک لە «escrow account»ـەکە خەرج ناکرێت.',
+         "If the compliance log is not approved by the registrar by 22/02/2027 at 16:25, the settlement account will issue no debit note there, and don't worry—no appeal will be processed either. However, if the arbitration clause is not clearly proven in the meeting, no amount will be disbursed from the escrow account."),
+        ('هەرچەندە لە ٠١/٠٢/٢٠٢٧ کاژێر ١٩:١٥ «test chamber»ـەکە لە ناو «daq bus»ـەکەدا پلەی گەرمیی بە -20°C گەیاند، بەڵام «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «limiter»ـەکە دووبارە ڕێک خرانەوە، هیچ «hold tag»ـێک لە «staging dock»ـەکەدا نەما.',
+         'Although on 01/02/2027 at 19:15 the test chamber reached -20°C inside the daq bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold tag remained in the staging dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١٥/٠٣ کاژێر ٠٧:٣٥ «bus regulator»ـەکە لە ناو «SCADA meter»ـەکەدا «voltage sag»ـەکەی لە ١.١٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «trip»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «inverter bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switch bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 15/03 at 07:35, if the bus regulator\'s voltage sag in the SCADA meter was not more than 1.1%, the technician said "With pleasure" that no trip would be implemented there. If the inverter bank is not recharged by the end of the day, no charge will remain in the switch bay.'),
+    ]
+
+    def test_batch230_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch230_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch231QuotedEnglish(unittest.TestCase):
+    """Batch 231: all 4 Fail, 25 errors, 0 correction false
+    positives."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٢/٠٧ کاژێر ١١:٢٠ «agent relay»ـەکە لە ناو «spool buffer»ـەکەدا نیشانی نەدا کە «queue latency» لە ١٠ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «flush»ـێک پێویست نییە و لەوێدا «token limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٨ خولەک «mTLS handshake»ـەکە بە دروستی تەواو نەبێت، ئەوا هیچ «nonce token»ـێک لە «enclave»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/02/07 at 11:20, if the agent relay inside the spool buffer did not show that queue latency had fallen below 10 milliseconds, the engineer said "With pleasure" that no flush was needed and the token limiter would not stop there. Also, if the mTLS handshake does not complete properly after 18 minutes, no nonce token will be recorded in the enclave.'),
+        ('ئەگەر تا ٢٧/٠٢/٢٠٢٧ کاژێر ١٧:٠٥ «intake log»ـەکە لە لایەن «notary»ـەکەوە پەسەند نەکرێت، ئەوا «clearing ledger»ـەکە هیچ «credit note»ـێک لەوێدا دەرناکات و سەرت مەیەشێنە، هیچ «objection»ـێکیش جێبەجێ ناکرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕە پارەیەک لە «stabilization fund»ـەکە خەرج ناکرێت.',
+         "If the intake log is not approved by the notary by 27/02/2027 at 17:05, the clearing ledger will issue no credit note there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٠٥/٠٢/٢٠٢٧ کاژێر ٢٠:٣٠ «thermal chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -15°C گەیاند، بەڵام «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «limiter»ـەکە دووبارە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading dock»ـەکەدا نەما.',
+         'Although on 05/02/2027 at 20:30 the thermal chamber reached -15°C inside the CAN bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢١/٠٣ کاژێر ٠٨:٤٥ «line regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage flicker»ـەکەی لە ١.٤٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «lockout»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «UPS bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «breaker bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 21/03 at 08:45, if the line regulator\'s voltage flicker in the RTU meter was not more than 1.4%, the technician said "With pleasure" that no lockout would be implemented there. If the UPS bank is not recharged by the end of the day, no charge will remain in the breaker bay.'),
+    ]
+
+    def test_batch231_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch231_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch232QuotedEnglish(unittest.TestCase):
+    """Batch 232: all 4 Fail, 22 errors, 0 correction false
+    positives."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٢/١٢ کاژێر ١٠:٠٥ «proxy daemon»ـەکە لە ناو «replay buffer»ـەکەدا نیشانی نەدا کە «drain latency» لە ١١ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «rate limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٢٠ خولەک «key rotation»ـەکە بە دروستی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «KMS»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/02/12 at 10:05, if the proxy daemon inside the replay buffer did not show that drain latency had fallen below 11 milliseconds, the engineer said "With pleasure" that no purge was needed and the rate limiter would not stop there. Also, if the key rotation does not complete properly after 20 minutes, no lease token will be recorded in the KMS.'),
+        ('ئەگەر تا ٠٤/٠٣/٢٠٢٧ کاژێر ١٦:٤٠ «dispatch log»ـەکە لە لایەن «mediator»ـەکەوە پەسەند نەکرێت، ئەوا «escrow ledger»ـەکە هیچ «debit memo»ـیەک لەوێدا دەرناکات و خەمت نەبێت، هیچ «challenge»ـێکیش جێبەجێ ناکرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕە پارەیەک لە «reserve fund»ـەکە خەرج ناکرێت.',
+         "If the dispatch log is not approved by the mediator by 04/03/2027 at 16:40, the escrow ledger will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ١٠/٠٢/٢٠٢٧ کاژێر ١٩:٣٥ «climate chamber»ـەکە لە ناو «LIN bus»ـەکەدا پلەی گەرمیی بە -28°C گەیاند، «calibration drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە دووبارە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 10/02/2027 at 19:35 the climate chamber reached -28°C inside the LIN bus, its calibration drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٨/٠٣ کاژێر ٠٧:٢٥ «step regulator»ـەکە لە ناو «IED meter»ـەکەدا «voltage droop»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «bypass»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 28/03 at 07:25, if the step regulator\'s voltage droop in the IED meter was not more than 1.6%, the technician said "With pleasure" that no bypass would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch232_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch232_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("voltage drop", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch233QuotedEnglish(unittest.TestCase):
+    """Batch 233: all 4 Fail, 25 errors, 0 correction false
+    positives."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٢/١٨ کاژێر ١١:١٥ «ingest proxy»ـەکە لە ناو «ring queue»ـەکەدا نیشانی نەدا کە «ack latency» لە ١٢ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «drain»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٢٢ خولەک «attestation check»ـەکە بە دروستی تەواو نەبێت، ئەوا هیچ «ephemeral token»ـێک لە «enclave»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/02/18 at 11:15, if the ingest proxy inside the ring queue did not show that ack latency had fallen below 12 milliseconds, the engineer said "With pleasure" that no drain was needed and the quota limiter would not stop there. Also, if the attestation check does not complete properly after 22 minutes, no ephemeral token will be recorded in the enclave.'),
+        ('ئەگەر تا ١٠/٠٣/٢٠٢٧ کاژێر ١٥:٥٥ «settlement log»ـەکە لە لایەن «arbiter»ـەکەوە پەسەند نەکرێت، ئەوا «trust account»ـەکە هیچ «credit memo»ـیەک لەوێدا دەرناکات و سەرت مەیەشێنە، هیچ «objection»ـێکیش جێبەجێ ناکرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «severability clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕە پارەیەک لە «contingency fund»ـەکە خەرج ناکرێت.',
+         "If the settlement log is not approved by the arbiter by 10/03/2027 at 15:55, the trust account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the severability clause is not clearly proven in the meeting, no amount will be disbursed from the contingency fund."),
+        ('هەرچەندە لە ١٦/٠٢/٢٠٢٧ کاژێر ٢٠:٠٥ «stability chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -22°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە دووبارە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «staging dock»ـەکەدا نەما.',
+         'Although on 16/02/2027 at 20:05 the stability chamber reached -22°C inside the SPI bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the staging dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠٢/٠٤ کاژێر ٠٨:١٠ «buck regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage ripple»ـەکەی لە ١.٩٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «derating»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «supercapacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 02/04 at 08:10, if the buck regulator\'s voltage ripple in the PMU meter was not more than 1.9%, the technician said "With pleasure" that no derating would be implemented there. If the supercapacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch233_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(
+                bot.translate_text(corrected.text, "ckb", "en"),
+                expected, text)
+
+    def test_batch233_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("Seerability", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch234QuotedEnglish(unittest.TestCase):
+    """Batch 234: all 4 Fail, 22 errors, 0 correction false positives."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٢/٢٤ کاژێر ١٠:٣٠ «stream relay»ـەکە لە ناو «frame buffer»ـەکەدا نیشانی نەدا کە «frame latency» لە ١٤ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «restart»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٢٥ خولەک «revocation check»ـەکە بە دروستی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «KMS»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/02/24 at 10:30, if the stream relay inside the frame buffer did not show that frame latency had fallen below 14 milliseconds, the engineer said "With pleasure" that no restart was needed and the burst limiter would not stop there. Also, if the revocation check does not complete properly after 25 minutes, no lease token will be recorded in the KMS.'),
+        ('ئەگەر تا ١٦/٠٣/٢٠٢٧ کاژێر ١٦:١٠ «custody log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «payout»ـێک لەوێدا ناکات و سەرت مەیەشێنە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the custody log is not approved by the verifier by 16/03/2027 at 16:10, the escrow account will make no payout there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٢٢/٠٢/٢٠٢٧ کاژێر ١٩:٥٠ «burn-in chamber»ـەکە لە ناو «I2C bus»ـەکەدا پلەی گەرمیی بە -26°C گەیاند، «thermal drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 22/02/2027 at 19:50 the burn-in chamber reached -26°C inside the I2C bus, its thermal drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠٨/٠٤ کاژێر ٠٧:٤٥ «boost regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage sag»ـەکەی لە ٢.١٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «load shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 08/04 at 07:45, if the boost regulator\'s voltage sag in the RTU meter was not more than 2.1%, the technician said "With pleasure" that no load shedding would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch234_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch234_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("proof", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch235QuotedEnglish(unittest.TestCase):
+    """Batch 235: all 4 Fail, 22 errors, 0 correction false positives."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٣/٠٢ کاژێر ١١:٠٠ «edge relay»ـەکە لە ناو «chunk buffer»ـەکەدا نیشانی نەدا کە «chunk latency» لە ١٥ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «flush»ـێک پێویست نییە و لەوێدا «rate limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٢٨ خولەک «key rotation»ـەکە بە دروستی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/03/02 at 11:00, if the edge relay inside the chunk buffer did not show that chunk latency had fallen below 15 milliseconds, the engineer said "With pleasure" that no flush was needed and the rate limiter would not stop there. Also, if the key rotation does not complete properly after 28 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٢١/٠٣/٢٠٢٧ کاژێر ١٥:٣٠ «transfer log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit note»ـێک لەوێدا دەرناکات و سەرت مەیەشێنە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the transfer log is not approved by the auditor by 21/03/2027 at 15:30, the clearing account will issue no credit note there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٢٨/٠٢/٢٠٢٧ کاژێر ٢٠:٢٠ «conditioning chamber»ـەکە لە ناو «UART bus»ـەکەدا پلەی گەرمیی بە -24°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading dock»ـەکەدا نەما.',
+         'Although on 28/02/2027 at 20:20 the conditioning chamber reached -24°C inside the UART bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١٤/٠٤ کاژێر ٠٨:٢٠ «buck-boost regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 14/04 at 08:20, if the buck-boost regulator\'s voltage dip in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch235_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch235_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("air conditioning", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch236QuotedEnglish(unittest.TestCase):
+    """Batch 236: all 4 Fail, 17 errors, 0 correction false positives."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٣/٠٨ کاژێر ١٠:٤٥ «ingress relay»ـەکە لە ناو «segment buffer»ـەکەدا نیشانی نەدا کە «segment latency» لە ١٦ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «drain»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٣٠ خولەک «attestation check»ـەکە بە دروستی تەواو نەبێت، ئەوا هیچ «nonce token»ـێک لە «enclave»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/03/08 at 10:45, if the ingress relay inside the segment buffer did not show that segment latency had fallen below 16 milliseconds, the engineer said "With pleasure" that no drain was needed and the quota limiter would not stop there. Also, if the attestation check does not complete properly after 30 minutes, no nonce token will be recorded in the enclave.'),
+        ('ئەگەر تا ٢٦/٠٣/٢٠٢٧ کاژێر ١٦:١٥ «shipment log»ـەکە لە لایەن «inspector»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «payout»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the shipment log is not approved by the inspector by 26/03/2027 at 16:15, the escrow account will make no payout there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٠٥/٠٣/٢٠٢٧ کاژێر ١٩:٥٠ «burn-in chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -30°C گەیاند، «thermal drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 05/03/2027 at 19:50 the burn-in chamber reached -30°C inside the SPI bus, its thermal drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٠/٠٤ کاژێر ٠٧:٥٥ «step-up regulator»ـەکە لە ناو «IED meter»ـەکەدا «voltage sag»ـەکەی لە ٢.٠٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 20/04 at 07:55, if the step-up regulator\'s voltage sag in the IED meter was not more than 2.0%, the technician said "With pleasure" that no shedding would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch236_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch236_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch237QuotedEnglish(unittest.TestCase):
+    """Batch 237: all 4 Fail, 14 errors, 0 correction false positives."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٣/١٤ کاژێر ١١:٢٥ «egress relay»ـەکە لە ناو «packet buffer»ـەکەدا نیشانی نەدا کە «packet latency» لە ١٨ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «flush»ـێک پێویست نییە و لەوێدا «token limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٣٢ خولەک «key rotation»ـەکە بە دروستی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/03/14 at 11:25, if the egress relay inside the packet buffer did not show that packet latency had fallen below 18 milliseconds, the engineer said "With pleasure" that no flush was needed and the token limiter would not stop there. Also, if the key rotation does not complete properly after 32 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٣١/٠٣/٢٠٢٧ کاژێر ١٥:٤٥ «manifest log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit note»ـێک لەوێدا دەرناکات و سەرت مەیەشێنە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the manifest log is not approved by the auditor by 31/03/2027 at 15:45, the clearing account will issue no credit note there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ١١/٠٣/٢٠٢٧ کاژێر ٢٠:١٥ «conditioning chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -34°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading dock»ـەکەدا نەما.',
+         'Although on 11/03/2027 at 20:15 the conditioning chamber reached -34°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٦/٠٤ کاژێر ٠٨:٣٠ «tap regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٩٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 26/04 at 08:30, if the tap regulator\'s voltage dip in the PMU meter was not more than 1.9%, the technician said "With pleasure" that no curtailment would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch237_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch237_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch238QuotedEnglish(unittest.TestCase):
+    """Batch 238: all 4 Fail, 14 errors, 0 correction false positives."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٣/١٩ کاژێر ١٠:٥٥ «ingest relay»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «tail latency» لە ١٩ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «flush»ـێک پێویست نییە و لەوێدا «token limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٣٤ خولەک «attestation check»ـەکە بە دروستی تەواو نەبێت، ئەوا هیچ «nonce token»ـێک لە «enclave»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/03/19 at 10:55, if the ingest relay inside the ring buffer did not show that tail latency had fallen below 19 milliseconds, the engineer said "With pleasure" that no flush was needed and the token limiter would not stop there. Also, if the attestation check does not complete properly after 34 minutes, no nonce token will be recorded in the enclave.'),
+        ('ئەگەر تا ٠٤/٠٤/٢٠٢٧ کاژێر ١٦:٢٠ «ledger log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «payout»ـێک لەوێدا ناکات و سەرت مەیەشێنە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the ledger log is not approved by the verifier by 04/04/2027 at 16:20, the escrow account will make no payout there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ١٦/٠٣/٢٠٢٧ کاژێر ١٩:٤٠ «vacuum chamber»ـەکە لە ناو «sensor bus»ـەکەدا پلەی گەرمیی بە -29°C گەیاند، «calibration drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer bay»ـەکەدا نەما.',
+         'Although on 16/03/2027 at 19:40 the vacuum chamber reached -29°C inside the sensor bus, its calibration drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٣٠/٠٤ کاژێر ٠٨:٠٥ «voltage regulator»ـەکە لە ناو «phasor meter»ـەکەدا «frequency dip»ـەکەی لە ١.٧٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «throttling»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery rack»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «transformer bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 30/04 at 08:05, if the voltage regulator\'s frequency dip in the phasor meter was not more than 1.7%, the technician said "With pleasure" that no throttling would be implemented there. If the battery rack is not recharged by the end of the day, no charge will remain in the transformer bay.'),
+    ]
+
+    def test_batch238_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch238_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch239QuotedEnglish(unittest.TestCase):
+    """Batch 239: all 4 Fail, 20 errors, 0 correction false positives."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٣/٢٥ کاژێر ١١:١٠ «trace collector»ـەکە لە ناو «wal buffer»ـەکەدا نیشانی نەدا کە «export latency» لە ٢٠ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «drain»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٣٦ خولەک «revocation check»ـەکە بە دروستی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «KMS»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/03/25 at 11:10, if the trace collector inside the wal buffer did not show that export latency had fallen below 20 milliseconds, the engineer said "With pleasure" that no drain was needed and the burst limiter would not stop there. Also, if the revocation check does not complete properly after 36 minutes, no lease token will be recorded in the KMS.'),
+        ('ئەگەر تا ١٠/٠٤/٢٠٢٧ کاژێر ١٥:٥٠ «audit log»ـەکە لە لایەن «registrar»ـەکەوە پەسەند نەکرێت، ئەوا «clearing ledger»ـەکە هیچ «credit memo»ـیەک لەوێدا دەرناکات و سەرت مەیەشێنە، هیچ «rebuttal»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «indemnity clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «contingency reserve»ـەکەدا خەرج ناکرێت.',
+         "If the audit log is not approved by the registrar by 10/04/2027 at 15:50, the clearing ledger will issue no credit memo there, and don't worry—no rebuttal will be processed either. However, if the indemnity clause is not clearly proven in the meeting, no amount will be disbursed from the contingency reserve."),
+        ('هەرچەندە لە ٢٢/٠٣/٢٠٢٧ کاژێر ٢٠:٠٥ «environmental chamber»ـەکە لە ناو «telemetry bus»ـەکەدا پلەی گەرمیی بە -31°C گەیاند، «thermal drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine tag»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 22/03/2027 at 20:05 the environmental chamber reached -31°C inside the telemetry bus, its thermal drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine tag remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠٥/٠٥ کاژێر ٠٨:٢٥ «load regulator»ـەکە لە ناو «SCADA meter»ـەکەدا «voltage excursion»ـەکەی لە ١.٥٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «fuel cell bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 05/05 at 08:25, if the load regulator\'s voltage excursion in the SCADA meter was not more than 1.5%, the technician said "With pleasure" that no shedding would be implemented there. If the fuel cell bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch239_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch239_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch240QuotedEnglish(unittest.TestCase):
+    """Batch 240: all 4 Fail, 16 errors, 0 correction false positives."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٣/٣١ کاژێر ١٠:٤٠ «span shipper»ـەکە لە ناو «batch queue»ـەکەدا نیشانی نەدا کە «p99 latency» لە ٢٢ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٣٨ خولەک «key exchange»ـەکە بە دروستی تەواو نەبێت، ئەوا هیچ «ephemeral token»ـێک لە «keystore»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/03/31 at 10:40, if the span shipper inside the batch queue did not show that p99 latency had fallen below 22 milliseconds, the engineer said "With pleasure" that no purge was needed and the quota limiter would not stop there. Also, if the key exchange does not complete properly after 38 minutes, no ephemeral token will be recorded in the keystore.'),
+        ('ئەگەر تا ١٥/٠٤/٢٠٢٧ کاژێر ١٦:٠٥ «compliance log»ـەکە لە لایەن «mediator»ـەکەوە پەسەند نەکرێت، ئەوا «escrow ledger»ـەکە هیچ «debit note»ـێک لەوێدا دەرناکات و سەرت مەیەشێنە، هیچ «counterclaim»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «indemnity clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «contingency reserve»ـەکەدا خەرج ناکرێت.',
+         "If the compliance log is not approved by the mediator by 15/04/2027 at 16:05, the escrow ledger will issue no debit note there, and don't worry—no counterclaim will be processed either. However, if the indemnity clause is not clearly proven in the meeting, no amount will be disbursed from the contingency reserve."),
+        ('هەرچەندە لە ٢٧/٠٣/٢٠٢٧ کاژێر ١٩:٣٠ «test chamber»ـەکە لە ناو «daq bus»ـەکەدا پلەی گەرمیی بە -36°C گەیاند، «zero drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold tag»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 27/03/2027 at 19:30 the test chamber reached -36°C inside the daq bus, its zero drift was still ongoing. After the compressor and the limiter were recalibrated, no hold tag remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١١/٠٥ کاژێر ٠٧:٥٠ «bus regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٢٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «lockout»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 11/05 at 07:50, if the bus regulator\'s voltage sag in the RTU meter was not more than 1.2%, the technician said "With pleasure" that no lockout would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch240_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch240_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch241QuotedEnglish(unittest.TestCase):
+    """Batch 241: all 4 Fail, 23 errors, 0 correction false positives."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٤/٠٥ کاژێر ١١:٠٥ «log forwarder»ـەکە لە ناو «wal buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٢٤ میلیچرکە کەمتر بووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «drain»ـێک پێویست نییە و «quota limiter»ـەکە لەوێ ناوەستێت. هەروەها ئەگەر دوای ٤٠ خولەک «key rotation»ـەکە بە تەواوی سەرکەوتوو نەبێت، هیچ «ephemeral token»ـێک لە ناو «keystore»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/04/05 at 11:05, if the log forwarder inside the wal buffer did not show that ack latency had fallen below 24 milliseconds, the engineer said "With pleasure" that no drain was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 40 minutes, no ephemeral token will be recorded in the keystore.'),
+        ('ئەگەر تا ٢١/٠٤/٢٠٢٧ کاژێر ١٦:٣٠ «settlement log»ـەکە لە لایەن «registrar»ـەکەوە پەسەند نەکرێت، ئەوا «escrow ledger»ـەکە هیچ «debit note»ـێک لەوێ دەرناکات و خەمت نەبێت، هیچ «counterclaim»ـێکیش جێبەجێ ناکرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «indemnity clause»ـەکە بە ڕوونی نەسەلمێنرێت، هیچ بڕە پارەیەک لە «contingency reserve»ـەکەوە خەرج ناکرێت.',
+         "If the settlement log is not approved by the registrar by 21/04/2027 at 16:30, the escrow ledger will issue no debit note there, and don't worry—no counterclaim will be processed either. However, if the indemnity clause is not clearly proven in the meeting, no amount will be disbursed from the contingency reserve."),
+        ('هەرچەندە لە ٠٢/٠٤/٢٠٢٧ کاژێر ١٩:٤٥ «thermal chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -25°C گەیاند، «thermal drift»ـەکەی هێشتا بەردەوام بوو. دوای ڕێکخستنەوەی «compressor» و «limiter»ـەکە، هیچ «hold tag»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 02/04/2027 at 19:45 the thermal chamber reached -25°C inside the CAN bus, its thermal drift was still ongoing. After the compressor and the limiter were recalibrated, no hold tag remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١٧/٠٥ کاژێر ٠٨:١٥ «line regulator»ـەکە لە ناو «SCADA meter»ـەکەدا «voltage sag»ـەکەی لە ١.٣٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «lockout»ـێک لەوێ جێبەجێ ناکرێت. ئەگەر تا کۆتایی ڕۆژەکە «battery bank»ـەکە بارگاوی نەکرێتەوە، هیچ بارگاوییەک لە «feeder bay»ـەکەدا نامێنێت.',
+         'In the 2027 season, on 17/05 at 08:15, if the line regulator\'s voltage sag in the SCADA meter was not more than 1.3%, the technician said "With pleasure" that no lockout would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch241_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch241_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("unloaded", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch242QuotedEnglish(unittest.TestCase):
+    """Batch 242: all 4 Fail, 12 errors, 0 correction false positives."""
+
+    TEXTS = [
+        ('ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٤/١١ کاژێر ١١:٢٠ «ingest agent»ـەکە لە ناو «spill buffer»ـەکەدا نیشانی نەدا کە «flush latency» لە ٢٦ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «trim»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٤٢ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'On 2027/04/11 at 11:20, if the ingest agent inside the spill buffer did not show that flush latency had fallen below 26 milliseconds, the engineer said "With pleasure" that no trim was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 42 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٢٧/٠٤/٢٠٢٧ کاژێر ١٦:٤٥ «clearing log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «payout memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «waiver clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the clearing log is not approved by the verifier by 27/04/2027 at 16:45, the escrow account will issue no payout memo there, and don't worry—no objection will be processed either. However, if the waiver clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٠٨/٠٤/٢٠٢٧ کاژێر ٢٠:٠٠ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -29°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 08/04/2027 at 20:00 the climate chamber reached -29°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٣/٠٥ کاژێر ٠٨:٤٠ «step regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 23/05 at 08:40, if the step regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch242_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch242_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("proof", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch243QuotedEnglish(unittest.TestCase):
+    """Batch 243: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٤/١٧ کاژێر ١١:٣٥ «egress agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٢٨ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٤٤ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/04/17 at 11:35, if the egress agent inside the ring buffer did not show that ack latency had fallen below 28 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 44 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٠٣/٠٥/٢٠٢٧ کاژێر ١٦:٥٥ «audit log»ـەکە لە لایەن «registrar»ـەکەوە پەسەند نەکرێت، ئەوا «clearing ledger»ـەکە هیچ «refund memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «appeal»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «indemnity clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «contingency reserve»ـەکەدا خەرج ناکرێت.',
+         "If the audit log is not approved by the registrar by 03/05/2027 at 16:55, the clearing ledger will issue no refund memo there, and don't worry—no appeal will be processed either. However, if the indemnity clause is not clearly proven in the meeting, no amount will be disbursed from the contingency reserve."),
+        ('هەرچەندە لە ١٤/٠٤/٢٠٢٧ کاژێر ٢٠:١٥ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -33°C گەیاند، «thermal drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold tag»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 14/04/2027 at 20:15 the environmental chamber reached -33°C inside the CAN bus, its thermal drift was still ongoing. After the compressor and the limiter were recalibrated, no hold tag remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٩/٠٥ کاژێر ٠٨:٥٠ «tap regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٤٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «lockout»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 29/05 at 08:50, if the tap regulator\'s voltage sag in the PMU meter was not more than 1.4%, the technician said "With pleasure" that no lockout would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch243_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch243_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch244QuotedEnglish(unittest.TestCase):
+    """Batch 244: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٤/٢٣ کاژێر ١١:٥٠ «relay agent»ـەکە لە ناو «frame buffer»ـەکەدا نیشانی نەدا کە «frame latency» لە ٣٠ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «flush»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٤٦ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/04/23 at 11:50, if the relay agent inside the frame buffer did not show that frame latency had fallen below 30 milliseconds, the engineer said "With pleasure" that no flush was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 46 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٠٩/٠٥/٢٠٢٧ کاژێر ١٧:٠٥ «custody log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «payout memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the custody log is not approved by the verifier by 09/05/2027 at 17:05, the escrow account will issue no payout memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٢٠/٠٤/٢٠٢٧ کاژێر ٢٠:٣٠ «burn-in chamber»ـەکە لە ناو «I2C bus»ـەکەدا پلەی گەرمیی بە -31°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 20/04/2027 at 20:30 the burn-in chamber reached -31°C inside the I2C bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠٤/٠٦ کاژێر ٠٩:٠٥ «boost regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٢٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 04/06 at 09:05, if the boost regulator\'s voltage dip in the RTU meter was not more than 1.2%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch244_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch244_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch245QuotedEnglish(unittest.TestCase):
+    """Batch 245: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٤/٢٩ کاژێر ١١:١٥ «proxy agent»ـەکە لە ناو «slot buffer»ـەکەدا نیشانی نەدا کە «slot latency» لە ٣٢ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٤٨ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/04/29 at 11:15, if the proxy agent inside the slot buffer did not show that slot latency had fallen below 32 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 48 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ١٥/٠٥/٢٠٢٧ کاژێر ١٧:٢٠ «transfer log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the transfer log is not approved by the auditor by 15/05/2027 at 17:20, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٢٦/٠٤/٢٠٢٧ کاژێر ٢٠:٤٥ «conditioning chamber»ـەکە لە ناو «UART bus»ـەکەدا پلەی گەرمیی بە -27°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 26/04/2027 at 20:45 the conditioning chamber reached -27°C inside the UART bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١٠/٠٦ کاژێر ٠٩:٢٠ «buck-boost regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٥٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 10/06 at 09:20, if the buck-boost regulator\'s voltage sag in the PMU meter was not more than 1.5%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch245_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch245_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch246QuotedEnglish(unittest.TestCase):
+    """Batch 246: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٥/٠٥ کاژێر ١١:٣٠ «router agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ٣٤ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٥٠ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/05/05 at 11:30, if the router agent inside the page buffer did not show that page latency had fallen below 34 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 50 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٢١/٠٥/٢٠٢٧ کاژێر ١٧:٣٥ «shipment log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the shipment log is not approved by the verifier by 21/05/2027 at 17:35, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٠٢/٠٥/٢٠٢٧ کاژێر ٢١:٠٠ «test chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -32°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 02/05/2027 at 21:00 the test chamber reached -32°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١٦/٠٦ کاژێر ٠٩:٣٥ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٤٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 16/06 at 09:35, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.4%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch246_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch246_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch247QuotedEnglish(unittest.TestCase):
+    """Batch 247: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٥/١١ کاژێر ١١:٤٥ «broker agent»ـەکە لە ناو «chunk buffer»ـەکەدا نیشانی نەدا کە «chunk latency» لە ٣٦ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٥٢ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/05/11 at 11:45, if the broker agent inside the chunk buffer did not show that chunk latency had fallen below 36 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 52 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٢٧/٠٥/٢٠٢٧ کاژێر ١٧:٥٠ «manifest log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the manifest log is not approved by the auditor by 27/05/2027 at 17:50, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٠٨/٠٥/٢٠٢٧ کاژێر ٢١:١٥ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -35°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 08/05/2027 at 21:15 the environmental chamber reached -35°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٢/٠٦ کاژێر ٠٩:٥٠ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 22/06 at 09:50, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch247_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch247_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch248QuotedEnglish(unittest.TestCase):
+    """Batch 248: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٥/١٧ کاژێر ١٢:٠٠ «mux agent»ـەکە لە ناو «slab buffer»ـەکەدا نیشانی نەدا کە «slab latency» لە ٣٨ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٥٤ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/05/17 at 12:00, if the mux agent inside the slab buffer did not show that slab latency had fallen below 38 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 54 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٠٢/٠٦/٢٠٢٧ کاژێر ١٨:٠٥ «ledger log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the ledger log is not approved by the verifier by 02/06/2027 at 18:05, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ١٤/٠٥/٢٠٢٧ کاژێر ٢١:٣٠ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -30°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 14/05/2027 at 21:30 the climate chamber reached -30°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٨/٠٦ کاژێر ١٠:٠٥ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 28/06 at 10:05, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch248_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch248_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch249QuotedEnglish(unittest.TestCase):
+    """Batch 249: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٥/٢٣ کاژێر ١٢:١٥ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٤٠ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٥٦ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/05/23 at 12:15, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 40 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 56 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٠٨/٠٦/٢٠٢٧ کاژێر ١٨:٢٠ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 08/06/2027 at 18:20, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٢٠/٠٥/٢٠٢٧ کاژێر ٢١:٤٥ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -34°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 20/05/2027 at 21:45 the environmental chamber reached -34°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠٤/٠٧ کاژێر ١٠:٢٠ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٧٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 04/07 at 10:20, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.7%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch249_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch249_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch250QuotedEnglish(unittest.TestCase):
+    """Batch 250: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٥/٢٩ کاژێر ١٢:٣٠ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ٤٢ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٥٨ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/05/29 at 12:30, if the tunnel agent inside the page buffer did not show that page latency had fallen below 42 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 58 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ١٤/٠٦/٢٠٢٧ کاژێر ١٨:٣٥ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 14/06/2027 at 18:35, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٢٦/٠٥/٢٠٢٧ کاژێر ٢٢:٠٠ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -36°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 26/05/2027 at 22:00 the climate chamber reached -36°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١٠/٠٧ کاژێر ١٠:٣٥ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٩٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 10/07 at 10:35, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.9%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch250_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch250_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch251QuotedEnglish(unittest.TestCase):
+    """Batch 251: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٦/٠٤ کاژێر ١٢:٤٥ «gateway agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٤٤ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٦٠ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/06/04 at 12:45, if the gateway agent inside the ring buffer did not show that ack latency had fallen below 44 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 60 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٢٠/٠٦/٢٠٢٧ کاژێر ١٨:٥٠ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 20/06/2027 at 18:50, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٠١/٠٦/٢٠٢٧ کاژێر ٢٢:١٥ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -38°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 01/06/2027 at 22:15 the environmental chamber reached -38°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١٦/٠٧ کاژێر ١٠:٥٠ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 16/07 at 10:50, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch251_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch251_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch252QuotedEnglish(unittest.TestCase):
+    """Batch 252: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٦/١٠ کاژێر ١٣:٠٠ «relay agent»ـەکە لە ناو «frame buffer»ـەکەدا نیشانی نەدا کە «frame latency» لە ٤٦ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «flush»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٦٢ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/06/10 at 13:00, if the relay agent inside the frame buffer did not show that frame latency had fallen below 46 milliseconds, the engineer said "With pleasure" that no flush was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 62 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٢٦/٠٦/٢٠٢٧ کاژێر ١٩:٠٥ «custody log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «payout memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the custody log is not approved by the verifier by 26/06/2027 at 19:05, the escrow account will issue no payout memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٠٧/٠٦/٢٠٢٧ کاژێر ٢٢:٣٠ «burn-in chamber»ـەکە لە ناو «I2C bus»ـەکەدا پلەی گەرمیی بە -33°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 07/06/2027 at 22:30 the burn-in chamber reached -33°C inside the I2C bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٢/٠٧ کاژێر ١١:٠٥ «boost regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٥٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 22/07 at 11:05, if the boost regulator\'s voltage dip in the RTU meter was not more than 1.5%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch252_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch252_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch253QuotedEnglish(unittest.TestCase):
+    """Batch 253: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٦/١٦ کاژێر ١٣:١٥ «proxy agent»ـەکە لە ناو «slot buffer»ـەکەدا نیشانی نەدا کە «slot latency» لە ٤٨ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٦٤ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/06/16 at 13:15, if the proxy agent inside the slot buffer did not show that slot latency had fallen below 48 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 64 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٠٢/٠٧/٢٠٢٧ کاژێر ١٩:٢٠ «transfer log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the transfer log is not approved by the auditor by 02/07/2027 at 19:20, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ١٣/٠٦/٢٠٢٧ کاژێر ٢٢:٤٥ «conditioning chamber»ـەکە لە ناو «UART bus»ـەکەدا پلەی گەرمیی بە -37°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 13/06/2027 at 22:45 the conditioning chamber reached -37°C inside the UART bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٨/٠٧ کاژێر ١١:٢٠ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٧٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 28/07 at 11:20, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.7%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch253_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch253_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("air conditioning chamber", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch254QuotedEnglish(unittest.TestCase):
+    """Batch 254: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٦/٢٢ کاژێر ١٣:٣٠ «router agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ٥٠ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٦٦ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/06/22 at 13:30, if the router agent inside the page buffer did not show that page latency had fallen below 50 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 66 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٠٨/٠٧/٢٠٢٧ کاژێر ١٩:٣٥ «shipment log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the shipment log is not approved by the verifier by 08/07/2027 at 19:35, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ١٩/٠٦/٢٠٢٧ کاژێر ٢٣:٠٠ «test chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -32°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 19/06/2027 at 23:00 the test chamber reached -32°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠٣/٠٨ کاژێر ١١:٣٥ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 03/08 at 11:35, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch254_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch254_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch255QuotedEnglish(unittest.TestCase):
+    """Batch 255: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٦/٢٨ کاژێر ١٣:٤٥ «broker agent»ـەکە لە ناو «chunk buffer»ـەکەدا نیشانی نەدا کە «chunk latency» لە ٥٢ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٦٨ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/06/28 at 13:45, if the broker agent inside the chunk buffer did not show that chunk latency had fallen below 52 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 68 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ١٤/٠٧/٢٠٢٧ کاژێر ١٩:٥٠ «manifest log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the manifest log is not approved by the auditor by 14/07/2027 at 19:50, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٢٥/٠٦/٢٠٢٧ کاژێر ٢٣:١٥ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -36°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 25/06/2027 at 23:15 the environmental chamber reached -36°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠٩/٠٨ کاژێر ١١:٥٠ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 09/08 at 11:50, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch255_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch255_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch256QuotedEnglish(unittest.TestCase):
+    """Batch 256: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٧/٠٤ کاژێر ١٤:٠٠ «mux agent»ـەکە لە ناو «slab buffer»ـەکەدا نیشانی نەدا کە «slab latency» لە ٥٤ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٧٠ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/07/04 at 14:00, if the mux agent inside the slab buffer did not show that slab latency had fallen below 54 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 70 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٢٠/٠٧/٢٠٢٧ کاژێر ٢٠:٠٥ «ledger log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the ledger log is not approved by the verifier by 20/07/2027 at 20:05, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٠١/٠٧/٢٠٢٧ کاژێر ٢٣:٣٠ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -31°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 01/07/2027 at 23:30 the climate chamber reached -31°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١٥/٠٨ کاژێر ١٢:٠٥ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 15/08 at 12:05, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch256_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch256_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch257QuotedEnglish(unittest.TestCase):
+    """Batch 257: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٧/١٠ کاژێر ١٤:١٥ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٥٦ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٧٢ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/07/10 at 14:15, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 56 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 72 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٢٦/٠٧/٢٠٢٧ کاژێر ٢٠:٢٠ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 26/07/2027 at 20:20, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٠٧/٠٧/٢٠٢٧ کاژێر ٢٣:٤٥ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -35°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 07/07/2027 at 23:45 the environmental chamber reached -35°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢١/٠٨ کاژێر ١٢:٢٠ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 21/08 at 12:20, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch257_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch257_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch258QuotedEnglish(unittest.TestCase):
+    """Batch 258: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٧/١٦ کاژێر ١٤:٣٠ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ٥٨ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٧٤ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/07/16 at 14:30, if the tunnel agent inside the page buffer did not show that page latency had fallen below 58 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 74 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٠١/٠٨/٢٠٢٧ کاژێر ٢٠:٣٥ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 01/08/2027 at 20:35, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ١٣/٠٧/٢٠٢٧ کاژێر ٢٤:٠٠ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -32°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 13/07/2027 at 00:00 the climate chamber reached -32°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٧/٠٨ کاژێر ١٢:٣٥ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 27/08 at 12:35, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch258_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch258_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch259QuotedEnglish(unittest.TestCase):
+    """Batch 259: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٧/٢٢ کاژێر ١٤:٤٥ «gateway agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٦٠ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٧٦ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/07/22 at 14:45, if the gateway agent inside the ring buffer did not show that ack latency had fallen below 60 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 76 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٠٧/٠٨/٢٠٢٧ کاژێر ٢٠:٥٠ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 07/08/2027 at 20:50, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ١٩/٠٧/٢٠٢٧ کاژێر ٠٠:١٥ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -37°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 19/07/2027 at 00:15 the environmental chamber reached -37°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠٢/٠٩ کاژێر ١٢:٥٠ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 02/09 at 12:50, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch259_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch259_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch260QuotedEnglish(unittest.TestCase):
+    """Batch 260: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٧/٢٨ کاژێر ١٥:٠٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٦٢ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٧٨ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/07/28 at 15:00, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 62 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 78 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ١٣/٠٨/٢٠٢٧ کاژێر ٢١:٠٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 13/08/2027 at 21:05, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٢٥/٠٧/٢٠٢٧ کاژێر ٠٠:٣٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -34°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 25/07/2027 at 00:30 the environmental chamber reached -34°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠٨/٠٩ کاژێر ١٣:٠٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٧٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 08/09 at 13:05, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.7%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch260_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch260_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch261QuotedEnglish(unittest.TestCase):
+    """Batch 261: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٨/٠٣ کاژێر ١٥:١٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ٦٤ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٨٠ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/08/03 at 15:15, if the tunnel agent inside the page buffer did not show that page latency had fallen below 64 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 80 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ١٩/٠٨/٢٠٢٧ کاژێر ٢١:٢٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 19/08/2027 at 21:20, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٣١/٠٧/٢٠٢٧ کاژێر ٠٠:٤٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -35°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 31/07/2027 at 00:45 the climate chamber reached -35°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١٤/٠٩ کاژێر ١٣:٢٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٥٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 14/09 at 13:20, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.5%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch261_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch261_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch262QuotedEnglish(unittest.TestCase):
+    """Batch 262: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٨/٠٩ کاژێر ١٥:٣٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٦٦ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٨٢ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/08/09 at 15:30, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 66 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 82 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٢٥/٠٨/٢٠٢٧ کاژێر ٢١:٣٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 25/08/2027 at 21:35, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٠٦/٠٨/٢٠٢٧ کاژێر ٠١:٠٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -38°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 06/08/2027 at 01:00 the environmental chamber reached -38°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٠/٠٩ کاژێر ١٣:٣٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 20/09 at 13:35, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch262_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch262_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch263QuotedEnglish(unittest.TestCase):
+    """Batch 263: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٨/١٥ کاژێر ١٥:٤٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ٦٨ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٨٤ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/08/15 at 15:45, if the tunnel agent inside the page buffer did not show that page latency had fallen below 68 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 84 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٣١/٠٨/٢٠٢٧ کاژێر ٢١:٥٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 31/08/2027 at 21:50, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ١٢/٠٨/٢٠٢٧ کاژێر ٠١:١٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -33°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 12/08/2027 at 01:15 the climate chamber reached -33°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٦/٠٩ کاژێر ١٣:٥٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 26/09 at 13:50, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch263_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch263_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch264QuotedEnglish(unittest.TestCase):
+    """Batch 264: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٨/٢١ کاژێر ١٦:٠٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٧٠ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٨٦ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/08/21 at 16:00, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 70 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 86 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٠٦/٠٩/٢٠٢٧ کاژێر ٢٢:٠٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 06/09/2027 at 22:05, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ١٨/٠٨/٢٠٢٧ کاژێر ٠١:٣٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -36°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 18/08/2027 at 01:30 the environmental chamber reached -36°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠٢/١٠ کاژێر ١٤:٠٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 02/10 at 14:05, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch264_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch264_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch265QuotedEnglish(unittest.TestCase):
+    """Batch 265: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٨/٢٧ کاژێر ١٦:١٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ٧٢ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٨٨ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/08/27 at 16:15, if the tunnel agent inside the page buffer did not show that page latency had fallen below 72 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 88 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ١٢/٠٩/٢٠٢٧ کاژێر ٢٢:٢٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 12/09/2027 at 22:20, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٢٤/٠٨/٢٠٢٧ کاژێر ٠١:٤٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -34°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 24/08/2027 at 01:45 the climate chamber reached -34°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠٨/١٠ کاژێر ١٤:٢٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 08/10 at 14:20, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch265_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch265_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch266QuotedEnglish(unittest.TestCase):
+    """Batch 266: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٩/٠٢ کاژێر ١٦:٣٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٧٤ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٩٠ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/09/02 at 16:30, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 74 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 90 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ١٨/٠٩/٢٠٢٧ کاژێر ٢٢:٣٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 18/09/2027 at 22:35, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٣٠/٠٨/٢٠٢٧ کاژێر ٠٢:٠٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -37°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 30/08/2027 at 02:00 the environmental chamber reached -37°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١٤/١٠ کاژێر ١٤:٣٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 14/10 at 14:35, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch266_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch266_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch267QuotedEnglish(unittest.TestCase):
+    """Batch 267: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٩/٠٨ کاژێر ١٦:٤٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ٧٦ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٩٢ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/09/08 at 16:45, if the tunnel agent inside the page buffer did not show that page latency had fallen below 76 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 92 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٢٤/٠٩/٢٠٢٧ کاژێر ٢٢:٥٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 24/09/2027 at 22:50, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٠٥/٠٩/٢٠٢٧ کاژێر ٠٢:١٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -35°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 05/09/2027 at 02:15 the climate chamber reached -35°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٠/١٠ کاژێر ١٤:٥٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 20/10 at 14:50, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch267_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch267_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch268QuotedEnglish(unittest.TestCase):
+    """Batch 268: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٩/١٤ کاژێر ١٧:٠٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٧٨ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٩٤ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/09/14 at 17:00, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 78 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 94 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٣٠/٠٩/٢٠٢٧ کاژێر ٢٣:٠٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 30/09/2027 at 23:05, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ١١/٠٩/٢٠٢٧ کاژێر ٠٢:٣٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -38°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 11/09/2027 at 02:30 the environmental chamber reached -38°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٦/١٠ کاژێر ١٥:٠٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 26/10 at 15:05, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch268_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch268_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch269QuotedEnglish(unittest.TestCase):
+    """Batch 269: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٩/٢٠ کاژێر ١٧:١٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ٨٠ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٩٦ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/09/20 at 17:15, if the tunnel agent inside the page buffer did not show that page latency had fallen below 80 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 96 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٠٦/١٠/٢٠٢٧ کاژێر ٢٣:٢٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 06/10/2027 at 23:20, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ١٧/٠٩/٢٠٢٧ کاژێر ٠٢:٤٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -36°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 17/09/2027 at 02:45 the climate chamber reached -36°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠١/١١ کاژێر ١٥:٢٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 01/11 at 15:20, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch269_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch269_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch270QuotedEnglish(unittest.TestCase):
+    """Batch 270: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/٠٩/٢٦ کاژێر ١٧:٣٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٨٢ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ٩٨ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/09/26 at 17:30, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 82 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 98 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ١٢/١٠/٢٠٢٧ کاژێر ٢٣:٣٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 12/10/2027 at 23:35, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٢٣/٠٩/٢٠٢٧ کاژێر ٠٣:٠٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -39°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 23/09/2027 at 03:00 the environmental chamber reached -39°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠٧/١١ کاژێر ١٥:٣٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 07/11 at 15:35, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch270_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch270_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch271QuotedEnglish(unittest.TestCase):
+    """Batch 271: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/١٠/٠٢ کاژێر ١٧:٤٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ٨٤ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٠٠ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/10/02 at 17:45, if the tunnel agent inside the page buffer did not show that page latency had fallen below 84 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 100 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ١٨/١٠/٢٠٢٧ کاژێر ٢٣:٥٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 18/10/2027 at 23:50, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٢٩/٠٩/٢٠٢٧ کاژێر ٠٣:١٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -35°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 29/09/2027 at 03:15 the climate chamber reached -35°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١٣/١١ کاژێر ١٥:٥٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 13/11 at 15:50, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch271_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch271_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch272QuotedEnglish(unittest.TestCase):
+    """Batch 272: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/١٠/٠٨ کاژێر ١٨:٠٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٨٦ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٠٢ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/10/08 at 18:00, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 86 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 102 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٢٤/١٠/٢٠٢٧ کاژێر ٠٠:٠٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 24/10/2027 at 00:05, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٠٥/١٠/٢٠٢٧ کاژێر ٠٣:٣٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -38°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 05/10/2027 at 03:30 the environmental chamber reached -38°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١٩/١١ کاژێر ١٦:٠٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 19/11 at 16:05, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch272_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch272_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch273QuotedEnglish(unittest.TestCase):
+    """Batch 273: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/١٠/١٤ کاژێر ١٨:١٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ٨٨ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٠٤ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/10/14 at 18:15, if the tunnel agent inside the page buffer did not show that page latency had fallen below 88 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 104 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٣٠/١٠/٢٠٢٧ کاژێر ٠٠:٢٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 30/10/2027 at 00:20, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ١١/١٠/٢٠٢٧ کاژێر ٠٣:٤٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -35°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 11/10/2027 at 03:45 the climate chamber reached -35°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٥/١١ کاژێر ١٦:٢٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 25/11 at 16:20, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch273_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch273_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch274QuotedEnglish(unittest.TestCase):
+    """Batch 274: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/١٠/٢٠ کاژێر ١٨:٣٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٩٠ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٠٦ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/10/20 at 18:30, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 90 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 106 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٠٥/١١/٢٠٢٧ کاژێر ٠٠:٣٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 05/11/2027 at 00:35, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ١٧/١٠/٢٠٢٧ کاژێر ٠٤:٠٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -40°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 17/10/2027 at 04:00 the environmental chamber reached -40°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠١/١٢ کاژێر ١٦:٣٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 01/12 at 16:35, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch274_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch274_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch275QuotedEnglish(unittest.TestCase):
+    """Batch 275: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/١٠/٢٦ کاژێر ١٨:٤٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ٩٢ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٠٨ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/10/26 at 18:45, if the tunnel agent inside the page buffer did not show that page latency had fallen below 92 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 108 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ١١/١١/٢٠٢٧ کاژێر ٠٠:٥٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 11/11/2027 at 00:50, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٢٣/١٠/٢٠٢٧ کاژێر ٠٤:١٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -36°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 23/10/2027 at 04:15 the climate chamber reached -36°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٠٧/١٢ کاژێر ١٦:٥٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 07/12 at 16:50, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch275_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch275_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch276QuotedEnglish(unittest.TestCase):
+    """Batch 276: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/١١/٠١ کاژێر ١٩:٠٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٩٤ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١١٠ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/11/01 at 19:00, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 94 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 110 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ١٧/١١/٢٠٢٧ کاژێر ٠١:٠٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 17/11/2027 at 01:05, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٢٩/١٠/٢٠٢٧ کاژێر ٠٤:٣٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -38°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 29/10/2027 at 04:30 the environmental chamber reached -38°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١٣/١٢ کاژێر ١٧:٠٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 13/12 at 17:05, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch276_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch276_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch277QuotedEnglish(unittest.TestCase):
+    """Batch 277: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/١١/٠٧ کاژێر ١٩:١٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ٩٦ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١١٢ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/11/07 at 19:15, if the tunnel agent inside the page buffer did not show that page latency had fallen below 96 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 112 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٢٣/١١/٢٠٢٧ کاژێر ٠١:٢٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 23/11/2027 at 01:20, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٠٤/١١/٢٠٢٧ کاژێر ٠٤:٤٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -35°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 04/11/2027 at 04:45 the climate chamber reached -35°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ١٩/١٢ کاژێر ١٧:٢٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 19/12 at 17:20, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch277_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch277_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch278QuotedEnglish(unittest.TestCase):
+    """Batch 278: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/١١/١٣ کاژێر ١٩:٣٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ٩٨ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١١٤ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/11/13 at 19:30, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 98 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 114 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٢٩/١١/٢٠٢٧ کاژێر ٠١:٣٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 29/11/2027 at 01:35, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ١٠/١١/٢٠٢٧ کاژێر ٠٥:٠٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -39°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 10/11/2027 at 05:00 the environmental chamber reached -39°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٢٥/١٢ کاژێر ١٧:٣٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 25/12 at 17:35, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch278_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch278_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch279QuotedEnglish(unittest.TestCase):
+    """Batch 279: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/١١/١٩ کاژێر ١٩:٤٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ١٠٠ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١١٦ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/11/19 at 19:45, if the tunnel agent inside the page buffer did not show that page latency had fallen below 100 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 116 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٠٥/١٢/٢٠٢٧ کاژێر ٠١:٥٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 05/12/2027 at 01:50, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ١٦/١١/٢٠٢٧ کاژێر ٠٥:١٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -36°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 16/11/2027 at 05:15 the climate chamber reached -36°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٧ـدا لە ڕێکەوتی ٣١/١٢ کاژێر ١٧:٥٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2027 season, on 31/12 at 17:50, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch279_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch279_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch280QuotedEnglish(unittest.TestCase):
+    """Batch 280: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/١١/٢٥ کاژێر ٢٠:٠٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ١٠٢ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١١٨ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/11/25 at 20:00, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 102 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 118 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ١١/١٢/٢٠٢٧ کاژێر ٠٢:٠٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 11/12/2027 at 02:05, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٢٢/١١/٢٠٢٧ کاژێر ٠٥:٣٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -40°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 22/11/2027 at 05:30 the environmental chamber reached -40°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ٠٦/٠١ کاژێر ١٨:٠٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 06/01 at 18:05, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch280_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch280_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch281QuotedEnglish(unittest.TestCase):
+    """Batch 281: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/١٢/٠١ کاژێر ٢٠:١٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ١٠٤ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٢٠ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/12/01 at 20:15, if the tunnel agent inside the page buffer did not show that page latency had fallen below 104 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 120 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ١٧/١٢/٢٠٢٧ کاژێر ٠٢:٢٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 17/12/2027 at 02:20, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٢٨/١١/٢٠٢٧ کاژێر ٠٥:٤٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -37°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 28/11/2027 at 05:45 the climate chamber reached -37°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ١٢/٠١ کاژێر ١٨:٢٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 12/01 at 18:20, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch281_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch281_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch282QuotedEnglish(unittest.TestCase):
+    """Batch 282: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/١٢/٠٧ کاژێر ٢٠:٣٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ١٠٦ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٢٢ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/12/07 at 20:30, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 106 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 122 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٢٣/١٢/٢٠٢٧ کاژێر ٠٢:٣٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 23/12/2027 at 02:35, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٠٤/١٢/٢٠٢٧ کاژێر ٠٦:٠٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -38°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 04/12/2027 at 06:00 the environmental chamber reached -38°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ١٨/٠١ کاژێر ١٨:٣٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 18/01 at 18:35, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch282_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch282_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch283QuotedEnglish(unittest.TestCase):
+    """Batch 283: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/١٢/١٣ کاژێر ٢٠:٤٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ١٠٨ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٢٤ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/12/13 at 20:45, if the tunnel agent inside the page buffer did not show that page latency had fallen below 108 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 124 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٢٩/١٢/٢٠٢٧ کاژێر ٠٢:٥٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 29/12/2027 at 02:50, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ١٠/١٢/٢٠٢٧ کاژێر ٠٦:١٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -35°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 10/12/2027 at 06:15 the climate chamber reached -35°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ٢٤/٠١ کاژێر ١٨:٥٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 24/01 at 18:50, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch283_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch283_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch284QuotedEnglish(unittest.TestCase):
+    """Batch 284: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/١٢/١٩ کاژێر ٢١:٠٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ١١٠ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٢٦ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/12/19 at 21:00, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 110 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 126 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٠٤/٠١/٢٠٢٨ کاژێر ٠٣:٠٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 04/01/2028 at 03:05, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ١٦/١٢/٢٠٢٧ کاژێر ٠٦:٣٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -39°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 16/12/2027 at 06:30 the environmental chamber reached -39°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ٣٠/٠١ کاژێر ١٩:٠٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 30/01 at 19:05, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch284_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch284_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch285QuotedEnglish(unittest.TestCase):
+    """Batch 285: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/١٢/٢٥ کاژێر ٢١:١٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ١١٢ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٢٨ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/12/25 at 21:15, if the tunnel agent inside the page buffer did not show that page latency had fallen below 112 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 128 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ١٠/٠١/٢٠٢٨ کاژێر ٠٣:٢٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 10/01/2028 at 03:20, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٢٢/١٢/٢٠٢٧ کاژێر ٠٦:٤٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -36°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 22/12/2027 at 06:45 the climate chamber reached -36°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ٠٥/٠٢ کاژێر ١٩:٢٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 05/02 at 19:20, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch285_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch285_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch286QuotedEnglish(unittest.TestCase):
+    """Batch 286: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٧/١٢/٣١ کاژێر ٢١:٣٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ١١٤ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٣٠ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2027/12/31 at 21:30, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 114 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 130 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ١٦/٠١/٢٠٢٨ کاژێر ٠٣:٣٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 16/01/2028 at 03:35, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٢٨/١٢/٢٠٢٧ کاژێر ٠٧:٠٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -40°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 28/12/2027 at 07:00 the environmental chamber reached -40°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ١١/٠٢ کاژێر ١٩:٣٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 11/02 at 19:35, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch286_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch286_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch287QuotedEnglish(unittest.TestCase):
+    """Batch 287: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠١/٠٦ کاژێر ٢١:٤٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ١١٦ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٣٢ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/01/06 at 21:45, if the tunnel agent inside the page buffer did not show that page latency had fallen below 116 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 132 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٢٢/٠١/٢٠٢٨ کاژێر ٠٣:٥٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 22/01/2028 at 03:50, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٠٣/٠١/٢٠٢٨ کاژێر ٠٧:١٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -37°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 03/01/2028 at 07:15 the climate chamber reached -37°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ١٧/٠٢ کاژێر ١٩:٥٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 17/02 at 19:50, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch287_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch287_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch288QuotedEnglish(unittest.TestCase):
+    """Batch 288: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠١/١٢ کاژێر ٢٢:٠٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ١١٨ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٣٤ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/01/12 at 22:00, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 118 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 134 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٢٨/٠١/٢٠٢٨ کاژێر ٠٤:٠٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 28/01/2028 at 04:05, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٠٩/٠١/٢٠٢٨ کاژێر ٠٧:٣٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -38°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 09/01/2028 at 07:30 the environmental chamber reached -38°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ٢٣/٠٢ کاژێر ٢٠:٠٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 23/02 at 20:05, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch288_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch288_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch289QuotedEnglish(unittest.TestCase):
+    """Batch 289: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠١/١٨ کاژێر ٢٢:١٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ١٢٠ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٣٦ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/01/18 at 22:15, if the tunnel agent inside the page buffer did not show that page latency had fallen below 120 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 136 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٠٣/٠٢/٢٠٢٨ کاژێر ٠٤:٢٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 03/02/2028 at 04:20, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ١٥/٠١/٢٠٢٨ کاژێر ٠٧:٤٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -35°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 15/01/2028 at 07:45 the climate chamber reached -35°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ٢٩/٠٢ کاژێر ٢٠:٢٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 29/02 at 20:20, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch289_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch289_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch290QuotedEnglish(unittest.TestCase):
+    """Batch 290: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠١/٢٤ کاژێر ٢٢:٣٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ١٢٢ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٣٨ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/01/24 at 22:30, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 122 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 138 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٠٩/٠٢/٢٠٢٨ کاژێر ٠٤:٣٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 09/02/2028 at 04:35, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٢١/٠١/٢٠٢٨ کاژێر ٠٨:٠٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -39°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 21/01/2028 at 08:00 the environmental chamber reached -39°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ٠٦/٠٣ کاژێر ٢٠:٣٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 06/03 at 20:35, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch290_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch290_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch291QuotedEnglish(unittest.TestCase):
+    """Batch 291: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠١/٣٠ کاژێر ٢٢:٤٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ١٢٤ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٤٠ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/01/30 at 22:45, if the tunnel agent inside the page buffer did not show that page latency had fallen below 124 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 140 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ١٥/٠٢/٢٠٢٨ کاژێر ٠٤:٥٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 15/02/2028 at 04:50, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٢٧/٠١/٢٠٢٨ کاژێر ٠٨:١٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -36°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 27/01/2028 at 08:15 the climate chamber reached -36°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ١٢/٠٣ کاژێر ٢٠:٥٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 12/03 at 20:50, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch291_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch291_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch292QuotedEnglish(unittest.TestCase):
+    """Batch 292: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠٢/٠٥ کاژێر ٢٣:٠٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ١٢٦ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٤٢ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/02/05 at 23:00, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 126 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 142 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٢١/٠٢/٢٠٢٨ کاژێر ٠٥:٠٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 21/02/2028 at 05:05, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٠٢/٠٢/٢٠٢٨ کاژێر ٠٨:٣٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -40°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 02/02/2028 at 08:30 the environmental chamber reached -40°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ١٨/٠٣ کاژێر ٢١:٠٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 18/03 at 21:05, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch292_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch292_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch293QuotedEnglish(unittest.TestCase):
+    """Batch 293: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠٢/١١ کاژێر ٢٣:١٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ١٢٨ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٤٤ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/02/11 at 23:15, if the tunnel agent inside the page buffer did not show that page latency had fallen below 128 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 144 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٢٧/٠٢/٢٠٢٨ کاژێر ٠٥:٢٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 27/02/2028 at 05:20, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٠٨/٠٢/٢٠٢٨ کاژێر ٠٨:٤٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -37°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 08/02/2028 at 08:45 the climate chamber reached -37°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ٢٤/٠٣ کاژێر ٢١:٢٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 24/03 at 21:20, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch293_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch293_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch294QuotedEnglish(unittest.TestCase):
+    """Batch 294: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠٢/١٧ کاژێر ٢٣:٣٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ١٣٠ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٤٦ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/02/17 at 23:30, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 130 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 146 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٠٤/٠٣/٢٠٢٨ کاژێر ٠٥:٣٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 04/03/2028 at 05:35, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ١٤/٠٢/٢٠٢٨ کاژێر ٠٩:٠٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -38°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 14/02/2028 at 09:00 the environmental chamber reached -38°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ٣٠/٠٣ کاژێر ٢١:٣٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 30/03 at 21:35, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch294_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch294_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch295QuotedEnglish(unittest.TestCase):
+    """Batch 295: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠٢/٢٣ کاژێر ٢٣:٤٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ١٣٢ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٤٨ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/02/23 at 23:45, if the tunnel agent inside the page buffer did not show that page latency had fallen below 132 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 148 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ١٠/٠٣/٢٠٢٨ کاژێر ٠٥:٥٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 10/03/2028 at 05:50, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٢٠/٠٢/٢٠٢٨ کاژێر ٠٩:١٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -35°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 20/02/2028 at 09:15 the climate chamber reached -35°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ٠٥/٠٤ کاژێر ٢١:٥٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 05/04 at 21:50, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch295_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch295_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch296QuotedEnglish(unittest.TestCase):
+    """Batch 296: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠٢/٢٩ کاژێر ٠٠:٠٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ١٣٤ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٥٠ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/02/29 at 00:00, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 134 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 150 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ١٦/٠٣/٢٠٢٨ کاژێر ٠٦:٠٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 16/03/2028 at 06:05, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٢٦/٠٢/٢٠٢٨ کاژێر ٠٩:٣٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -39°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 26/02/2028 at 09:30 the environmental chamber reached -39°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ١١/٠٤ کاژێر ٢٢:٠٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 11/04 at 22:05, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch296_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch296_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch297QuotedEnglish(unittest.TestCase):
+    """Batch 297: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠٣/٠٦ کاژێر ٠٠:١٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ١٣٦ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٥٢ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/03/06 at 00:15, if the tunnel agent inside the page buffer did not show that page latency had fallen below 136 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 152 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٢٢/٠٣/٢٠٢٨ کاژێر ٠٦:٢٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 22/03/2028 at 06:20, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٠٣/٠٣/٢٠٢٨ کاژێر ٠٩:٤٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -36°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 03/03/2028 at 09:45 the climate chamber reached -36°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ١٧/٠٤ کاژێر ٢٢:٢٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 17/04 at 22:20, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch297_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch297_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch298QuotedEnglish(unittest.TestCase):
+    """Batch 298: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠٣/١٢ کاژێر ٠٠:٣٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ١٣٨ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٥٤ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/03/12 at 00:30, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 138 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 154 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٢٨/٠٣/٢٠٢٨ کاژێر ٠٦:٣٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 28/03/2028 at 06:35, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٠٩/٠٣/٢٠٢٨ کاژێر ١٠:٠٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -40°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 09/03/2028 at 10:00 the environmental chamber reached -40°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ٢٣/٠٤ کاژێر ٢٢:٣٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 23/04 at 22:35, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch298_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch298_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch299QuotedEnglish(unittest.TestCase):
+    """Batch 299: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠٣/١٨ کاژێر ٠٠:٤٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ١٤٠ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٥٦ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/03/18 at 00:45, if the tunnel agent inside the page buffer did not show that page latency had fallen below 140 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 156 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ٠٣/٠٤/٢٠٢٨ کاژێر ٠٦:٥٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 03/04/2028 at 06:50, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ١٥/٠٣/٢٠٢٨ کاژێر ١٠:١٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -37°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 15/03/2028 at 10:15 the climate chamber reached -37°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ٢٩/٠٤ کاژێر ٢٢:٥٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 29/04 at 22:50, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch299_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch299_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch300QuotedEnglish(unittest.TestCase):
+    """Batch 300: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠٣/٢٤ کاژێر ٠١:٠٠ «bridge agent»ـەکە لە ناو «ring buffer»ـەکەدا نیشانی نەدا کە «ack latency» لە ١٤٢ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «evict»ـێک پێویست نییە و لەوێدا «quota limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٥٨ خولەک «key rotation»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «lease token»ـێک لە «vault store»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/03/24 at 01:00, if the bridge agent inside the ring buffer did not show that ack latency had fallen below 142 milliseconds, the engineer said "With pleasure" that no evict was needed and the quota limiter would not stop there. Also, if the key rotation does not complete successfully after 158 minutes, no lease token will be recorded in the vault store.'),
+        ('ئەگەر تا ٠٩/٠٤/٢٠٢٨ کاژێر ٠٧:٠٥ «settlement log»ـەکە لە لایەن «auditor»ـەکەوە پەسەند نەکرێت، ئەوا «clearing account»ـەکە هیچ «credit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «objection»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «force majeure clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «stabilization fund»ـەکەدا خەرج ناکرێت.',
+         "If the settlement log is not approved by the auditor by 09/04/2028 at 07:05, the clearing account will issue no credit memo there, and don't worry—no objection will be processed either. However, if the force majeure clause is not clearly proven in the meeting, no amount will be disbursed from the stabilization fund."),
+        ('هەرچەندە لە ٢١/٠٣/٢٠٢٨ کاژێر ١٠:٣٠ «environmental chamber»ـەکە لە ناو «CAN bus»ـەکەدا پلەی گەرمیی بە -38°C گەیاند، «offset drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «hold notice»ـێک لە «transfer dock»ـەکەدا نەما.',
+         'Although on 21/03/2028 at 10:30 the environmental chamber reached -38°C inside the CAN bus, its offset drift was still ongoing. After the compressor and the limiter were recalibrated, no hold notice remained in the transfer dock.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ٠٥/٠٥ کاژێر ٢٣:٠٥ «voltage regulator»ـەکە لە ناو «PMU meter»ـەکەدا «voltage sag»ـەکەی لە ١.٨٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «curtailment»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «battery bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «feeder bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 05/05 at 23:05, if the voltage regulator\'s voltage sag in the PMU meter was not more than 1.8%, the technician said "With pleasure" that no curtailment would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the feeder bay.'),
+    ]
+
+    def test_batch300_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch300_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch301QuotedEnglish(unittest.TestCase):
+    """Batch 301: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠٣/٣٠ کاژێر ٠١:١٥ «tunnel agent»ـەکە لە ناو «page buffer»ـەکەدا نیشانی نەدا کە «page latency» لە ١٤٤ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «purge»ـێک پێویست نییە و لەوێدا «burst limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٦٠ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «signing token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/03/30 at 01:15, if the tunnel agent inside the page buffer did not show that page latency had fallen below 144 milliseconds, the engineer said "With pleasure" that no purge was needed and the burst limiter would not stop there. Also, if the attestation check does not complete successfully after 160 minutes, no signing token will be recorded in the HSM.'),
+        ('ئەگەر تا ١٥/٠٤/٢٠٢٨ کاژێر ٠٧:٢٠ «reconciliation log»ـەکە لە لایەن «verifier»ـەکەوە پەسەند نەکرێت، ئەوا «escrow account»ـەکە هیچ «debit memo»ـێک لەوێدا ناکات و سەرت مەیەشینە، هیچ «challenge»ـێکیش بەڕێوە نابردرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «limitation clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕەپارەیەک لە «reserve fund»ـەکەدا خەرج ناکرێت.',
+         "If the reconciliation log is not approved by the verifier by 15/04/2028 at 07:20, the escrow account will issue no debit memo there, and don't worry—no challenge will be processed either. However, if the limitation clause is not clearly proven in the meeting, no amount will be disbursed from the reserve fund."),
+        ('هەرچەندە لە ٢٧/٠٣/٢٠٢٨ کاژێر ١٠:٤٥ «climate chamber»ـەکە لە ناو «SPI bus»ـەکەدا پلەی گەرمیی بە -36°C گەیاند، «baseline drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor» و «لمیتر»ـەکە ڕێک خرانەوە، هیچ «quarantine label»ـێک لە «loading bay»ـەکەدا نەما.',
+         'Although on 27/03/2028 at 10:45 the climate chamber reached -36°C inside the SPI bus, its baseline drift was still ongoing. After the compressor and the limiter were recalibrated, no quarantine label remained in the loading bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ١١/٠٥ کاژێر ٢٣:٢٠ «tap regulator»ـەکە لە ناو «RTU meter»ـەکەدا «voltage dip»ـەکەی لە ١.٦٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «shedding»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «capacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «switchgear bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 11/05 at 23:20, if the tap regulator\'s voltage dip in the RTU meter was not more than 1.6%, the technician said "With pleasure" that no shedding would be implemented there. If the capacitor bank is not recharged by the end of the day, no charge will remain in the switchgear bay.'),
+    ]
+
+    def test_batch301_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch301_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch302QuotedEnglish(unittest.TestCase):
+    """Batch 302: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠٤/٠٥ کاژێر ٠١:٣٠ «proxy daemon»ـەکە لە ناو «frame queue»ـەکەدا دەری نەخست کە «request latency»ـەکە لە ١٤٦ میلیچرکە کەمتر بووەتەوە، ئەندازیارەکە وتی «بە چاوان» کە پێویست بە «flush»ـێک ناکات و «throttle limiter»ـەکە لەوێ ناوەستێت. هەروەها ئەگەر «integrity check»ـەکە دوای ١٦٢ خولەک بە سەرکەوتوویی تەواو نەبێت، هیچ «access token»ـێک لە ناو «key vault»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/04/05 at 01:30, if the proxy daemon inside the frame queue did not show that the request latency had fallen below 146 milliseconds, the engineer said "With pleasure" that no flush was needed and the throttle limiter would not stop there. Also, if the integrity check does not complete successfully after 162 minutes, no access token will be recorded in the key vault.'),
+        ('ئەگەر تا ٢١/٠٤/٢٠٢٨ کاژێر ٠٧:٣٥ «ledger report»ـەکە لە لایەن «compliance officer»ـەکەوە پەسەند نەکرێت، ئەوا «trust account»ـەکە لەوێ هیچ «payment order»ـێک دەرناکات، و سەرت مەیەشینە، هیچ «appeal»ـێکیش پرۆسێس ناکرێت. بەڵام ئەگەر «indemnity clause»ـەکە لە کۆبوونەوەکەدا بە ڕوونی نەسەلمێندرێت، هیچ بڕە پارەیەک لە «contingency fund»ـەکەوە خەرج ناکرێت.',
+         "If the ledger report is not approved by the compliance officer by 21/04/2028 at 07:35, the trust account will issue no payment order there, and don't worry—no appeal will be processed either. However, if the indemnity clause is not clearly proven in the meeting, no amount will be disbursed from the contingency fund."),
+        ('هەرچەندە لە ٠٢/٠٤/٢٠٢٨ کاژێر ١١:٠٠ «thermal chamber»ـەکە لە ناو «I2C bus»ـەکەدا پلەی گەرمیی بە -41°C گەیشت، «sensor drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor»ـەکە و «limiter»ـەکە دووبارە ڕێکخرانەوە، هیچ «hold tag»ـێک لە «receiving bay»ـەکەدا نەمایەوە.',
+         'Although on 02/04/2028 at 11:00 the thermal chamber reached -41°C inside the I2C bus, its sensor drift was still ongoing. After the compressor and the limiter were recalibrated, no hold tag remained in the receiving bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ١٧/٠٥ کاژێر ٢٣:٣٥ «load tap changer»ـەکە لە ناو «SCADA meter»ـەکەدا «voltage sag»ـەکەی لە ١.٧٪ زیاتر نەبووبێت، تەکنیکارەکە وتی «بە چاوان» کە هیچ «load shedding»ـێک لەوێ جێبەجێ ناکرێت. ئەگەر «battery bank»ـەکە تا کۆتایی ڕۆژەکە بارگاوی نەکرێتەوە، هیچ بارگاوییەک لە «substation bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 17/05 at 23:35, if the load tap changer\'s voltage sag in the SCADA meter was not more than 1.7%, the technician said "With pleasure" that no load shedding would be implemented there. If the battery bank is not recharged by the end of the day, no charge will remain in the substation bay.'),
+    ]
+
+    def test_batch302_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch302_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch303QuotedEnglish(unittest.TestCase):
+    """Batch 303: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠٤/١١ کاژێر ٠١:٤٥ «relay worker»ـەکە لە ناو «packet queue»ـەکەدا دەری نەخست کە «sync latency»ـەکە لە ١٤٨ میلیچرکە کەمتر بووەتەوە، ئەندازیارەکە وتی «بە چاوان» کە پێویست بە «purge»ـێک ناکات و «rate limiter»ـەکە لەوێ ناوەستێت. هەروەها ئەگەر «cert renewal»ـەکە دوای ١٦٤ خولەک بە سەرکەوتوویی تەواو نەبێت، هیچ «session token»ـێک لە ناو «KMS»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/04/11 at 01:45, if the relay worker inside the packet queue did not show that the sync latency had fallen below 148 milliseconds, the engineer said "With pleasure" that no purge was needed and the rate limiter would not stop there. Also, if the cert renewal does not complete successfully after 164 minutes, no session token will be recorded in the KMS.'),
+        ('ئەگەر تا ٢٧/٠٤/٢٠٢٨ کاژێر ٠٧:٥٠ «audit ledger»ـەکە لە لایەن «risk officer»ـەکەوە پەسەند نەکرێت، ئەوا «holding account»ـەکە لەوێ هیچ «chargeback notice»ـێک دەرناکات، و سەرت مەیەشینە، هیچ «dispute»ـێکیش پرۆسێس ناکرێت. بەڵام ئەگەر «termination clause»ـەکە لە کۆبوونەوەکەدا بە ڕوونی نەسەلمێندرێت، هیچ بڕە پارەیەک لە «sinking fund»ـەکەوە خەرج ناکرێت.',
+         "If the audit ledger is not approved by the risk officer by 27/04/2028 at 07:50, the holding account will issue no chargeback notice there, and don't worry—no dispute will be processed either. However, if the termination clause is not clearly proven in the meeting, no amount will be disbursed from the sinking fund."),
+        ('هەرچەندە لە ٠٨/٠٤/٢٠٢٨ کاژێر ١١:١٥ «cryo chamber»ـەکە لە ناو «UART bus»ـەکەدا پلەی گەرمیی بە -42°C گەیشت، «phase drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «chiller»ـەکە و «limiter»ـەکە دووبارە ڕێکخرانەوە، هیچ «reject tag»ـێک لە «staging bay»ـەکەدا نەمایەوە.',
+         'Although on 08/04/2028 at 11:15 the cryo chamber reached -42°C inside the UART bus, its phase drift was still ongoing. After the chiller and the limiter were recalibrated, no reject tag remained in the staging bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ٢٣/٠٥ کاژێر ٢٣:٥٠ «auto transformer»ـەکە لە ناو «AMI meter»ـەکەدا «harmonic distortion»ـەکەی لە ١.٨٪ زیاتر نەبووبێت، تەکنیکارەکە وتی «بە چاوان» کە هیچ «load transfer»ـێک لەوێ جێبەجێ ناکرێت. ئەگەر «flywheel bank»ـەکە تا کۆتایی ڕۆژەکە بارگاوی نەکرێتەوە، هیچ بارگاوییەک لە «busbar bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 23/05 at 23:50, if the auto transformer\'s harmonic distortion in the AMI meter was not more than 1.8%, the technician said "With pleasure" that no load transfer would be implemented there. If the flywheel bank is not recharged by the end of the day, no charge will remain in the busbar bay.'),
+    ]
+
+    def test_batch303_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch303_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch304QuotedEnglish(unittest.TestCase):
+    """Batch 304: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠٤/١٧ کاژێر ٠٢:٠٠ «ingress agent»ـەکە لە ناو «stream buffer»ـەکەدا نیشانی نەدا کە «read latency» لە ١٥٠ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «eviction»ـێک پێویست نییە و لەوێدا «flow limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٦٦ خولەک «handshake check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «bearer token»ـێک لە «TPM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/04/17 at 02:00, if the ingress agent inside the stream buffer did not show that the read latency had not fallen below 150 milliseconds, then the engineer said "With pleasure" that no eviction was needed and the flow limiter would not stop there. Also, if after 166 minutes the handshake check does not complete successfully, no bearer token will be recorded in the TPM.'),
+        ('ئەگەر تا ٠٣/٠٥/٢٠٢٨ کاژێر ٠٨:٠٥ «clearing log»ـەکە لە لایەن «underwriter»ـەکەوە پەسەند نەکرێت، ئەوا «custody account»ـەکە لەوێدا هیچ «refund notice»ـێک دەرناکات و خەم مەخۆ، هیچ «claim»ـێکیش چارەسەر ناکرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «exclusion clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕە پارەیەک لە «reserve pool»ـەکە خەرج ناکرێت.',
+         "If the clearing log is not approved by the underwriter by 03/05/2028 at 08:05, the custody account will issue no refund notice there, and don't worry—no claim will be processed either. However, if the exclusion clause is not clearly proven in the meeting, no amount will be spent from the reserve pool."),
+        ('هەرچەندە لە ١٤/٠٤/٢٠٢٨ کاژێر ١١:٣٠ «vacuum chamber»ـەکە لە ناو «RS485 bus»ـەکەدا پلەی گەرمیی بە -43°C گەیشت، «sensor drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «heater»ـەکە و «limiter»ـەکە دووبارە ڕێک خرانەوە، هیچ «hold tag»ـێک لە «dispatch bay»ـەکەدا نەمابوو.',
+         'Although on 14/04/2028 at 11:30 the vacuum chamber reached -43°C inside the RS485 bus, its sensor drift was still ongoing. After the heater and the limiter were readjusted, no hold tag had remained in the dispatch bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ٢٩/٠٥ کاژێر ٠٠:٠٥ «step regulator»ـەکە لە ناو «IED meter»ـەکەدا «flicker index»ـەکەی لە ١.٤٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «peak shaving»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «reactor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «breaker bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 29/05 at 00:05, if the step regulator\'s flicker index in the IED meter was not more than 1.4%, then the technician said "With pleasure" that no peak shaving would be implemented there. If, by the end of the day as well, the reactor bank is not recharged, no charge will remain in the breaker bay.'),
+    ]
+
+    def test_batch304_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch304_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
+
+
+
+class TestGeminiBatch305QuotedEnglish(unittest.TestCase):
+    """Batch 305: source-faithful fix, 0 correction false positives."""
+
+    TEXTS = [
+        ('لەم ساتەوە بپشکنە کە ئەگەر لە ڕێکەوتی ٢٠٢٨/٠٤/٢٣ کاژێر ٠٢:١٥ «edge router»ـەکە لە ناو «packet buffer»ـەکەدا نیشانی نەدا کە «queue latency» لە ١٥٢ میلیچرکە کەمتر نەبووەتەوە، ئەوا ئەندازیارەکە بە «بە چاوان» گوتی هیچ «reroute»ـێک پێویست نییە و لەوێدا «rate limiter»ـەکە ناوەستێت. هەروەها ئەگەر دوای ١٦٨ خولەک «attestation check»ـەکە بە سەرکەوتوویی تەواو نەبێت، ئەوا هیچ «access token»ـێک لە «HSM»ـەکەدا تۆمار ناکرێت.',
+         'From now on, check that on 2028/04/23 at 02:15, if the edge router inside the packet buffer did not show that the queue latency had not fallen below 152 milliseconds, then the engineer said "With pleasure" that no reroute was needed and the rate limiter would not stop there. Also, if after 168 minutes the attestation check does not complete successfully, no access token will be recorded in the HSM.'),
+        ('ئەگەر تا ٠٩/٠٥/٢٠٢٨ کاژێر ٠٨:٢٠ «escrow log»ـەکە لە لایەن «compliance auditor»ـەکەوە پەسەند نەکرێت، ئەوا «settlement account»ـەکە لەوێدا هیچ «debit memo»ـێک دەرناکات و خەم مەخۆ، هیچ «dispute»ـێکیش چارەسەر ناکرێت. بەڵام ئەگەر لە کۆبوونەوەکەدا «indemnity clause»ـەکە بە ڕوونی نەسەلمێنرێت، ئەوا هیچ بڕە پارەیەک لە «contingency fund»ـەکە خەرج ناکرێت.',
+         "If the escrow log is not approved by the compliance auditor by 09/05/2028 at 08:20, the settlement account will issue no debit memo there, and don't worry—no dispute will be resolved either. However, if the indemnity clause is not clearly proven in the meeting, no amount will be spent from the contingency fund."),
+        ('هەرچەندە لە ٢٠/٠٤/٢٠٢٨ کاژێر ١١:٤٥ «altitude chamber»ـەکە لە ناو «LIN bus»ـەکەدا پلەی گەرمیی بە -44°C گەیشت، «phase drift»ـەکەی هێشتا بەردەوام بوو. دوای ئەوەی «compressor»ـەکە و «limiter»ـەکە دووبارە ڕێک خرانەوە، هیچ «quarantine tag»ـێک لە «receiving bay»ـەکەدا نەمابوو.',
+         'Although on 20/04/2028 at 11:45 the altitude chamber reached -44°C inside the LIN bus, its phase drift was still ongoing. After the compressor and the limiter were readjusted, no quarantine tag had remained in the receiving bay.'),
+        ('ئەگەر لە وەرزی ٢٠٢٨ـدا لە ڕێکەوتی ٠٤/٠٦ کاژێر ٠٠:٢٠ «line regulator»ـەکە لە ناو «phasor meter»ـەکەدا «voltage swell»ـەکەی لە ١.٣٪ زیاتر نەبوو، ئەوا تەکنیکارەکە بە «بە چاوان» گوتی هیچ «island mode»ـێک لەوێدا جێبەجێ ناکرێت. ئەگەر لە کۆتاییی ڕۆژەکەشدا «ultracapacitor bank»ـەکە بارگاوی نەکرێتەوە، ئەوا هیچ بارگەیەک لە «transformer bay»ـەکەدا نامێنێتەوە.',
+         'In the 2028 season, on 04/06 at 00:20, if the line regulator\'s voltage swell in the phasor meter was not more than 1.3%, then the technician said "With pleasure" that no island mode would be implemented there. If, by the end of the day as well, the ultracapacitor bank is not recharged, no charge will remain in the transformer bay.'),
+    ]
+
+    def test_batch305_full_texts(self):
+        for text, expected in self.TEXTS:
+            corrected = core.correct_sorani(text)
+            self.assertEqual(corrected.text, text, text)
+            self.assertFalse(corrected.changed, text)
+            self.assertFalse(corrected.meaningful, text)
+            self.assertEqual(bot.translate_text(corrected.text, "ckb", "en"), expected, text)
+
+    def test_batch305_embedded_in_long_text(self):
+        lead = "ئەمڕۆ دەچمە هەولێر."
+        for text, expected in self.TEXTS:
+            out = bot.translate_text(lead + " " + text, "ckb", "en")
+            self.assertTrue(out.endswith(expected), out)
+            self.assertNotIn("Clock", out)
+            self.assertNotIn("She said", out)
+            self.assertNotIn("milligrams", out)
+            self.assertNotIn("acc latency", out)
+            self.assertNotIn("millimeters", out)
+            self.assertNotIn("o'clock", out)
+            self.assertNotIn("⟦", out)
+            self.assertNotIn("⟧", out)
