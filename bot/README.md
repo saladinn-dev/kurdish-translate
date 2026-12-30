@@ -1,4 +1,4 @@
-# بۆتی وەرگێڕان — Givara Translator Bot (@givara_channel_bot)
+# بۆتی وەرگێڕان — Givara Translator Bot (@Kurdishtranslatebot)
 
 ## بە کوردی
 
@@ -37,7 +37,7 @@ cd ~/workspace/givara-translator-bot
 
 ## English
 
-Telegram translation bot for **@givara_channel_bot**. Users DM it text; it
+Telegram translation bot for **@Kurdishtranslatebot**. Users DM it text; it
 auto-detects the language and replies with the translation. Default:
 Kurdish Sorani → English, anything else → Kurdish Sorani. `/lang` opens an
 inline keyboard to pick a target language among 40 languages; `/auto`

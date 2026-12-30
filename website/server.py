@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kurdish Translate (وەرگێڕی کوردی) — web front end for @givara_channel_bot.
+"""Kurdish Translate (وەرگێڕی کوردی) — web front end for @Kurdishtranslatebot.
 
 Small stdlib-only HTTP server. Translation reuses the Telegram bot's local
 NLLB-200 engine by importing ~/workspace/givara-translator-bot/bot.py
