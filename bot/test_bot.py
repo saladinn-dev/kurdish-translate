@@ -10092,3 +10092,348 @@ class TestRound7_20261229(unittest.TestCase):
                 "don't get involved in a job you can't "
                 "make head or tail of it, or else",
                 "سەر و بنی لێدەرناکەیت"))
+
+    def test_batch396_corrector_no_false_positive(self):
+        # زیان (loss) flipped to ژیان (life), شەراکەتە (the
+        # partnership) to شارەکەتە (your city), قوڵ to قۆڵ
+        # (arm). Correct words stay; the deep typo قوڵ is
+        # corrected to قووڵ, never to the arm word.
+        for word in ("زیان", "شەراکەتە", "شەراکەت", "قووڵ",
+                     "قۆڵ", "ژیان", "شارەکەتە", "دێر"):
+            self.assertEqual(core.correct_sorani(word).text,
+                             word, word)
+        self.assertEqual(core.correct_sorani("قوڵ").text,
+                         "قووڵ")
+        text = ("بەبێ بیرکردنەوەیەکی قووڵ هیچ بڕیارێک لەسەر "
+                "ئەو شەراکەتە نەدەیت، چونکە دابەشکردنی "
+                "قازانج و زیان هەموو شتێک دەگۆڕێت.")
+        self.assertEqual(core.correct_sorani(text).text, text)
+        typo = ("بەبێ بیرکردنەوەیەکی قوڵ هیچ بڕیارێک لەسەر "
+                "ئەو شەراکەتە نەدەیت.")
+        self.assertIn("قووڵ", core.correct_sorani(typo).text)
+        self.assertNotIn("قۆڵ", core.correct_sorani(typo).text)
+
+    def test_batch396_corrector_typos(self):
+        cases = [
+            ("ئەلێن سوبەی وەرەوە", "ئەڵێن سبەی وەرەوە"),
+            ("وەلا کاکە", "وەڵا کاکە"),
+            ("مامەلەیان لەگەل دوکانەکەیان",
+             "مامەڵەیان لەگەڵ دووکانەکەیان"),
+            ("حەقی خۆیەتی توڕەبێت", "حەقی خۆیەتی تووڕە بێت"),
+            ("لە ناوەراستی دەنگیکی هەردوکیان بگۆردرێن",
+             "لە ناوەڕاستی دەنگێکی هەردووکیان بگۆڕدرێن"),
+            ("بەرنامەی ئەمرۆم", "بەرنامەی ئەمڕۆم"),
+            ("هەمومان دانیشتبوین", "هەموومان دانیشتبووین"),
+            ("ئەزمونەم ئەگۆرێت کاغەزیک",
+             "ئەزموونەم ئەگۆڕێت کاغەزێک"),
+            ("شتەکانت ئامادەئەبێت", "شتەکانت ئامادە ئەبێت"),
+            ("پێویستئەکات پەکتئەخات",
+             "پێویست ئەکات پەکت ئەخات"),
+            ("هەڵئەکات تێکئەدات واژۆمەکە",
+             "هەڵ ئەکات تێک ئەدات واژۆ مەکە"),
+        ]
+        for given, expected in cases:
+            self.assertEqual(core.correct_sorani(given).text,
+                             expected, given)
+        # Embedded in long text the same fixes land and no
+        # correct word around them is touched.
+        long_text = ("هەر جارێک ئەچمە دوکانەکەیان ئەلێن "
+                     "سوبەی وەرەوە شتەکانت ئامادەئەبێت، "
+                     "بەلام هیچیان بەدەستەوە نییە و خەڵکیش "
+                     "حەقی خۆیەتی توڕەبێت.")
+        fixed = core.correct_sorani(long_text).text
+        for expected in ("دووکانەکەیان", "ئەڵێن سبەی",
+                         "ئامادە ئەبێت", "بەڵام",
+                         "هیچیان بەدەستەوە نییە", "تووڕە بێت"):
+            self.assertIn(expected, fixed)
+
+    def test_batch396_override_never_swallows(self):
+        # Root fix 1: a sentence lock must never replace a
+        # paragraph or a long multi-clause sentence.
+        source = ("توخوا برادەر پەلە مەکە و هیچ بڕیارێک "
+                  "لەسەر ئەو شەراکەتە نەدەیت. من پێشتر ئەم "
+                  "ئەزموونەم هەبووە. بەقوربان بە چاوی "
+                  "بەستراوەوە هیچ کاغەزێک واژۆ مەکە و "
+                  "پێشتر دێڕ بە دێڕ هەموو مەرجەکان لەگەڵ "
+                  "پارێزەرێکدا بخوێنەرەوە، نەوەک دوایی "
+                  "پەشیمان بیتەوە و هیچ چارەیەکی نەمێنێت و "
+                  "دەستت لەبن هەمبانەکە بە بەتاڵی دەربچێت.")
+        out = ("Please, friend, don't rush. I have been "
+               "through this before. Please do not sign any "
+               "papers blindfolded and read all the terms "
+               "with an attorney first, or else then regret "
+               "and there is no remedy left and you come "
+               "away empty-handed.")
+        result = bot._source_post_fixes(out, source)
+        self.assertIn("don't rush", result)
+        self.assertIn("been through this", result)
+        self.assertIn("line by line with a lawyer", result)
+        self.assertIn("empty-handed", result)
+        self.assertGreaterEqual(result.count("."), 3)
+        # The short hard-set sentence lock still fires.
+        short = bot._source_post_fixes(
+            "x", "بەقوربان بە چاوی بەستراوەوە هیچ "
+                 "کاغەزێک واژۆ مەکە، پێشتر دێڕ بە دێڕ "
+                 "بیخوێنەرەوە نەوەک دوایی پەشیمان بیتەوە")
+        self.assertIn("don't sign any paper blindly", short)
+        # en->ckb guard: same integrity rule.
+        en_source = ("Please help me carry these groceries "
+                     "up the stairs. Then we will cook "
+                     "dinner together and talk about the "
+                     "trip we planned for next month with "
+                     "the whole family.")
+        en_out = ("تکایە یارمەتیم بدە. پاشان پێکەوە نان "
+                  "دەخۆین و باسی گەشتەکە دەکەین.")
+        en_result = bot._en_ckb_post_fixes(
+            en_out, "give me a hand carrying " + en_source)
+        self.assertIn("باسی گەشتەکە", en_result)
+
+    def test_batch396_normalizer_locks(self):
+        cases = [
+            ("دەستدەستی کردنەکەیان بێزارم دەکات",
+             "their stalling"),
+            ("هیچیان بەدەستەوە نییە",
+             "they have nothing ready"),
+            ("هیچم بەدەستەوە نییە", "I have nothing ready"),
+            ("گەمە بە کاتی خەڵکەوە مەکە",
+             "play games with people's time"),
+            ("لە ڕێگای دووردا پەکت دەخات",
+             "will leave you stranded"),
+            ("پەکم دەخات", "will leave me stranded"),
+            ("بەیەکەوە بچین بۆ سەیران", "go on a picnic"),
+            ("دەرفەتمان نەبووە کۆببینەوە", "get together"),
+            ("هەندێکیان دڵیان توند بوو", "they were upset"),
+            ("دڵم توند بوو", "I was upset"),
+            ("پارە و حسابوکتاب دۆستایەتی تێک دەدات",
+             "money and settling accounts"),
+            ("هیچ چارەیەکی نەمێنێت",
+             "there is no remedy left"),
+            ("دەستت لەبن هەمبانەکە بە بەتاڵی دەربچێت",
+             "you come away empty-handed"),
+            ("دەستم لەبن هەمبانەکە بە بەتاڵی دەربچێت",
+             "I come away empty-handed"),
+        ]
+        for text, english in cases:
+            _normalized, restorations = \
+                bot._normalize_colloquial(text)
+            self.assertIn(english, restorations.values(),
+                          text)
+        # Negatives: technical پیشەسازی (industry) and a TV
+        # بەرنامە keep their senses without car/plans frames.
+        normalized, _ = bot._normalize_colloquial(
+            "پیشەسازی کوردستان گەشە دەکات",
+            lock_idioms=False)
+        self.assertIn("پیشەسازی", normalized)
+        normalized, _ = bot._normalize_colloquial(
+            "بەرنامەی تەلەفزیۆنەکە دەست پێ دەکات",
+            lock_idioms=False)
+        self.assertIn("بەرنامەی تەلەفزیۆنەکە", normalized)
+        # Car frame: پیشەسازی becomes the repair shop and
+        # بەرنامەی ئەمڕۆم تێکچوو becomes ruined plans.
+        normalized, _ = bot._normalize_colloquial(
+            "سەیارەکەم تێکچوو، دەبێت لە پیشەسازی چاوەڕێ "
+            "بکەم، هەموو بەرنامەی ئەمڕۆم تێکچوو",
+            lock_idioms=False)
+        self.assertIn("دووکانی چاککردنەوەی سەیارەکە",
+                      normalized)
+        self.assertIn("پلانەکانی ئەمڕۆم", normalized)
+
+    def test_batch396_post_fixes_text1_text2(self):
+        cases = [
+            ("I swear to God I was so bored with the delay "
+             "and their stalling",
+             "وەڵا کاکە ئەونە بە دواکەوتن و دەستدەستی "
+             "کردنەکەیان بێزار بووم",
+             "Honestly, brother, I'm so tired of their "
+             "delays and their stalling"),
+            ("they say, \"Come back tomorrow and get your "
+             "stuff ready\". I am going back They're saying "
+             "the same thing again yesterday",
+             "دەڵێن سبەی وەرەوە شتەکانت ئامادە دەبێت، "
+             "بەڵام کە دەچمەوە دیسان هەمان قسەی دوێنێ "
+             "دووبارە دەکەنەوە",
+             "your things will be ready"),
+            ("And men are right to be angry with themselves",
+             "بەخوا خەڵکیش حەقی خۆیەتی تووڕە بێت",
+             "people have every right to be angry"),
+            ("it is not possible to mourn in other people's "
+             "time",
+             "ناکرێت بەو شێوەیە گەمە بە کاتی خەڵکەوە "
+             "بکرێت",
+             "play games with people's time"),
+            ("let them be honest from the beginning and "
+             "tell us the time",
+             "با لە سەرەتاوە ڕاستگۆ بن و کاتێکی "
+             "دیاریکراومان پێ بڵێن",
+             "give us a clear deadline"),
+            ("suddenly the power went out",
+             "لە مەکینەکەوە هات و لەناکاو هێزی نەما، "
+             "سەیارەکەم وەستا",
+             "it suddenly lost power"),
+            ("When she came to check on him, she told me "
+             "the problem was filter and it's in the pump, "
+             "and you need to move both of them",
+             "کە هات و پشکنینی بۆکرد، پێیوتم کێشەکە لە "
+             "فلتەر و پەمپەکەدایە و پێویست دەکات "
+             "هەردووکیان بگۆڕدرێن",
+             "both of them need to be replaced"),
+            ("otherwise it's going to blow out a long way",
+             "ئەگەرنا لە ڕێگای دووردا پەکت دەخات",
+             "leave you stranded on a long drive"),
+            ("just like all of today's programs failed",
+             "ڕێک هەموو بەرنامەی ئەمڕۆم تێکچوو",
+             "all my plans for today are completely "
+             "ruined"),
+        ]
+        for out, source, expected in cases:
+            self.assertIn(
+                expected, bot._source_post_fixes(out, source),
+                (out, source))
+        # Negative: a real power cut at home (no machine)
+        # keeps "the power went out".
+        self.assertEqual(
+            bot._source_post_fixes(
+                "the power went out at home",
+                "لە ماڵەوە کارەبا بڕا"),
+            "the power went out at home")
+
+    def test_batch396_post_fixes_text3_text4(self):
+        cases = [
+            ("talking about going to the mountains together "
+             "this weekend, because we haven't had a chance "
+             "to meet",
+             "باسمان دەکرد بچین بۆ سەیران بۆ ناوچە "
+             "شاخاوییەکان، دەرفەتمان نەبووە کۆببینەوە",
+             "chance to get together"),
+            ("it turned out that day. Friday strong winds "
+             "blow and there is a high chance of rain",
+             "دەرکەوت ڕۆژی هەینی بایەکی بەهێز هەڵ دەکات "
+             "و ئەگەری بارانبارینیش زۆرە",
+             "strong winds would blow on Friday"),
+            ("it turned out that day. Friday it blows "
+             "strong winds and is prone to rain",
+             "دەرکەوت ڕۆژی هەینی بایەکی بەهێز هەڵ دەکات",
+             "high chance of rain"),
+            ("so that the weather would be cooler and "
+             "warmer",
+             "تا کەشەکە خۆشتر و گەرمتر بێت",
+             "nicer and warmer"),
+            ("At first some of them were stubborn",
+             "سەرەتا هەندێکیان دڵیان توند بوو",
+             "were upset"),
+            ("we will have more time to prepare and buy",
+             "بەو شێوەیە کاتمان زیاتر دەبێت بۆ ئامادەکاری "
+             "و شتومەک کڕین",
+             "buy supplies"),
+            ("without deep thought you haven't made a "
+             "decision on that",
+             "بەبێ بیرکردنەوەی قووڵ هیچ بڕیارێک لەسەر "
+             "ئەو شەراکەتە نەدەیت",
+             "decision about that partnership without "
+             "thinking deeply"),
+            ("dividing profit and life",
+             "دابەشکردنی قازانج و زیان",
+             "profit and loss"),
+            ("read all the terms with an attorney first, "
+             "or else then regret",
+             "دێڕ بە دێڕ هەموو مەرجەکان لەگەڵ "
+             "پارێزەرێکدا بخوێنەرەوە، نەوەک دوایی "
+             "پەشیمان بیتەوە",
+             "line by line with a lawyer first"),
+        ]
+        for out, source, expected in cases:
+            self.assertIn(
+                expected, bot._source_post_fixes(out, source),
+                (out, source))
+
+    def test_batch396b_nawek_negation_scope(self):
+        # Gemini Batch 396 text 4: نەوەک + a chain of
+        # clauses joined by و is a warning (otherwise),
+        # not "so you don't" (which only negates regret).
+        chain_source = (
+            "بەقوربان بە چاوی بەستراوەوە هیچ کاغەزێک واژۆ "
+            "مەکە و پێشتر دێر بە دێر هەموو مەرجەکان لەگەڵ "
+            "پارێزەرێکدا بخوێنەرەوە، نەوەک دوایی "
+            "پەشیمانبیتەوە و هیچ چارەیەکی نەمێنێت و دەستت "
+            "لەبن هەمبانەکە بە بەتاڵی دەربچێت.")
+        chain_out = (
+            "Please, don't sign any paper blindly and read "
+            "all the terms line by line with a lawyer "
+            "first, so you don't regret it later and there "
+            "is no remedy left and you come away "
+            "empty-handed.")
+        result = bot._source_post_fixes(chain_out,
+                                        chain_source)
+        self.assertIn(
+            "blindly—read all the terms line by line with "
+            "a lawyer first, otherwise you'll regret it "
+            "later, be left with no way out, and come away "
+            "empty-handed.", result)
+        self.assertNotIn("so you don't regret", result)
+        # Same chain from the raw "or else then regret"
+        # engine form, embedded in long text: earlier
+        # sentences survive untouched.
+        long_source = (
+            "توخوا برادەر پەلە مەکە و هیچ بڕیارێک لەسەر "
+            "ئەو شەراکەتە نەدەیت. من پێشتر ئەم ئەزموونەم "
+            "تاقی کردۆتەوە. " + chain_source)
+        long_out = (
+            "Please, friend, don't rush. I have been "
+            "through this experience myself before. "
+            "Please, don't sign any paper blindly and read "
+            "all the terms line by line with a lawyer "
+            "first, or else then regret and there is no "
+            "remedy left and you come away empty-handed.")
+        long_result = bot._source_post_fixes(long_out,
+                                             long_source)
+        self.assertIn("don't rush", long_result)
+        self.assertIn("otherwise you'll regret it later, "
+                      "be left with no way out, and come "
+                      "away empty-handed.", long_result)
+        self.assertGreaterEqual(long_result.count("."), 3)
+        # Engine already saying otherwise but dropping
+        # دوایی still gets "later" back.
+        dropped = bot._source_post_fixes(
+            "otherwise you'll regret it and there is no "
+            "remedy left and you come away empty-handed.",
+            chain_source)
+        self.assertIn("otherwise you'll regret it later, "
+                      "be left with no way out", dropped)
+        # Two-clause chain also reads otherwise.
+        two = bot._source_post_fixes(
+            "don't sign, or else then regret and there is "
+            "no remedy left",
+            "واژۆ مەکە، نەوەک دوایی پەشیمان بیتەوە و هیچ "
+            "چارەیەکی نەمێنێت.")
+        self.assertIn("otherwise you'll regret it later, "
+                      "be left with no way out", two)
+        # Negative: a single verb after نەوەک keeps
+        # "so you don't".
+        single = bot._source_post_fixes(
+            "read it line by line, or else you will "
+            "regret it later",
+            "دێڕ بە دێڕ بیخوێنەرەوە، نەوەک دوایی پەشیمان "
+            "بیتەوە.")
+        self.assertIn("so you don't regret it later",
+                      single)
+        self.assertNotIn("otherwise", single)
+        # Negative: و joining nouns is not a clause chain.
+        nouns = bot._source_post_fixes(
+            "or else you will regret the profit and loss",
+            "نەوەک دوایی پەشیمان بیتەوە لە قازانج و زیان.")
+        self.assertIn("so you don't regret", nouns)
+        self.assertNotIn("otherwise", nouns)
+        # هەموو شتێک دەگۆڕێت = everything changes; the
+        # dummy-it form with an object stays.
+        self.assertIn(
+            "everything changes.",
+            bot._source_post_fixes(
+                "but when it comes to dividing profit and "
+                "loss, it changes everything.",
+                "بەڵام کە دەکەوێتە سەر دابەشکردنی قازانج "
+                "و زیان، هەموو شتێک دەگۆڕێت."))
+        self.assertEqual(
+            bot._source_post_fixes(
+                "it changes everything for him.",
+                "ئەوە هەموو شتێک بۆ ئەو دەگۆڕێت."),
+            "it changes everything for him.")
