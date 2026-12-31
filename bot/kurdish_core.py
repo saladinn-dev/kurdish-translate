@@ -857,6 +857,40 @@ MISSPELLINGS = {
     "دەسوتان": "دەسووتان", "دەسوتا": "دەسووتا",
     # Batch 43 note: بوەتەوە stays a protected market spelling
     # (button rows); idiom rows carry both spellings instead.
+    # Batch 396 (2026-12-31): ل/ڵ and ر/ڕ typos the corrector
+    # missed (ئەلێن reached the engine as a name "allen",
+    # بگۆردرێن as "move"), missing-وو forms, and joined
+    # ئە- verb / compound forms. قوڵ is the deep typo
+    # (قووڵ); the arm is قۆڵ, a different correct word.
+    "قوڵ": "قووڵ", "ئەلێن": "ئەڵێن", "سوبەی": "سبەی",
+    "وەلا": "وەڵا", "مامەلەیان": "مامەڵەیان",
+    "دوکانەکەیان": "دووکانەکەیان", "توڕەبێت": "تووڕە بێت",
+    "ناوەراستی": "ناوەڕاستی", "دەنگیکی": "دەنگێکی",
+    "هەردوکیان": "هەردووکیان", "بگۆردرێن": "بگۆڕدرێن",
+    "ئەمرۆم": "ئەمڕۆم", "هەمومان": "هەموومان",
+    "دانیشتبوین": "دانیشتبووین", "ئەزمونەم": "ئەزموونەم",
+    "ئەگۆرێت": "ئەگۆڕێت", "کاغەزیک": "کاغەزێک",
+    "ئامادەئەبێت": "ئامادە ئەبێت",
+    "دووبارەئەکەنەوە": "دووبارە ئەکەنەوە",
+    "پێویستئەکات": "پێویست ئەکات",
+    "پەکتئەخات": "پەکت ئەخات",
+    "تەواوئەبێت": "تەواو ئەبێت",
+    "هەڵئەکات": "هەڵ ئەکات",
+    "تێکئەدات": "تێک ئەدات",
+    "واژۆمەکە": "واژۆ مەکە",
+    "باسمانئەکرد": "باسمان ئەکرد",
+    "پێشنیارمکرد": "پێشنیارم کرد",
+    "دوایبخەین": "دوای بخەین",
+    "نەخۆشنەکەون": "نەخۆش نەکەون",
+    "ڕازیبوون": "ڕازی بوون",
+    "توندبوو": "توند بوو",
+    "گەرمتربێت": "گەرمتر بێت",
+    "گرانتربووە": "گرانتر بووە",
+    "تاقیکردۆتەوە": "تاقی کردۆتەوە",
+    # Joined non-ئە compounds (بێزاربووم, پەلەمەکە,
+    # تەواوبکەن) are accepted colloquial spellings and are
+    # NOT corrected here (zero false positives); the
+    # normalizer splits them for the engine only.
 }
 # Identity entries above are documentation/no-ops; drop them so that
 # "changed" detection stays honest.
@@ -3078,7 +3112,14 @@ PROTECTED_WORDS = (
      # (take), دووکانە (the shop, و-variant) to دوکانە.
      # Both correct; protect buy/shop forms, not misspellings.
      "بکڕە", "بکڕن", "دووکان", "دووکانە", "دووکانەکە",
-     "دووکانەکان", "دووکانێک"})
+     "دووکانەکان", "دووکانێک",
+     # Batch 396 (2026-12-31): زیان (loss) flipped to ژیان
+     # (life), شەراکەتە (the partnership) to شارەکەتە (your
+     # city). Both correct dictionary words; protect bare +
+     # definite forms. قووڵ (deep) was already protected;
+     # its typo قوڵ is a misspelling above, never protected.
+     "زیان", "زیانەکە", "شەراکەت", "شەراکەتە",
+     "شەراکەتەکە"})
 # A protected word must never sit in the misspelling dictionary.
 for _w in PROTECTED_WORDS:
     MISSPELLINGS.pop(_w, None)
