@@ -9787,3 +9787,308 @@ class TestRound7_20261229(unittest.TestCase):
             "دەرناکات")
         self.assertIn("issue any attachment-levy order", out)
         self.assertIn("stay-motion will be resolved", out)
+
+    def test_batch361_tinaparand(self):
+        self.assertIn(
+            "did not exceed 7.0%",
+            bot._source_post_fixes(
+                "If on 06/05 at 14:20 the shunt-tap "
+                "regulator is not implemented in the "
+                "three-phase-vector meter, its "
+                "negative-sequence index in 7.0% in the "
+                "2029 season, the technician said.",
+                "تێنەپەڕاند"))
+
+    def test_en_ckb_set4_fixes(self):
+        self.assertIn(
+            "خەوی لێکەوت",
+            bot._en_ckb_post_fixes(
+                "منداڵەکە لە خەو کەوت.",
+                "The baby just fell asleep."))
+
+    def test_en_ckb_set4b(self):
+        self.assertIn(
+            "دەنگەدەنگەکە",
+            bot._en_ckb_post_fixes(
+                "ئەتوانیت دەنگ کەم بکەیتەوە؟",
+                "Could you keep the noise down?"))
+
+    def test_batch363_temp(self):
+        self.assertIn(
+            "reached a temperature of -102°C",
+            bot._source_post_fixes(
+                "reached temperatures as low as -102 °C",
+                "پلەی گەرمیی بە -١٠٢ پلەی سەدی گەیشت"))
+
+    def test_hard12_fixes(self):
+        self.assertIn(
+            "broken bread",
+            bot._source_post_fixes(
+                "ate bread and salt",
+                "نان و نمەکمان بەیەکەوە خواردووە"))
+
+    def test_hard12b_fixes(self):
+        self.assertIn(
+            "will be postponed",
+            bot._source_post_fixes(
+                "this trip is postponed",
+                "دڵم خەبەری داوە کە ئەم سەفەرە دوا ئەخرێت"))
+
+    def test_batch366_fixes(self):
+        self.assertIn(
+            "don't worry",
+            bot._source_post_fixes(
+                "and does not cause confusion, no "
+                "clarification-motion can be resolved.",
+                "سەرت مەهێشێنە"))
+
+    def test_easy4_fixes(self):
+        self.assertIn(
+            "replied late to your message",
+            bot._source_post_fixes(
+                "I'm sorry I'm late to answer your letter.",
+                "ببوورە کە درەنگ وەڵامی نامەکەتم دایەوە."))
+
+    def test_easy4b_fixes(self):
+        self.assertIn(
+            "Good evening",
+            bot._source_post_fixes(
+                "Good night, did you finish?",
+                "شەو باش، ئایا تەواو کرد؟"))
+
+    def test_hard13_fixes(self):
+        self.assertFalse(core.correct_sorani(
+            "قسەکەی لە دڵما ماوەتەوە").changed)
+        self.assertIn(
+            "play dumb",
+            bot._source_post_fixes(
+                "Please don't be foolish.",
+                "توخوا خۆت گێل مەکە"))
+
+    def test_hard13b_fixes(self):
+        self.assertIn(
+            "deeply regret",
+            bot._source_post_fixes(
+                "x", "سبەینێ پەنجەی پەشیمانی ئەگەزین"))
+
+    def test_batch372_fixes(self):
+        self.assertIn(
+            "will be spent",
+            bot._source_post_fixes(
+                "no amount of the indemnity-backstop fund "
+                "will be charged.", "x"))
+
+    def test_en_ckb_set5_fixes(self):
+        self.assertIn(
+            "بەڕێ کەوتبوو",
+            bot._en_ckb_post_fixes(
+                "x", "the last train had already pulled out"))
+
+    def test_en_ckb_set5b_fixes(self):
+        self.assertIn(
+            "ئاگات لە جانتاکانم",
+            bot._en_ckb_post_fixes(
+                "x", "keeping an eye on my luggage"))
+
+    def test_easy5_fixes(self):
+        self.assertIn(
+            "nearest pharmacy",
+            bot._source_post_fixes(
+                "x", "نزیکترین دەرمانخانە لە کوێیە؟"))
+
+    def test_easy5b_fixes(self):
+        self.assertIn(
+            "I have a headache",
+            bot._source_post_fixes(
+                "because I'm getting a headache.",
+                "چونکە سەرم دێشێت"))
+
+    def test_batch379_fixes(self):
+        self.assertIn(
+            "will not issue",
+            bot._source_post_fixes(
+                "does not express any attachment-turnover "
+                "order", "x"))
+
+    def test_hard14_fixes(self):
+        self.assertIn(
+            "not less than",
+            bot._source_post_fixes(
+                "latency is less than 300",
+                "کەمتر نییە"))
+
+    def test_hard14b_fixes(self):
+        self.assertIn(
+            "full of obstacles",
+            bot._source_post_fixes("x", "ڕێگاکەمان پڕ کۆسپبێت"))
+
+    def test_batch381_fixes(self):
+        self.assertIn(
+            "was needed",
+            bot._source_post_fixes(
+                'has stated that "With pleasure" does not '
+                'require any rebalance-sector-mesh and',
+                "x"))
+
+    def test_batch382_fixes(self):
+        self.assertIn(
+            "don't worry",
+            bot._source_post_fixes(
+                "and you will not be affected",
+                "سەرت لێ مەشێوێنە"))
+
+    def test_en_ckb_set6_fixes(self):
+        self.assertIn(
+            "هەڵبوەشێنینەوە",
+            bot._en_ckb_post_fixes(
+                "x", "call off the picnic"))
+
+    def test_batch383_fixes(self):
+        self.assertIn(
+            "no charge left in",
+            bot._source_post_fixes(
+                "there will be no charge in the bay left",
+                "x"))
+
+    def test_easy6_fixes(self):
+        self.assertIn(
+            "delicious",
+            bot._source_post_fixes(
+                "x", "خواردنەکانی زۆر بەتامە"))
+
+    def test_easy6_until(self):
+        self.assertTrue(
+            bot._source_post_fixes(
+                "What time is the library open?",
+                "تا چ کاتژمێرێک").startswith("Until"))
+
+    def test_hard15_fixes(self):
+        self.assertIn(
+            "nip it in the bud",
+            bot._source_post_fixes(
+                "x", "بەری پێنەگرین"))
+
+    def test_batch390_fixes(self):
+        self.assertIn(
+            "clause is not clearly proven",
+            bot._source_post_fixes(
+                "if the amount of the x-y is not "
+                "clearly disclosed", "بڕگەی"))
+
+    def test_en_ckb_set7_fixes(self):
+        self.assertIn(
+            "بارگاویکەرەوەکەت",
+            bot._en_ckb_post_fixes(
+                "x", "borrow your charger"))
+
+    def test_hard16_corrector_no_false_positive(self):
+        # بنێیتە/بنێنە are correct subjunctive forms; the
+        # corrector flipped them to بنێتە/بێننە (hard set 16).
+        for word in ("بنێیتە", "بنێنە"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        text = ("توخوا واز لەم سەرەڕۆییە بهێنە، پێش ئەوەی پێ "
+                "بنێیتە ناو گێژاوێکەوە کە بە ئاسانی لێی "
+                "دەرنەچیت.")
+        self.assertEqual(core.correct_sorani(text).text, text)
+
+    def test_hard16_idiom_locks(self):
+        cases = [
+            ("بە سەرپێیی کارەکە مەکە", "carelessly"),
+            ("لەم گوێیەوە ئەچێت و لەو گوێیەوە دەرئەچێت",
+             "goes in one ear and out the other"),
+            ("سەر و بنی لێدەرناکەیت",
+             "you can't make head or tail of it"),
+            ("سەر و بنی لێدەرناکەم",
+             "I can't make head or tail of it"),
+            ("نەوەک تێبکەویت", "or else"),
+            ("خۆی لێ گێلئەکات", "he plays dumb"),
+            ("خۆیان لێ گێلئەکەن", "they play dumb"),
+            ("هیچیان بەسەر هیچەوە نەما",
+             "nothing came of any of it"),
+            ("ڕووی نایەت", "he doesn't have the nerve"),
+            ("ناچێتە سەر ئەسڵی مەسەلەکە",
+             "won't get to the point"),
+            ("بەقوربان واز بهێنە", "please"),
+            ("بە قسەی خۆش هەڵمەخەڵەتێ",
+             "don't be fooled by sweet talk"),
+            ("مرۆڤ لە کاتی تەنگانەدا تاقیئەکرێتەوە",
+             "people are tested in hard times"),
+        ]
+        for text, english in cases:
+            normalized, restorations = bot._normalize_colloquial(text)
+            self.assertIn(english, restorations.values(), text)
+
+
+    def test_easy7_corrector_no_false_positive(self):
+        for word in ("بکڕە", "بکڕن", "دووکانە", "دووکانەکە"):
+            self.assertEqual(core.correct_sorani(word).text, word)
+        text = ("تکایە پێش ئەوەی بێیتە ماڵەوە دوو نان و "
+                "کیلۆیەک تەماتە بکڕە.")
+        self.assertEqual(core.correct_sorani(text).text, text)
+
+    def test_easy7_fixes(self):
+        cases = [
+            ("Please buy a pound of tomatoes before you go "
+             "home.", "کیلۆیەک تەماتە بکڕە بێیتە ماڵەوە",
+             "a kilo of tomatoes"),
+            ("Please buy a pound of tomatoes before you go "
+             "home.", "کیلۆیەک تەماتە بکڕە بێیتە ماڵەوە",
+             "come home"),
+            ("the air was really nice", "هەواکە زۆر فێنک بوو",
+             "very cool"),
+            ("He left my car keys on the table.",
+             "کلیلەکانی ئۆتۆمبێلەکەم جێ هێشتبوو",
+             "I had left my"),
+            ("The new store on the street pastry and plenty "
+             "of coffee. Tasty it sells.",
+             "دووکانە نوێیەکە شیرینی و قاوەی زۆر بەتام "
+             "دەفرۆشێت", "sells very delicious pastries"),
+            ("My friend next month transmits for a bigger "
+             "house.", "هاوڕێکەم مانگی داهاتوو دەگوازێتەوە "
+             "بۆ خانوویەکی گەورەتر", "is moving to"),
+            ("bring some salt and black beer to the zero",
+             "خوێ و بیبەری ڕەشم بۆ بهێنیت بۆ سەر سفرەکە",
+             "black pepper to the table"),
+            ("On weekends, I go to the cinema to see a new "
+             "movie.", "لە کۆتاییی هەفتەدا دەچین بۆ "
+             "سەیرکردنی فیلمێکی نوێ", "This weekend, we are"),
+        ]
+        for out, source, expected in cases:
+            self.assertIn(
+                expected, bot._source_post_fixes(out, source),
+                (out, source))
+
+    def test_hard16_unit_rewrites(self):
+        cases = [
+            ("پینە و پەڕۆی پێناکرێت", "چاک ناکرێتەوە"),
+            ("واز لەم سەرەڕۆییە بهێنە", "دەست لەم سەرەڕۆییە هەڵبگرە"),
+            ("لەم گوێیەوە ئەچێت و لەو گوێیەوە دەرئەچێت",
+             "لە یەک گوێیەوە دەچێتە ژوورەوە"),
+        ]
+        for text, expected in cases:
+            normalized, _ = bot._normalize_colloquial(
+                text, lock_idioms=False)
+            self.assertIn(expected, normalized, text)
+
+    def test_hard16_seam_repairs(self):
+        self.assertIn(
+            "stop this recklessness",
+            bot._source_post_fixes(
+                "x", "واز لەم سەرەڕۆییە بهێنە ناو گێژاوێکەوە"))
+        self.assertIn(
+            "doesn't have the nerve",
+            bot._source_post_fixes(
+                "This guy won't tell you the truth",
+                "ڕووی نایەت"))
+        self.assertEqual(
+            bot._english_grammar(
+                "Do you expect to to pay, so just he left"),
+            "Do you expect to pay, so he just left")
+
+    def test_hard16_resumptive_pronoun(self):
+        self.assertIn(
+            "a job you can't make head or tail of,",
+            bot._source_post_fixes(
+                "don't get involved in a job you can't "
+                "make head or tail of it, or else",
+                "سەر و بنی لێدەرناکەیت"))

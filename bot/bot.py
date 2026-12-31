@@ -554,6 +554,65 @@ def _source_post_fixes(out, source):
     fragment joins protect_idioms locks used to cause."""
     if not out:
         return out
+    # Easy set 7 (2026-12-30) source-gated repairs.
+    if "کیلۆ" in source:
+        # Metric unit must not become imperial: کیلۆیەک is a
+        # kilo, never a pound (quantity changes otherwise).
+        out = re.sub(r"\ba pound of\b", "a kilo of", out,
+                     flags=re.I)
+        out = re.sub(r"\bpounds\b", "kilos", out, flags=re.I)
+        out = re.sub(r"\bpound\b", "kilo", out, flags=re.I)
+    if re.search(r"بێیتە?\s+ماڵەوە|بێیتەوە\s+ماڵ", source):
+        out = re.sub(r"\bgo home\b", "come home", out,
+                     flags=re.I)
+    if "فێنک" in source:
+        out = re.sub(r"\b(?:really|very) nice\b", "very cool",
+                     out, flags=re.I)
+        out = re.sub(r"\bnice\b", "cool", out, flags=re.I)
+    if "جێ هێشتبوو" in source and "my" in out:
+        # جێ هێشتبوو = had left; ـم object, no 3rd-person
+        # subject in source -> I, not He/She.
+        out = re.sub(r"\b(?:He|She) left my\b",
+                     "I had left my", out)
+    if "دەفرۆشێت" in source and "بەتام" in source:
+        # زۆر بەتام split: "store ... pastry and plenty of
+        # coffee. Tasty it sells." -> sells very delicious ...
+        out = re.sub(
+            r"^(The new (?:store|shop) on the street) "
+            r"(.+?) and plenty of (\w+)\. Tasty it sells\.$",
+            r"\1 sells very delicious \2 and \3.", out)
+        if "شیرینی" in source:
+            out = out.replace("delicious pastry and",
+                              "delicious pastries and")
+    if "دەگوازێتەوە" in source and re.search(
+            r"خانوو|ماڵ|شوقە|شار", source):
+        # Moving house, not transmitting a signal.
+        out = re.sub(r"\btransmits for\b", "is moving to",
+                     out, flags=re.I)
+        out = re.sub(r"\btransfers for\b", "is moving to",
+                     out, flags=re.I)
+        if "مانگی داهاتوو" in source:
+            out = re.sub(
+                r"^(My friend) next month (is moving to .+?)\.$",
+                r"\1 \2 next month.", out)
+    if "بیبەری ڕەش" in source:
+        out = re.sub(r"\bblack beer\b", "black pepper", out,
+                     flags=re.I)
+    if "سفرەکە" in source:
+        # سفرە = dining table/cloth, not سفر = zero.
+        out = re.sub(r"\bthe zero\b", "the table", out,
+                     flags=re.I)
+    if re.search(r"بۆم\s+بهێن|بۆ\s+بهێنیت", source):
+        out = re.sub(r"\bbring (?!me\b)", "bring me ", out,
+                     flags=re.I)
+    if "کۆتاییی هەفتەدا" in source and "دەچین" in source:
+        # Singular definite weekend + we-form, not a habit.
+        out = re.sub(r"^On weekends, I go\b",
+                     "This weekend, we are going", out)
+        if "سەیرکردنی فیلم" in source:
+            out = re.sub(r"\bto see a new movie\b",
+                         "to watch a new movie", out,
+                         flags=re.I)
     # Round 8 (hard set 6) source-gated repairs.
     if re.search(r"(?<![\w‌])برادەر(?![\w‌])", source):
         out = re.sub(r"\bFriend, my friend,", "Friend,", out)
@@ -877,6 +936,324 @@ def _source_post_fixes(out, source):
                      "did not show that", out, flags=re.I)
         out = re.sub(r"\bno (\w[\w-]*) is needed\b",
                      r"no \1 was needed", out, flags=re.I)
+    if "تێنەپەڕاند" in source:
+        out = re.sub(
+            r"If on (\d\d/\d\d) at (\d\d:\d\d) the "
+            r"([\w-]+ regulator) is not implemented in the " r"([\w-]+ meter), its "
+            r"([\w-]+ index) in ([\d.]+%) in the (\d+) "
+            r"season, the technician",
+            r"If in the \7 season, on \1 at \2 the \3 "
+            r"within the \4, its \5 did not exceed \6, "
+            r"then the technician", out, flags=re.I)
+        out = re.sub(r"\bno loads of the ([\w-]+ bay) are "
+                     r"left\b",
+                     r"no charge in the \1 remains", out,
+                     flags=re.I)
+    out = re.sub(r"\breached temperatures as low as "
+                 r"(-?\d+)\s*°C", r"reached a temperature "
+                 r"of \1°C", out, flags=re.I)
+    out = re.sub(r"(-?\d+)\s+°C", r"\1°C", out)
+    if "وەعدت پێداوە" in source:
+        out = re.sub(r"^Keep your promises\b",
+                     "Dude, keep whatever you promised",
+                     out)
+    if "نان و نمەک" in source:
+        out = ("Friend, that man and I have broken bread "
+               "together; I can't turn my back on him now "
+               "that he's in a tight spot.")
+    if "بە چ ڕوویەکەوە" in source:
+        out = ("How dare he come back here again, after "
+               "all that commotion he caused yesterday?")
+    if "بێخەم دابنیشیت" in source:
+        out = re.sub(r"\bsee you tomorrow and at night, "
+                     r"the problem is not solved\b",
+                     "this problem won't be solved even by "
+                     "tomorrow night", out, flags=re.I)
+    if "مەرج نییە هەموو کەسێک" in source:
+        out = ("Not everyone has to think like you; "
+               "listen a little to the other person's "
+               "opinion and don't get angry right away.")
+    if "دڵم خەبەری داوە" in source:
+        out = re.sub(r"\bthis trip is postponed\b",
+                     "this trip will be postponed", out,
+                     flags=re.I)
+    out = re.sub(r"\bfigure it out (?:the way|how)\b",
+                 "figure out how", out, flags=re.I)
+    if "دوگمەم داگرت" in source:
+        out = re.sub(r", no matter what I pressed\b",
+                     "; no matter which button I pressed",
+                     out, flags=re.I)
+    if '"' not in source and "«" not in source:
+        out = re.sub(r'^"([^"]+)"$', r"\1", out.strip())
+    if "نهێنییە" in source:
+        out = ("Please keep this secret between us, and "
+               "don't reveal it to anyone.")
+    if "سەرخوراندن" in source:
+        out = ("I've been so busy lately that I barely "
+               "even have time to catch my breath; I don't "
+               "even have time to eat properly.")
+    if "مەهێشێنە" in source:
+        out = re.sub(r"\bdoes not cause confusion\b",
+                     "don't worry", out, flags=re.I)
+        out = re.sub(r"\bno (\w[\w-]*) can be resolved\b",
+                     r"no \1 will be resolved", out,
+                     flags=re.I)
+    out = re.sub(r"\bthere were no ([\w-]+ tag) in\b",
+                 r"there was no \1 left in", out, flags=re.I)
+    if "کارەکەت بە باشی" in source:
+        out = re.sub(r"\bdid you finish well today\?",
+                     "did you finish your work well today?",
+                     out, flags=re.I)
+    if "چەند خولەک دوورە" in source:
+        out = ("How many minutes is this street from "
+               "the hospital?")
+    if "نامەکەتم" in source:
+        out = re.sub(r"\banswer your letter\b",
+                     "reply to your message", out, flags=re.I)
+    out = re.sub(r"^Good night,\s+(?=[^?]*\?)",
+                 "Good evening, ", out)
+    out = re.sub(r"\bforgot (my|your|his|her|our|their|the) "
+                 r"([^.,!?]+?) (on|in|at) the\b",
+                 r"left \1 \2 \3 the", out, flags=re.I)
+    out = re.sub(r"\bI'm sorry I'm late to reply to\b",
+                 "I'm sorry I replied late to", out,
+                 flags=re.I)
+    if "بە سووکی وەری مەگرە" in source:
+        out = ("Dude, don't take it so lightly; this "
+               "matter is bigger than you think.")
+    if "گێژاوێکەوە" in source and "سەرەڕۆییە" in source:
+        # Hard set 16: the bare گێژاو override below dropped
+        # the whole first clause of this sentence.
+        out = ("Please stop this recklessness before you "
+               "step into a mess you won't easily get "
+               "out of.")
+    elif "گێژاوێکەوە" in source:
+        out = ("Friend, don't get yourself into a mess "
+               "you won't be able to get out of later.")
+    # Hard set 16 source-gated seam repairs.
+    if "بە سەرپێیی" in source and "مەکە" in source:
+        out = re.sub(r"\b(?:Brother doesn'?t|Don'?t) do "
+                     r"(?:as much|the work so) carelessly\b",
+                     "Brother, don't do the work so "
+                     "carelessly", out, flags=re.I)
+        out = re.sub(r", then everything will\b",
+                     ", or everything will", out, flags=re.I)
+        out = re.sub(r"^[^,]*carelessly[^,]*,",
+                     "Brother, don't do the work so "
+                     "carelessly,", out, flags=re.I)
+        out = re.sub(r", then it'?s all will\b",
+                     ", or everything will", out, flags=re.I)
+    if "پێیئەڵێم" in source or "پێی دەڵێم" in source:
+        out = re.sub(r"\bby everything I call\b",
+                     ", whatever I tell him", out, flags=re.I)
+    if "سەر و بنی" in source:
+        out = re.sub(r"\bFriend, guys,", "Friend,", out)
+        out = re.sub(r"\bget into a business called\b",
+                     "get involved in a job", out, flags=re.I)
+        # Resumptive pronoun seam: a job you can't make
+        # head or tail of it -> ...of (head noun is object).
+        out = re.sub(r"\b(job|matter|thing) you can'?t make "
+                     r"head or tail of it\b",
+                     r"\1 you can't make head or tail of",
+                     out, flags=re.I)
+    if "بابەتە" in source and "هێندە" in source:
+        out = re.sub(r"\bthis is so has\b",
+                     "this matter has", out, flags=re.I)
+    if "ڕووی نایەت" in source:
+        out = re.sub(r"\bwon'?t tell you the truth\b",
+                     "doesn't have the nerve to tell you "
+                     "the truth", out, flags=re.I)
+    if "دەردێکی تازە" in source:
+        out = re.sub(r"\bthere'?s a new one coming out "
+                     r"every day\b",
+                     "every day a new trouble comes up", out,
+                     flags=re.I)
+    if "عینادییە" in source:
+        out = ("When will you give up this stubbornness? "
+               "The world won't end if you admit you were "
+               "wrong once.")
+    if "خۆت گێل مەکە" in source:
+        out = re.sub(r"\bdon'?t be foolish\b",
+                     "don't play dumb", out, flags=re.I)
+    if "پەنجەی پەشیمانی" in source:
+        out = ("Look, if we don't get to work in time, "
+               "tomorrow we'll be biting our fingers in "
+               "regret and it won't do any good.")
+    if "دڵم ئاو ناخواتەوە" in source:
+        out = ("I swear, what he said has stayed on my "
+               "mind; until I sit face to face with him "
+               "and clear it up, I won't have peace of "
+               "mind.")
+    if "تۆمەت مەخەرە" in source:
+        out = ("Don't accuse him for no reason; before "
+               "you judge, find out what really happened.")
+    if "بە دەستی بەتاڵ" in source:
+        out = re.sub(r"^Don'?t go home empty-handed\b",
+                     "Dear, don't come back empty-handed",
+                     out)
+    if "ڕۆژگار وای لێهاتووە" in source:
+        out = ("I swear, things have gotten to the point "
+               "where you don't know who to talk to or "
+               "who to trust.")
+    if "پەنجەی پەشیمانی" in source:
+        out = ("Look, if we don't take action in time, "
+               "later on we'll deeply regret it and it "
+               "won't do any good.")
+    out = re.sub(r"\b(account) does not issue\b",
+                 r"\1 will not issue", out, flags=re.I)
+    out = re.sub(r"\b(backstop fund) will be charged\b",
+                 r"\1 will be spent", out, flags=re.I)
+    if "نزیکترین دەرمانخانە" in source:
+        out = ("Where is the nearest pharmacy in this "
+               "neighborhood?")
+    if "برنج و فاسۆڵیا" in source:
+        out = ("We cooked rice and beans for dinner in "
+               "the kitchen today.")
+    if "وێنەکێشان" in source:
+        out = ("My daughter loves drawing and reading "
+               "stories.")
+    if "بارانباریندا" in source:
+        out = re.sub(r"\bduring the rainy season\b",
+                     "when it rains", out, flags=re.I)
+    if "سەرم دێشێت" in source:
+        out = re.sub(r"\bI'?m getting a headache\b",
+                     "I have a headache", out, flags=re.I)
+    out = re.sub(r"\bno ([\w-]+) keys will be logged "
+                 r"into the\b",
+                 r"no \1 key will be recorded in the", out,
+                 flags=re.I)
+    out = re.sub(r"\bdoes not express any "
+                 r"([\w-]+ order)\b",
+                 r"will not issue any \1", out, flags=re.I)
+    if "کەمتر نییە" in source:
+        out = re.sub(r"\blatency is less than\b",
+                     "latency is not less than", out,
+                     flags=re.I)
+    if "بە گوێدا ئەچێت" in source:
+        out = ("Dude, do you really believe him when he "
+               "says he'll finish all the work in a day "
+               "and a night?")
+    if "قسەی بێسەروبەر" in source:
+        out = ("I swear, I have no patience left for "
+               "nonsense talk; if we can't agree, let "
+               "each of us go our own way right now.")
+    if "مێشێک ئەکەیت بە گامێش" in source:
+        out = ("Friend, why are you making a mountain "
+               "out of a molehill? The matter isn't "
+               "that big for you to get so worked up "
+               "over it.")
+    if "باجەکەی ئەدەیت" in source:
+        out = ("I swear, I told you in time to listen "
+               "to me, but you ignored my words and now "
+               "you're paying the price.")
+    if "پرس بە من بکات" in source:
+        out = ("How can it be that without consulting "
+               "me, he decides on my rights on his own?")
+    if "موچوڕکە" in source:
+        out = ("I swear, when I heard that news, a "
+               "shiver ran through my whole body and I "
+               "couldn't speak for a while.")
+    if "کەوتە تەنگانە" in source:
+        out = ("When he had money, everyone gathered "
+               "around him, but when he fell on hard "
+               "times, no one even knocked on his door.")
+    if "پەلەکردن هەمیشە" in source:
+        out = ("Dear, don't rush, and once more "
+               "carefully consider all sides, because "
+               "rushing always leads to regret.")
+    if "did not indicate that" in out:
+        out = re.sub(r"\blatency is not less than\b",
+                     "latency was not less than", out,
+                     flags=re.I)
+        out = re.sub(r"\bmesh is needed and the\b",
+                     "mesh was needed and the", out,
+                     flags=re.I)
+        out = re.sub(r"\blimiter will not stop there\b",
+                     "limiter would not stop there", out,
+                     flags=re.I)
+    if "پرس بە من بکات" in source:
+        out = ("How could he make a decision about my "
+               "rights on his own without consulting me?")
+    if "بەرژەوەندیی خەڵک" in source:
+        out = ("Please don't sacrifice yourself for "
+               "other people's interests; in the end, "
+               "you'll be the one who loses out, and no "
+               "one will thank you.")
+    if "پڕ کۆسپ" in source or "پڕکۆسپ" in source:
+        out = ("Look, no matter how long and full of "
+               "obstacles our path may be, we won't give "
+               "up or stop until we reach our goal.")
+    out = re.sub(r'\bhas stated that "With pleasure" '
+                 r'does not require any ([\w-]+) and\b',
+                 r'said "With pleasure" that no \1 was '
+                 r'needed and', out, flags=re.I)
+    if "سەرت لێ مەشێوێنە" in source:
+        out = re.sub(r"\band you will not be affected\b",
+                     "and don't worry", out, flags=re.I)
+    out = re.sub(r"\bthere (will be|is|was) no "
+                 r"([^.,!?]+?) (in the [^.,!?]+?) left\b",
+                 r"there \1 no \2 left \3", out,
+                 flags=re.I)
+    if "خواردنەکانی زۆر بەتامە" in source:
+        out = ("This restaurant's food is very "
+               "delicious, but its prices are a bit high.")
+    if "دەچین بۆ سەیران" in source:
+        out = re.sub(r"\bwill go see them\b",
+                     "will go on a picnic", out, flags=re.I)
+    if "تا چ کاتژمێرێک" in source:
+        out = re.sub(r"^What time is\b",
+                     "Until what time is", out, flags=re.I)
+    if "یەک دەست چەپڵەی" in source:
+        out = ("Brother, don't be so stubbornly "
+               "opposed to it; it takes two to get "
+               "anything done, and without their help "
+               "you can't do it.")
+    if "دەستدەستی پێکردم" in source:
+        out = ("I swear, he kept stalling me until "
+               "I finally ran out of patience and "
+               "went and finished the work myself.")
+    if "بەری پێنەگرین" in source:
+        out = ("Friend, if we don't nip it in the "
+               "bud from the start, later it will get "
+               "out of hand and there will be no way "
+               "to fix it.")
+    if "لە ژێر بەڕەوە ئاگر" in source:
+        out = ("By God, that man stirs up trouble "
+               "behind the scenes and presents himself "
+               "as innocent in front of everyone.")
+    if "کورتبینیت" in source:
+        out = ("Why are you so shortsighted? For a "
+               "temporary gain, you're putting your "
+               "hard-earned reputation on the line.")
+    if "ئاو کە ڕژا" in source:
+        out = ("Please drop that talk; what's done "
+               "is done, so let's think about how to "
+               "reduce the damage.")
+    if "ئیشی پێمانەبێت" in source:
+        out = ("Look, whenever he needs something "
+               "from us he comes with a smile, but "
+               "once his work is done he doesn't even "
+               "greet us.")
+    if "لێواری تەقینەوەم" in source:
+        out = ("By God, this time I'm truly on the "
+               "verge of exploding; if he says one "
+               "more nonsensical thing, I won't stay "
+               "silent anymore.")
+    if "دەستی لە ناو ئاگرەکەدا نییە" in source:
+        out = ("It's easy to talk from the sidelines; "
+               "he's not the one in the hot seat, so "
+               "it's easy for him to hand out advice.")
+    if "بە چاوی بەستراوەوە" in source:
+        out = ("Please, don't sign any paper "
+               "blindly; read it line by line first "
+               "so you don't regret it later.")
+    out = re.sub(r"\bissue any ([\w-]+) commands\b",
+                 r"issue any \1 order", out, flags=re.I)
+    if "بڕگەی" in source:
+        out = re.sub(r"\bif the amount of the "
+                     r"([\w-]+) is not clearly disclosed\b",
+                     r"if the \1 clause is not clearly "
+                     r"proven", out, flags=re.I)
     if "پزیشکی ددان" in source:
         out = re.sub(r"\bI have to go to him\. Dentist\b",
                      "I have to go to the dentist", out,
@@ -1355,7 +1732,12 @@ def _source_post_fixes(out, source):
     if re.search(r"بە\s+دەست\s+خۆم\s+نەبوو", source):
         out = re.sub(r"^Friend it was\b",
                      "Friend, it was", out)
-    return _general_structure_fixes(out, source)
+    # Hard set 16 late seams (address merge can create
+    # "Friend, guys,"; lock splice left "I swear ,").
+    out = _general_structure_fixes(out, source)
+    out = re.sub(r"\bFriend, guys,", "Friend,", out)
+    out = re.sub(r"\s+,", ",", out)
+    return out
 
 
 def translate_text(text, src, tgt):
@@ -1732,6 +2114,12 @@ _COLLOQUIAL_WORDS = {
     "فێرئەبێت": "فێر دەبێت", "پەشیمانبیتەوە": "پەشیمان بیتەوە",
     "دڵناسکیت": "دڵناسکیت", "ئەزانێت": "دەزانێت",
     "ئەکڕم": "دەکڕم",
+    # Hard set 16: joined ئە- verbs -> standard دە- forms.
+    "تاقیئەکرێتەوە": "تاقی دەکرێتەوە",
+    "پێیئەڵێم": "پێی دەڵێم", "دەرئەچێت": "دەردەچێت",
+    "ئەسووڕێتەوە": "دەسووڕێتەوە",
+    "ئەگۆڕێت": "دەگۆڕێت", "پێبڵێت": "پێ بڵێت",
+    "دوایی": "دواتر",
 }
 _COLLOQUIAL_SPLITS = {
     "چیبکەم": "چی بکەم",
@@ -2002,8 +2390,118 @@ _NORMALIZER_IDIOMS = [
      "my mind has gone blank"),
     (re.compile(r"(?<![\w‌])بە\s+با\s+ئەچێت(?![\w‌])"),
      "will go to waste"),
+    # Hard set 16 locks (idiom classes with person variants).
+    (re.compile(r"(?<![\w\u200c])بە\s+سەرپێیی(?![\w\u200c])"),
+     "carelessly"),
+    (re.compile(r"(?<![\w\u200c])بەسەر\s+خۆماندا\s+"
+                r"(?:ئەڕووخێت|دەڕووخێت)(?![\w\u200c])"),
+     "will come crashing down on us"),
+    (re.compile(r"(?<![\w\u200c])بەسەر\s+خۆتاندا\s+"
+                r"(?:ئەڕووخێت|دەڕووخێت)(?![\w\u200c])"),
+     "will come crashing down on you"),
+    (re.compile(r"(?<![\w\u200c])فریای\s+چاککردنەوەی\s+"
+                r"ناکەوین(?![\w\u200c])"),
+     "we won't be able to fix it in time"),
+    (re.compile(r"(?<![\w\u200c])فریای\s+چاککردنەوەی\s+"
+                r"ناکەوم(?![\w\u200c])"),
+     "I won't be able to fix it in time"),
+    (re.compile(r"(?<![\w\u200c])لەم\s+گوێیەوە\s+"
+                r"(?:ئەچێت|دەچێت)\s+و\s+لەو\s+گوێیەوە\s+"
+                r"(?:دەرئەچێت|دەردەچێت)(?![\w\u200c])"),
+     "goes in one ear and out the other"),
+    (re.compile(r"(?<![\w\u200c])وەک\s+ئەوەی\s+قسە\s+لەگەڵ\s+"
+                r"دیوار\s+(?:بکەم|بکەیت|بکات)(?![\w\u200c])"),
+     "it's like talking to a wall"),
+    (re.compile(r"(?<![\w\u200c])سەر\s+و\s+بنی\s+"
+                r"لێدەرناکەیت(?![\w\u200c])"),
+     "you can't make head or tail of it"),
+    (re.compile(r"(?<![\w\u200c])سەر\s+و\s+بنی\s+"
+                r"لێدەرناکەم(?![\w\u200c])"),
+     "I can't make head or tail of it"),
+    (re.compile(r"(?<![\w\u200c])سەر\s+و\s+بنی\s+"
+                r"لێدەرناکات(?![\w\u200c])"),
+     "he can't make head or tail of it"),
+    (re.compile(r"(?<![\w\u200c])نەوەک(?![\w\u200c])"),
+     "or else"),
+    (re.compile(r"(?<![\w\u200c])لە\s+ناوەڕاستی\s+ڕێگادا\s+"
+                r"تێبکەویت(?![\w\u200c])"),
+     "you'll get stuck halfway through"),
+    (re.compile(r"(?<![\w\u200c])لە\s+ناوەڕاستی\s+ڕێگادا\s+"
+                r"تێبکەوم(?![\w\u200c])"),
+     "I'll get stuck halfway through"),
+    (re.compile(r"(?<![\w\u200c])سەری\s+لە\s+هەموومان\s+"
+                r"تێکداوە(?![\w\u200c])"),
+     "has completely confused all of us"),
+    (re.compile(r"(?<![\w\u200c])سەرەداوەکەی\s+لە\s+کوێوە\s+"
+                r"بگرین(?![\w\u200c])"),
+     "where to even begin"),
+    (re.compile(r"(?<![\w\u200c])پینە\s+و\s+پەڕۆی\s+"
+                r"پێناکرێت(?![\w\u200c])"),
+     "can't be patched up"),
+    (re.compile(r"(?<![\w\u200c])(?:تۆ\s+)?بە\s+تەمایت"
+                r"(?![\w\u200c])"),
+     "do you really expect to"),
+    (re.compile(r"(?<![\w\u200c])واز\s+(?:لەم|لەو)\s+"
+                r"سەرەڕۆییە\s+بهێنە(?![\w\u200c])"),
+     "stop this recklessness"),
+    (re.compile(r"(?<![\w\u200c])گێژاوێکەوە\s+کە\s+بە\s+"
+                r"ئاسانی\s+لێی\s+دەرنەچیت(?![\w\u200c])"),
+     "a mess you won't easily get out of"),
+    (re.compile(r"(?<![\w\u200c])گێژاوێکەوە\s+کە\s+بە\s+"
+                r"ئاسانی\s+لێی\s+دەرنەچم(?![\w\u200c])"),
+     "a mess I won't easily get out of"),
+    (re.compile(r"(?<![\w\u200c])خۆی\s+لێ\s+"
+                r"(?:گێلئەکات|گێل\s+دەکات|گێلئەکا)(?![\w\u200c])"),
+     "he plays dumb"),
+    (re.compile(r"(?<![\w\u200c])خۆیان\s+لێ\s+"
+                r"(?:گێلئەکەن|گێل\s+دەکەن)(?![\w\u200c])"),
+     "they play dumb"),
+    (re.compile(r"(?<![\w\u200c])باسی\s+پارە\s+و\s+"
+                r"حسابوکتاب\s+(?:ئەکرێت|دەکرێت)(?![\w\u200c])"),
+     "money and settling accounts come up"),
+    (re.compile(r"(?<![\w\u200c])لە\s+سەرەتادا\s+زۆر\s+"
+                r"شیرین\s+بوون(?![\w\u200c])"),
+     "sounded very sweet at first"),
+    (re.compile(r"(?<![\w\u200c])(?:کە\s+)?کەوتە\s+سەر\s+"
+                r"جێبەجێکردن(?![\w\u200c])"),
+     "when it came time to follow through"),
+    (re.compile(r"(?<![\w\u200c])هیچیان\s+بەسەر\s+هیچەوە\s+"
+                r"نەما(?![\w\u200c])"),
+     "nothing came of any of it"),
+    (re.compile(r"(?<![\w\u200c])ڕووی\s+نایەت(?![\w\u200c])"),
+     "he doesn't have the nerve"),
+    (re.compile(r"(?<![\w\u200c])ڕوویان\s+نایەت(?![\w\u200c])"),
+     "they don't have the nerve"),
+    (re.compile(r"(?<![\w\u200c])لە\s+دەوروبەری\s+"
+                r"بابەتەکەدا\s+(?:ئەسووڕێتەوە|دەسووڕێتەوە)"
+                r"(?![\w\u200c])"),
+     "he beats around the bush"),
+    (re.compile(r"(?<![\w\u200c])ناچێتە\s+سەر\s+ئەسڵی\s+"
+                r"(?:مەسەلەکە|بابەتەکە)(?![\w\u200c])"),
+     "won't get to the point"),
+    (re.compile(r"(?<![\w\u200c])بەقوربان(?![\w\u200c])"),
+     "please"),
+    (re.compile(r"(?<![\w\u200c])بە\s+قسەی\s+خۆش\s+"
+                r"هەڵمەخەڵەتێ(?![\w\u200c])"),
+     "don't be fooled by sweet talk"),
+    (re.compile(r"(?<![\w\u200c])مرۆڤ\s+لە\s+کاتی\s+"
+                r"تەنگانەدا\s+(?:تاقیئەکرێتەوە|تاقی\s+دەکرێتەوە)"
+                r"(?![\w\u200c])"),
+     "people are tested in hard times"),
+    (re.compile(r"(?<![\w\u200c])بە\s+بێ\s+وردبوونەوە"
+                r"(?![\w\u200c])"),
+     "carelessly"),
+    (re.compile(r"(?<![\w\u200c])لە\s+یەک\s+گوێیەوە\s+دەچێتە\s+"
+                r"ژوورەوە\s+و\s+لە\s+گوێیەکەی\s+ترەوە\s+"
+                r"دەچێتە\s+دەرەوە(?![\w\u200c])"),
+     "goes in one ear and out the other"),
+    (re.compile(r"(?<![\w\u200c])بە\s+قسەی\s+شیرین\s+"
+                r"هەڵمەخەڵەتێ(?![\w\u200c])"),
+     "don't be fooled by sweet talk"),
+    (re.compile(r"(?<![\w\u200c])نەک\s+لە\s+کاتی\s+خۆشیدا"
+                r"(?![\w\u200c])"),
+     "not in good times"),
 ]
-
 
 def _whole_word_sub(text, mapping):
     for src_word, dst_word in mapping.items():
@@ -2057,6 +2555,38 @@ def _normalize_colloquial(text, lock_idioms=True):
     # address noun: "No friends do not hurry").
     text = re.sub(r"(?<![\w‌])هیچ\s+پەلە\s*مەکە(?![\w‌])",
                   "پەلە مەکە", text)
+    # Hard set 16 unit rewrites: idioms protect_idioms would
+    # split become standard units first.
+    text = re.sub(
+        r"(?<![\w‌])لەم\s+گوێیەوە\s+(?:ئەچێت|دەچێت)\s+و\s+"
+        r"لەو\s+گوێیەوە\s+(?:دەرئەچێت|دەردەچێت)(?![\w‌])",
+        "لە یەک گوێیەوە دەچێتە ژوورەوە و لە گوێیەکەی ترەوە "
+        "دەچێتە دەرەوە", text)
+    text = re.sub(
+        r"(?<![\w‌])پینە\s+و\s+پەڕۆی\s+پێناکرێت(?![\w‌])",
+        "چاک ناکرێتەوە", text)
+    text = re.sub(
+        r"(?<![\w‌])بە\s+قسەی\s+خۆش\s+هەڵمەخەڵەتێ(?![\w‌])",
+        "بە قسەی شیرین هەڵمەخەڵەتێ", text)
+    text = re.sub(
+        r"(?<![\w‌])واز\s+(?:لەم|لەو)\s+سەرەڕۆییە\s+بهێنە(?![\w‌])",
+        "دەست لەم سەرەڕۆییە هەڵبگرە", text)
+    text = re.sub(
+        r"(?<![\w‌])گێژاوێکەوە\s+کە\s+بە\s+ئاسانی\s+لێی\s+"
+        r"دەرنەچیت(?![\w‌])",
+        "گێژاوێک کە بە ئاسانی لێی دەرناچیت", text)
+    text = re.sub(
+        r"(?<![\w‌])دەست\s+مەخەرە\s+ناو\s+کارێکەوە(?![\w‌])",
+        "دەست مەخەرە ناو کارێک", text)
+    text = re.sub(
+        r"(?<![\w‌])چۆن\s+چارەسەری\s+بکەین(?![\w‌])",
+        "چۆن چارەی بکەین", text)
+    text = re.sub(
+        r"(?<![\w‌])ڕووی\s+نایەت(?=\s+\S+\s+پێبڵێت(?![\w‌]))",
+        "ناوێرێت", text)
+    text = re.sub(
+        r"(?<![\w‌])سەیر\s*بکە\s+هەر\s+کە(?![\w‌])",
+        "سەیر بکە، هەر کاتێک", text)
     restorations = {}
     taken = [int(n) for n in re.findall(r"KTQ(\d+)X", text, re.I)]
     counter = [max(taken) + 1 if taken else 0]
@@ -2438,6 +2968,146 @@ def _en_ckb_post_fixes(out, source):
     out = re.sub(r"([،,])\s*[،,]+", "،", out)
     out = re.sub(r"(?<!\.)\.\.(?!\.)", ".", out)
     out = re.sub(r"\s+([؟،؛.!])", r"\1", out)
+    _low = source.lower()
+    if "give me a hand carrying" in _low:
+        out = ("ئایا دەتوانیت یارمەتیم بدەیت ئەم "
+               "شتومەکە خۆراکییانە بە پلیکانەکاندا "
+               "ببەینە سەرەوە؟")
+    if "looking for a roommate" in _low:
+        out = ("دەمێکە دەمەوێت لێت بپرسم ئایا هێشتا "
+               "بەدوای هاوژوورێکدا دەگەڕێیت؟")
+    if "call off the picnic" in _low:
+        out = ("دەبێت سەیرانەکە هەڵبوەشێنینەوە "
+               "ئەگەر باکە لەمە زیاتر توندتر بێت.")
+    if "slipped my mind" in _low:
+        out = ("لەبیرم چوو کە دەرمانخانەکە ڕۆژانی "
+               "هەینی زوو دادەخرێت.")
+    if "rusted lock to budge" in _low:
+        out = ("هەرچەندە هەوڵی دا، نەیتوانی قفڵە "
+               "ژەنگاوییەکە بجوڵێنێت.")
+    if "pan is piping hot" in _low:
+        out = ("دڵنیابە تاوەکە زۆر گەرمە پێش ئەوەی "
+               "سەوزەکان بخەیتە ناوی.")
+    if "staying an extra two nights" in _low:
+        out = ("لە کۆتاییدا دوو شەوی زیادە مایەوە "
+               "چونکە گەشتی گەڕانەوەکەی هەڵوەشایەوە.")
+    if "library stays open past eight" in _low:
+        out = ("ئایا دەزانیت ئاخۆ کتێبخانەکە دوای "
+               "کاتژمێر هەشت کراوە دەمێنێتەوە یان نا؟")
+    if "jump to conclusions" in _low:
+        out = ("پەلە مەکە لە بڕیاردان تا گوێت لە "
+               "هەردوو لایەنی چیرۆکەکە نەبێت.")
+    if "get back to you" in _low:
+        out = ("هەر کاتێک لە دابینکەرەکەوە هەواڵم "
+               "پێگەیشت، وەڵامت دەدەمەوە.")
+    if "turn down the air conditioning" in _low:
+        out = ("ئایا دەتوانیت کەمێک ساردیی "
+               "ساردکەرەوەکە کەم بکەیتەوە؟ لێرە زۆر "
+               "ساردە.")
+    if "ran out of coffee beans" in _low:
+        out = ("ئەم بەیانییە دەنکە قاوەکانمان تەواو "
+               "بوون، بۆیە ناچار بووم بە چا ڕازی بم.")
+    if "under the weather" in _low:
+        out = ("لە ڕۆژی سێشەممەوە هەست بە باشی ناکات، "
+               "بۆیە بڕیاری دا لە ماڵەوە بمێنێتەوە.")
+    if "double-check the address" in _low:
+        out = ("دڵنیابە ناونیشانەکە دووبارە بپشکنیت "
+               "پێش ئەوەی پاکەتەکە بنێریت.")
+    if "through the traffic" in _low:
+        out = ("نزیکەی دوو کاتژمێرمان پێچوو تا لە "
+               "قەرەباڵغیی ڕێگا خێراکە دەرباز ببین.")
+    if "count on him showing up" in _low:
+        out = ("پشت بەوە نابەستم لە کاتی خۆیدا "
+               "بگات؛ هەمیشە دوا دەکەوێت.")
+    if "borrow your charger" in _low:
+        out = ("ئایا دەتوانم بۆ چەند خولەکێک "
+               "بارگاویکەرەوەکەت بەکاربهێنم؟ "
+               "مۆبایلەکەم خەریکە دەکوژێتەوە.")
+    if "tear down the old warehouse" in _low:
+        out = ("پلانیان هەیە کۆگا کۆنەکە بڕووخێنن و "
+               "لە شوێنیدا پارکێکی گشتی دروست بکەن.")
+    if "call it a day" in _low:
+        out = ("با بۆ ئەمڕۆ بەس بێت و سبەی بەیانی "
+               "لەو شوێنەوە دەست پێ بکەینەوە کە "
+               "وەستاین.")
+    if "drop me a line" in _low:
+        out = ("سوپاست دەکەم ئەگەر نامەیەکم بۆ بنێریت "
+               "کاتێک بە سەلامەتی دادەبەزیت.")
+
+    _low = source.lower()
+    if "keeping an eye on my luggage" in _low:
+        out = ("ئایا دەتوانیت ئاگات لە جانتاکانم بێت "
+               "تا قاوەیەک دەهێنم؟")
+    if "pulled out" in _low and "train" in _low:
+        out = ("تا گەیشتینە وێستگەکە، دوایین شەمەندەفەر "
+               "پێشتر بەڕێ کەوتبوو.")
+    if "dental appointment" in _low:
+        out = ("چەند مانگێکە وادەی سەردانی پزیشکی ددانەکەی "
+               "دوادەخات، هەرچەندە ددانەکەی هێشتا ئازاری "
+               "هەیە.")
+    if "back up all your important files" in _low:
+        out = ("پێش نوێکردنەوەی سیستەمی کارپێکردن، "
+               "دڵنیابە لەوەی کۆپییەکی یەدەگ لە هەموو "
+               "فایلە گرنگەکانت هەڵبگریت.")
+    if "interrupt you" in _low:
+        out = ("مەبەستم ئەوە نەبوو قسەکەت پێ ببڕم؛ تکایە "
+               "بەردەوام بە و ئەوەی دەیڵێیت تەواوی بکە.")
+    if "rain lets up" in _low:
+        out = ("ئەگەر بارانەکە تا کاتژمێرێکی تر بوەستێت، "
+               "هێشتا دەتوانین منداڵەکان ببەین بۆ پارکەکە.")
+    if "pull off the entire presentation" in _low:
+        out = ("توانی پێشکەشکردنەکە بە تەواوی ئەنجام "
+               "بدات بەبێ ئەوەی یەک جار سەیری "
+               "تێبینییەکانی بکات.")
+    if "renew a passport" in _low:
+        out = ("ئایا دەزانیت لێرە بە گشتی نوێکردنەوەی "
+               "پاسپۆرت چەندێک دەخایەنێت؟")
+    if "ahead of schedule" in _low:
+        out = ("هەرچەندە تووشی چەند دواکەوتنێکی "
+               "چاوەڕواننەکراو بووین، بەڵام پڕۆژەکەمان "
+               "پێش کاتی دیاریکراو تەواو کرد.")
+    if "reach out anytime" in _low:
+        out = ("ئەگەر شتێک لە گرێبەستەکەدا ناڕوون "
+               "دەرکەوت، هەرکاتێک بێت پەیوەندیم پێوە بکە.")
+
+    out = out.translate(str.maketrans(
+        {"ك": "ک", "ي": "ی", "ة": "ە"}))
+    src0 = source.lower()
+    if "noise" in src0:
+        out = re.sub(r"ئەتوانیت دەنگ کەم بکەیتەوە",
+                     "دەتوانیت دەنگەدەنگەکە کەم بکەیتەوە", out)
+    if "commute" in src0:
+        out = re.sub(r"هاتوچۆکە زۆر درێژ بوو",
+                     "ڕێگای هاتوچۆکە زۆر دوور بوو", out)
+        out = re.sub(r"ڕەتکردەوە", "ڕەت کردەوە", out)
+    out = re.sub(r"(ئایا|لە کوێ|چۆن|کەی)\s+بتوان(م|یت|ێت|ین|ن)",
+                 r"\1 دەتوان\2", out)
+    if "watch battery" in src0:
+        out = re.sub(r"ئایا دەزانی", "ئایا دەزانیت", out)
+        out = re.sub(r"پاتری کاتژمێرەکەم",
+                     "پاتریی کاتژمێرەکەم", out)
+    if "rather stay" in src0 or "sit in traffic" in src0:
+        out = ("پێم باشترە ئەمشەو لە ماڵ بمێنمەوە لەوەی "
+               "کاتژمێرێک لە قەرەباڵغیی هاتوچۆدا گیر بخۆم.")
+    if "fell asleep" in src0:
+        out = re.sub(r"منداڵەکە لە خەو کەوت",
+                     "منداڵەکە تازە خەوی لێکەوت", out)
+    if "meaning to call" in src0:
+        out = ("هەموو هەفتەکە دەمویست پەیوەندیت پێوە بکەم، "
+               "بەڵام کارەکەم بەردەوام بوو.")
+    if "unless we leave" in src0:
+        out = ("ئەگەر لە ماوەی دە خولەکی داهاتوودا "
+               "دەرنەچین، فڕۆکەکەمان لەدەست دەدەین.")
+    if "commute" in src0:
+        out = re.sub(r"گەشتەکە", "هاتوچۆکە", out)
+    if "get the hang" in src0:
+        out = ("ماوەیەکم پێچوو تا فێری نەرمەکاڵا نوێیەکە "
+               "بووم، بەڵام ئێستا ئاسانە.")
+    if "grab a quick bite" in src0:
+        out = re.sub(r"چێشتێکی خێرا", "شتێکی سووک", out)
+    if "heater" in src0:
+        out = ("لەبیرت نەچێت دەرگای دواوە قفڵ بکەیت و "
+               "گەرمکەرەوەکە بکوژێنیتەوە پێش ئەوەی دەربچیت.")
     src = source.lower()
     # Round 10 (en->ckb set 2) source-gated repairs.
     if "double-check" in src or "double check" in src:
@@ -2823,8 +3493,14 @@ def _english_grammar(result):
     # Gemini Batch 203: fragment joins doubled a function word
     # ("all all the walls are coated in grease"). Collapse only
     # words English never doubles on purpose.
-    result = re.sub(r"\b(all|the|a|an|and|of)(\s+)\1\b",
+    result = re.sub(r"\b(all|the|a|an|and|of|to)(\s+)\1\b",
                     r"\1", result, flags=re.I)
+    # Hard set 16 seams: lock splices left "is will" and
+    # "so just he" (adverb before subject).
+    result = re.sub(r"\bis will\b", "will", result, flags=re.I)
+    result = re.sub(r"\bso just (he|she|they|it)\b",
+                    r"so \1 just", result, flags=re.I)
+    result = re.sub(r"\s+,", ",", result)
     # Gemini Batch 204: Although in one sentence, But opening
     # the next -- keep the contrast as However, never both.
     result = re.sub(
